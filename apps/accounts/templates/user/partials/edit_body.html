@@ -1,0 +1,16 @@
+{% load ui %}<h3 class="ns-section-title">Password</h3>
+{% if sso %}<div class="callout callout--info">{% ic "info" %}<div><b>Signs in through {{ sso_source }}</b><p>This account comes from {{ sso_source }}: its password is managed there and NetStudio keeps none, so it cannot be reset here.</p></div></div>
+{% else %}{% url 'accounts:user_password' u.pk as password_url %}<form method="post" action="{{ password_url }}" hx-post="{{ password_url }}" hx-target="#user-edit-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+  {% csrf_token %}{% with form=password_form %}
+  {% include "user/partials/field.html" with field=form.new_password1 label="New password" type="password" help=form.new_password1.help_text %}
+  {% include "user/partials/field.html" with field=form.new_password2 label="New password again" type="password" %}{% endwith %}
+  <p class="ns-sub">The user is signed out of their open sessions. Their API tokens keep working.</p>
+  <button type="submit" class="btn btn-primary">Set password</button>
+</form>{% endif %}
+<h3 class="ns-section-title">Account</h3>
+{% url 'accounts:user_active' u.pk as active_url %}
+{% if u.is_active %}<p>A deactivated user cannot sign in, and their API tokens stop working. Their labs, shares and tokens are kept: reactivate the account to give them back.</p>
+{% if deactivate_refusal %}<button type="button" class="btn btn-outline-danger" disabled title="{{ deactivate_refusal }}">Deactivate {{ u.get_username }}</button><p class="ns-sub">{{ deactivate_refusal }}</p>
+{% else %}<form method="post" action="{{ active_url }}" hx-post="{{ active_url }}" hx-target="#user-edit-modal" hx-swap="outerHTML" hx-disabled-elt="find button">{% csrf_token %}<input type="hidden" name="active" value="0"><button type="submit" class="btn btn-outline-danger">Deactivate {{ u.get_username }}</button></form>{% endif %}
+{% else %}<p>This account is deactivated: it cannot sign in and its API tokens are refused. Its labs, shares and tokens are kept.</p>
+<form method="post" action="{{ active_url }}" hx-post="{{ active_url }}" hx-target="#user-edit-modal" hx-swap="outerHTML" hx-disabled-elt="find button">{% csrf_token %}<input type="hidden" name="active" value="1"><button type="submit" class="btn btn-outline-secondary">Reactivate {{ u.get_username }}</button></form>{% endif %}

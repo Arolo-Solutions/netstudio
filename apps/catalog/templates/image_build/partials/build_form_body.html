@@ -1,0 +1,1 @@
+{% url 'images:build_fields' as fields_url %}<div id="build-fields" hx-post="{{ fields_url }}" hx-trigger="change[target.matches('[data-rerender]')]" hx-include="closest form" hx-target="this" hx-swap="innerHTML" hx-sync="this:replace">{% include "image_build/partials/build_fields.html" %}</div>

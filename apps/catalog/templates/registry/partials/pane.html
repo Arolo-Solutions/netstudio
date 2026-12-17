@@ -1,0 +1,27 @@
+{% load ui %}<div id="registries-pane"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="ar-toolbar"><span class="ns-muted">Registries NetStudio can pull from. Hosts never talk to them and need no credentials.</span><span class="spacer"></span>{% url 'images:registry_new' as new_url %}<a class="btn btn-outline-secondary btn-sm" href="{{ new_url }}" hx-get="{{ new_url }}" hx-target="#modal-container">{% ic "plus" %}Add registry</a></div>
+  {% if registries %}
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Registry</th><th>URL</th><th>Authentication</th><th>Last test</th><th class="p2-num">Images</th><th></th></tr></thead>
+    <tbody>
+    {% for registry in registries %}
+      <tr class="p2-spacer"><td colspan="6"></td></tr>
+      <tr class="p2-row" id="registry-{{ registry.pk }}">
+        <td><span class="p2-model">{{ registry.name }}</span>{% if registry.is_default %} <span class="badge--soft">Default</span>{% endif %}</td>
+        <td class="p2-mono">{{ registry.url }}</td>
+        <td class="p2-muted">{{ registry.auth_summary }}</td>
+        <td>{% if registry.last_test_ok is None %}<span class="badge--gray">Not tested</span>{% elif registry.last_test_ok %}<span class="badge--green">OK</span>{% else %}<span class="badge--rose">Failed</span>{% endif %}{% if registry.last_test_at %}<div class="ns-sub">{{ registry.last_test_at|local_datetime }}</div>{% endif %}{% if registry.last_test_ok is False %}<div class="ns-sub">{{ registry.last_test_message }}</div>{% endif %}</td>
+        <td class="p2-num">{{ registry.live_images }}</td>
+        <td><div class="p2-actions">
+          <form method="post" action="{% url 'images:registry_test' registry.pk %}" hx-post="{% url 'images:registry_test' registry.pk %}" hx-target="#registries-pane" hx-swap="outerHTML" hx-disabled-elt="find button">{% csrf_token %}<button class="iconbtn" type="submit" data-tip="Test connection" aria-label="Test connection of {{ registry.name }}">{% ic "refresh" %}</button></form>
+          {% url 'images:registry_edit' registry.pk as edit_url %}<a class="iconbtn" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container" data-tip="Edit" aria-label="Edit {{ registry.name }}">{% ic "edit" %}</a>
+          {% url 'images:registry_delete' registry.pk as delete_url %}<a class="iconbtn danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container" data-tip="Delete: pulled images stay in the library" aria-label="Delete {{ registry.name }}">{% ic "trash" %}</a>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel"><div class="empty">{% ic "server" %}<h3>No registries</h3><p>Declare a Docker registry to pull images from it.</p></div></div>
+  {% endif %}
+</div>

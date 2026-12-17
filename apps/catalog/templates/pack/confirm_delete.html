@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}NetStudio, Delete {{ pack.name }}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'packs:list' %}">Packs</a><span class="sep">/</span><a href="{% url 'packs:detail' pack.pk %}">{{ pack.name }}</a><span class="sep">/</span><span class="cur">Delete</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ pack.name }}?</h1><p class="page-sub">{% if usage.in_use %}Used by {{ usage.text }}.{% else %}No lab uses it.{% endif %}</p></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="">
+    {% csrf_token %}{% if from_page %}<input type="hidden" name="from" value="page">{% elif from_source %}<input type="hidden" name="from" value="source">{% endif %}
+    {% include "pack/partials/delete_text.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% if from_page %}{% url 'packs:detail' pack.pk %}{% else %}{% url 'packs:list' %}{% endif %}">Cancel</a>{% if not usage.in_use %}<button type="submit" class="btn btn-danger">Delete pack</button>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

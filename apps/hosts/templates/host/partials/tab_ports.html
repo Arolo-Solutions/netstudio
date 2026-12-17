@@ -1,0 +1,21 @@
+{% load ui %}<div class="panel">
+  <div class="phead"><h2>Host ports in use</h2><span class="spacer"></span><span class="chip">Range <b class="ns-mono">{{ host.port_range }}</b></span><span class="chip"><b>{{ forwards|length }}</b> used</span></div>
+  <p class="p2-muted">A host port belongs to one lab at a time. Ports stay reserved while a lab is stopped, so access addresses do not change from one run to the next.</p>
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th class="p2-num">Host port</th><th>Lab</th><th>Node</th><th>Node port</th><th>Description</th><th>State</th></tr></thead>
+    <tbody>
+    {% for forward in forwards %}
+    <tr class="p2-spacer"><td colspan="6"></td></tr><tr class="p2-row">
+      <td class="p2-num">{{ forward.host_port }}</td>
+      <td><a class="p2-link ns-mono" href="{% url 'labs:detail' forward.lab_id %}?tab=access">{{ forward.lab.name }}</a></td>
+      <td class="p2-mono">{{ forward.node.name }}</td>
+      <td class="p2-mono">{{ forward.node_port }}/{{ forward.protocol }}</td>
+      <td class="p2-muted">{{ forward.description }}</td>
+      <td>{% badge forward.lab.state %}{% if forward.status != "deployed" %} <span class="badge--soft">{{ forward.get_status_display }}</span>{% endif %}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6"><div class="empty">{% ic "plug" %}<h3>No port in use</h3></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>

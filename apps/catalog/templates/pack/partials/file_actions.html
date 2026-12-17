@@ -1,0 +1,4 @@
+{% comment %}Download and remove one file of a pack. Context: pack, file.{% endcomment %}{% load ui %}<div class="p2-actions">
+  <a class="btn btn-ghost btn-sm" href="{% url 'packs:file-download' pack.pk file.pk %}" aria-label="Download {{ file.name }}">Download</a>
+  <form method="post" action="{% url 'packs:file-delete' pack.pk file.pk %}">{% csrf_token %}<button class="iconbtn danger" type="submit" data-tip="Remove" aria-label="Remove {{ file.name }}">{% ic "trash" %}</button></form>
+</div>

@@ -1,0 +1,95 @@
+{% load static ui %}<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}NetStudio{% endblock %}</title>
+<link rel="icon" href="{% static 'img/arolo-logo/arolo-brand-icon-color.svg' %}" type="image/svg+xml">
+{# Before any stylesheet: sets data-bs-theme from localStorage, so the first paint has the right theme. #}
+<script src="{% static 'js/theme.js' %}"></script>
+{# Shared helpers of the scripts (NS: sizes, elements, [data-copy]), before any of them. #}
+<script src="{% static 'js/ns-utils.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/arolo-fonts.css' %}">
+<link rel="stylesheet" href="{% static 'css/bootstrap.css' %}">
+<link rel="stylesheet" href="{% static 'css/arolo-ui.css' %}">
+<link rel="stylesheet" href="{% static 'css/arolo-shell.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+{% block head %}{% endblock %}
+<script src="{% static 'libs/htmx-2.0.7.min.js' %}" defer></script><script src="{% static 'libs/idiomorph-ext-0.7.3.min.js' %}" defer></script>
+<script src="{% static 'libs/_hyperscript-0.9.14.min.js' %}" defer></script>
+<script src="{% static 'js/main.js' %}" defer></script>
+<script type="module" src="{% static 'js/advanced-select.js' %}"></script>
+<script src="{% static 'js/pull-dialog.js' %}" defer></script>
+{# The column filters of the tables. #}
+<script src="{% static 'js/table-filter.js' %}" defer></script>
+</head>
+<body class="ar-app"{% block body_attrs %}{% endblock %} hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+{% icon_sprites %}
+<a class="visually-hidden-focusable ns-skip" href="#main">Skip to the content</a>
+<aside class="ar-rail">
+  <div class="ar-rail__head">
+    <a class="ar-rail__brand" href="{% url 'core:home' %}"><img src="{% static 'img/arolo-logo/arolo-brand-icon-color.svg' %}" alt="Arolo"><span>NetStudio</span></a>
+    <button class="ar-rail__toggle" type="button" aria-label="Collapse menu" _="on click toggle .rail-collapsed on body">{% ic "chevs-l" %}</button>
+  </div>
+  <nav class="ar-rail__nav">
+    {% for group in nav %}
+      {% if group.title %}<div class="ar-rail__group">{{ group.title }}</div>{% endif %}
+      {% for item in group.items %}
+        {% if item.url %}
+          <a class="ar-rail__link{% if item.active %} is-active{% endif %}" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}>{% ic item.icon %}<span>{{ item.label }}</span>{% with count=item.count %}{% if count is not None %}<span class="ar-rail__count" id="rail-count-{{ item.key }}">{{ count }}</span>{% endif %}{% endwith %}</a>
+        {% else %}
+          <a class="ar-rail__link is-disabled" aria-disabled="true">{% ic item.icon %}<span>{{ item.label }}</span></a>
+        {% endif %}
+      {% endfor %}
+    {% endfor %}
+  </nav>
+  {% if user.is_authenticated %}
+  <details class="ar-usermenu ar-rail__usermenu" _="on click from elsewhere remove @open">
+    <summary class="ar-rail__user">
+      <span class="avatar">{{ user|initials }}</span>
+      <div>{{ user.get_full_name|default:user.get_username }}<small>{{ user.email }}</small></div>
+      {% ic "sort" "caret" %}
+    </summary>
+    <div class="ar-rail__menu">
+      <div class="head"><b>{{ user.get_full_name|default:user.get_username }}</b><small>{% with role=user.groups.first %}{% if role %}{{ role.name }} · {% endif %}{% endwith %}{{ user.email }}</small></div>
+      {% url 'accounts:profile' as profile_url %}
+      {% if profile_url %}<a href="{{ profile_url }}">{% ic "user" %}Profile</a>{% endif %}
+      {% url 'tokens:list' as tokens_url %}
+      {% if tokens_url %}<a href="{{ tokens_url }}">{% ic "key" %}API tokens</a>{% endif %}
+      {% url 'accounts:own_password' as password_url %}
+      {% if password_url and not user.oidc_sub %}<a href="{{ password_url }}" hx-get="{{ password_url }}" hx-target="#modal-container" _="on click remove @open from closest <details/>">{% ic "lock" %}Change password</a>{% endif %}
+      {% url 'admin:index' as admin_url %}
+      {% if admin_url and user.is_staff %}<div class="sep"></div><a href="{{ admin_url }}">{% ic "shield" %}Django admin</a>{% endif %}
+      {% url 'accounts:logout' as logout_url %}
+      {% if logout_url %}
+      <div class="sep"></div>
+      {# A link, so the book's .ar-rail__menu a rule styles it; it posts the form (Django logout is POST only). #}
+      <form id="ns-logout" method="post" action="{{ logout_url }}" hidden>{% csrf_token %}</form>
+      <a href="{{ logout_url }}" role="button" _="on click halt the event then call #ns-logout.requestSubmit()">{% ic "logout" %}Sign out</a>
+      {% endif %}
+    </div>
+  </details>
+  {% endif %}
+</aside>
+<header class="ar-topbar">
+  <button class="iconbtn ar-burger" type="button" aria-label="Menu" _="on click toggle .rail-open on body">{% ic "menu" %}</button>
+  <nav class="crumb">{% block crumb %}{% endblock %}</nav>
+  <span class="ar-topbar__spacer"></span>
+  {% block topbar_actions %}{% endblock %}
+  <button class="iconbtn tip-below" type="button" data-tip="Dark mode" aria-label="Toggle dark mode" data-theme-toggle>{% ic "moon" "ns-if-light" %}{% ic "sun" "ns-if-dark" %}</button>
+</header>
+<main class="ar-main" id="main" tabindex="-1"><div class="ar-content{% block content_class %}{% endblock %}">
+{% block content %}{% endblock %}
+</div></main>
+<div id="modal-container"></div>
+<div id="notify-container" class="ar-toast-stack" aria-live="polite">
+  {% for message in messages %}
+    {% include "shell/partials/toast.html" with status=message.level_tag message=message.message %}
+  {% endfor %}
+</div>
+{# End of the user's long operations, told on every page; the lab page tells its own at once (lab-done). #}
+{% url 'operations:ended' as ended_url %}{% if user.is_authenticated and ended_url %}<div hidden hx-get="{{ ended_url }}" hx-trigger="load delay:1s, every 10s, lab-done from:body" hx-swap="none"></div>{% endif %}
+<template id="toast-template">{% include "shell/partials/toast.html" with status="success" message="" %}</template>
+{% block scripts %}{% endblock %}
+</body>
+</html>

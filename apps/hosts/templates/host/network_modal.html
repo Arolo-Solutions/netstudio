@@ -1,0 +1,19 @@
+{% load ui %}{# Add or edit an external management network of the host. apps/hosts/views/networks.py #}{% if form.instance.pk %}{% url 'hosts:network-edit' host.pk form.instance.pk as action %}{% else %}{% url 'hosts:network-new' host.pk as action %}{% endif %}{% modal "m-network" %}
+  {% modal_header "topology" %}{% if form.instance.pk %}Edit external network <span class="ns-mono">{{ form.instance.docker_network }}</span>{% else %}Add an external management network{% endif %}{% modal_sub %}A Docker network of {{ host.name }} bridged to the outside. Labs can use it instead of their own isolated network.{% endmodal_header %}
+  <form novalidate method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {% if form.non_field_errors %}<div class="callout callout--danger mb-3" role="alert">{% ic "alert" %}<div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+      {% if form.in_use %}<div class="callout callout--info mb-3">{% ic "lock" %}<div><p>Labs use this network: its Docker network and subnet cannot change.</p></div></div>{% endif %}
+      <div class="mb-3">{% include "host/partials/field.html" with field=form.docker_network help="The name of an existing Docker network on the host (docker network ls). NetStudio never creates or removes it." %}</div>
+      {% if suggestions %}<datalist id="host-docker-networks">{% for item in suggestions %}<option value="{{ item.name }}">{{ item.subnet }}</option>{% endfor %}</datalist>{% endif %}
+      <div class="ar-grid-2">
+        <div class="mb-3">{% include "host/partials/field.html" with field=form.subnet help="IPv4 subnet of the Docker network." %}</div>
+        <div class="mb-3">{% include "host/partials/field.html" with field=form.gateway help="The router of the segment, never given to a node." %}</div>
+      </div>
+      <div class="mb-3">{% include "host/partials/field.html" with field=form.description optional=True %}</div>
+      <div class="callout callout--warning">{% ic "alert" %}<div><b>Not isolated</b><p>A lab on this network is not isolated from what is on the segment: other labs on it, the host and the machines behind the bridged interface. The admin guide says how to prepare the network on the host.</p></div></div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% if form.instance.pk %}Save{% else %}Add network{% endif %}</button></div>
+  </form>
+{% endmodal %}

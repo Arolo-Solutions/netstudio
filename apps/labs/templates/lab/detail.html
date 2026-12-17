@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static ui catalog_ui %}
+{% block title %}NetStudio, {{ lab.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'libs/netmap-7de6e9d.css' %}">
+<link rel="stylesheet" href="{% static 'css/labs.css' %}">
+<script src="{% static 'libs/d3-7.9.0.min.js' %}" defer></script>
+<script src="{% static 'libs/netmap-7de6e9d.js' %}" defer></script>{% template_icons %}<script src="{% static 'js/template-icons.js' %}" defer></script>
+{% include "host_sample/partials/chart_scripts.html" %}
+{% include "terminal_session/partials/scripts.html" %}{% endblock %}
+{% block crumb %}<a href="{% url 'core:home' %}">Labs</a><span class="sep">/</span><span class="cur">{{ lab.name }}</span>{% endblock %}
+{% block content %}
+{% include "lab/partials/live.html" %}
+
+<div class="tabs" role="tablist" data-tabs>
+  {% for key, label in tabs %}<a class="tab{% if key == tab %} active{% endif %}" aria-selected="{% if key == tab %}true{% else %}false{% endif %}" role="tab" href="?tab={{ key }}" hx-get="?tab={{ key }}" hx-target="#tab-content" hx-push-url="true" id="lab-tab-{{ key }}">{{ label }}{% if key == "nodes" %} <span class="cnt" id="lab-cnt-nodes">{{ node_count }}</span>{% elif key == "access" %} <span class="cnt" id="lab-cnt-access">{{ forward_count }}</span>{% endif %}</a>{% endfor %}
+</div>
+{# After an action or the end of an operation, the open tab reloads with the query of the page (the node of the Configurations tab stays); the map has its own live state. #}
+<div hidden hx-get="{% url 'labs:detail' lab.pk %}" hx-vals='js:...Object.fromEntries(new URLSearchParams(location.search))' hx-trigger="lab-action[!document.getElementById('lab-map')] from:body, lab-done[!document.getElementById('lab-map')] from:body" hx-target="#tab-content" hx-swap="innerHTML"></div>
+<div id="tab-content">{% include tab_template %}</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/mapfit.js' %}" defer></script><script src="{% static 'js/mapexport.js' %}" defer></script><script src="{% static 'js/labmap.js' %}" defer></script><script src="{% static 'js/logs.js' %}" defer></script>{% endblock %}

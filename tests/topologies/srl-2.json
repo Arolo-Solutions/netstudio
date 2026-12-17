@@ -1,0 +1,27 @@
+{
+  "expected_version": null,
+  "lab": {"mgmt_outbound": true, "update_images_at_start": false},
+  "nodes": [
+    {
+      "id": "new-1", "name": "srl1", "template": "nokia-srlinux",
+      "image_reference": "ghcr.io/nokia/srlinux:25.10.5",
+      "label": "configuration save", "cpu": 1.0, "memory_mb": 2048, "env": {},
+      "startup_choice": "latest", "startup_version": null,
+      "mgmt_on": true, "mgmt_mode": "auto", "mgmt_ipv4": null,
+      "x": 100.0, "y": 100.0, "forwards": [], "volumes": []
+    },
+    {
+      "id": "new-2", "name": "l1", "template": "linux",
+      "image_reference": "ghcr.io/srl-labs/network-multitool:latest",
+      "label": "", "cpu": 0.5, "memory_mb": 512, "env": {},
+      "startup_choice": "latest", "startup_version": null,
+      "mgmt_on": true, "mgmt_mode": "auto", "mgmt_ipv4": null,
+      "x": 300.0, "y": 100.0, "forwards": [], "volumes": []
+    }
+  ],
+  "links": [
+    {"id": "new-3", "a_node": "new-1", "a_interface": "e1-1", "b_node": "new-2",
+     "b_interface": "eth1", "label": "", "mtu": null}
+  ],
+  "layout": {"zoom": 1.0, "pan": {"x": 0, "y": 0}}
+}

@@ -1,0 +1,5 @@
+{% load ui %}<div class="callout callout--success ns-token-created" id="token-created">{% ic "check" %}<div><b>Token {{ token.name }} created: copy it now</b><p>It is shown once. NetStudio keeps only its hash: a lost token is revoked and replaced.</p>
+  {% include "host/partials/cmd.html" with command=secret %}
+  <p class="ns-gap">Add the MCP server to Claude Code:</p>
+  {% with command="claude mcp add --transport http netstudio "|add:mcp_url|add:' --header "Authorization: Bearer '|add:secret|add:'"' %}{% include "host/partials/cmd.html" with command=command %}{% endwith %}
+</div></div>

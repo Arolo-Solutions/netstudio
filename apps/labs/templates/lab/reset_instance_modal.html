@@ -1,0 +1,12 @@
+{% load ui %}{% url 'labs:provision-reset' lab.pk as reset_url %}{% modal "m-reset-instance" %}
+  {% modal_header "alert" tone="rose" title_id="m-reset-title" %}Back to the start state{% modal_sub %}{{ instance.name }} · {{ instance.stack.name }}{% endmodal_header %}
+  <form novalidate method="post" action="{{ reset_url }}" hx-post="{{ reset_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <input type="hidden" name="instance" value="{{ instance.pk }}">
+    <div class="modal-body">
+      <p>The containers of {{ instance.name }} are created again and its data is deleted (its volumes start empty). The account <code>netstudio</code> and the token it made are forgotten, and the provisioning runs again from nothing.</p>
+      {% if running %}<p><b>Only the members of {{ instance.name }} restart</b>: the rest of {{ lab.name }} keeps running. The tool is down for a few minutes.</p>{% else %}<p>{{ lab.name }} is stopped: the volumes are emptied at its next start, and the provisioning follows.</p>{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">Back to the start state</button></div>
+  </form>
+{% endmodal %}

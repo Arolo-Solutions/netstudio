@@ -1,0 +1,35 @@
+{% load ui catalog_ui %}<div id="{{ table.id }}">{% if has_pulling or has_pushing %}<div hidden hx-get="{{ table.current_url }}" hx-vals='{"since": "{{ rendered_at }}"}' hx-target="{{ table.target }}" hx-swap="{{ table.swap }}" hx-trigger="every 3s"></div>{% endif %}{% if images or is_filtered %}
+<div class="p2-scroll-x"><table class="p2-table">
+  {% include "tables/head.html" %}
+  <tbody>
+  {% for group in groups %}{% with open=group.needs_attention|default:filters.search %}
+    <tr class="p2-spacer"><td colspan="10"></td></tr>
+    {% if group.is_group %}{% with newest=group.newest %}
+    <tr class="p2-row is-expandable ns-repo-row{% if open %} open{% endif %}" data-repo="{{ group.repository }}">
+      <td class="p2-chev"><button type="button" class="ns-chev-btn" aria-expanded="{% if open %}true{% else %}false{% endif %}" aria-label="Tags of {{ group.repository }}">{% ic "chev" "rotate-icon" %}</button></td>
+      <td><span class="p2-model ns-mono ns-ref">{{ group.repository|image_ref }}</span> <span class="badge--soft">{{ group.images|length }} tags</span><div class="ns-sub">newest <span class="ns-mono">{{ newest.tag }}</span></div></td>
+      {% include "image/partials/platform_cells.html" with platform=newest.platform %}
+      <td class="p2-num ns-nowrap">{{ group.size_bytes|filesizeformat }}</td>
+      <td>{% for source in group.sources %}{% if source == "upload" %}<span class="badge--soft">Upload</span>{% elif source == "build" %}<span class="badge--soft">Built</span>{% else %}<span class="badge--soft">Pull</span>{% endif %} {% endfor %}</td>
+      <td class="p2-muted ns-nowrap" data-col="added">{{ group.added_at|local_date }}<div class="ns-sub">last tag added</div></td>
+      <td class="p2-num">{{ group.used_by }}</td>
+      <td>{% if group.present_on %}<div class="ns-hosts">{% for name in group.present_on %}<span class="chip ns-mono">{{ name }}</span>{% endfor %}</div>{% else %}<span class="ns-muted">none</span>{% endif %}</td>
+      <td></td>
+    </tr>
+    {% for image in group.images %}<tr class="p2-spacer" data-group="{{ group.repository }}"{% if not open %} hidden{% endif %}><td colspan="10"></td></tr>
+    {% include "image/partials/image_row.html" %}{% endfor %}
+    {% endwith %}{% else %}{% with image=group.newest %}
+    {% include "image/partials/image_row.html" %}
+    {% endwith %}{% endif %}
+  {% endwith %}{% empty %}
+    {# Filters hide every image: the headers stay, so a column filter can be changed back. #}
+    <tr><td colspan="10">{% include "shell/partials/no_match.html" with what="image" clear_url=table.clear_url %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "tables/pager.html" %}
+{% else %}
+<div class="panel"><div class="empty">{% ic "layers" %}<h3>No images yet</h3><p>Images pulled from a registry or uploaded as an archive show up here. Hosts receive them from NetStudio.</p></div></div>
+{% endif %}
+</div>
+{% if oob %}{% include "image/partials/kpis.html" %}{% include "image/partials/tab_count.html" with count_id="image-count" count=image_count %}{% endif %}

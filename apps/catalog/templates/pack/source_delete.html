@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Delete {{ source.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'packs:list' %}">Packs</a><span class="sep">/</span><span class="cur">Delete {{ source.name }}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ source.name }}?</h1><p class="page-sub">The source, its local copy{% if pack_count %} and its {{ pack_count }} pack{{ pack_count|pluralize }}{% endif %} are removed; the repository itself is not touched.{% if used_packs %} A lab uses {{ used_packs|join:", " }}: remove {{ used_packs|length|pluralize:"it,them" }} from the labs first.{% endif %}</p></div></div>
+<div class="panel ns-form-panel"><form method="post" action="">{% csrf_token %}<div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'packs:source' source.pk %}">Cancel</a>{% if not used_packs %}<button type="submit" class="btn btn-danger">Delete the source</button>{% endif %}</div></form></div>
+{% endblock %}

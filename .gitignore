@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+db.sqlite3
+/staticfiles/
+/media/
+.ruff_cache/
+.claude/settings.local.json
+.idea/
+.DS_Store
+.env.*
+!.env.example
+*.local.md
+celerybeat-schedule*
+/var/
+
+# Screenshots stay local: var/screenshots/ (inside /var/ above), never committed.
+dev-local

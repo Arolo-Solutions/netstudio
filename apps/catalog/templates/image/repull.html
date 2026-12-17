@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Pull {{ image.reference }} again{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}">Images</a><span class="sep">/</span><span class="cur">Pull again</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Pull {{ image.reference }} again?</h1><p class="page-sub">{% include "image/partials/repull_sub.html" %}</p></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="{% url 'images:repull' image.pk %}" novalidate>
+    {% csrf_token %}
+    {% include "image/partials/repull_text.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=library">Cancel</a>{% if can_repull %}<button type="submit" class="btn btn-primary">Pull again</button>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

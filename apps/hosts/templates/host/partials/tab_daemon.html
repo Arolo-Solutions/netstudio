@@ -1,0 +1,50 @@
+{% load ui %}<div class="ar-main-side">
+  <div class="ar-stack">
+    {% include "host/partials/loopback_warning.html" %}
+    {% if fresh_token %}
+    <div class="panel"><div class="phead"><h2>Reinstall the daemon</h2><span class="spacer"></span><span class="badge--blue">New enrollment token</span></div>
+      <p class="ns-muted">Run this command as root on {{ host.name }}. It replaces the daemon if one is still installed, and enrolls this same host: its labs, operations, checks and images stay. The token works once and expires on {{ active_token.expires_at|local_datetime }}; it is shown only once.</p>
+      {% include "host/partials/cmd.html" with command=install_command %}
+      <p class="ns-muted hs-section">{% if active_credential %}The current daemon keeps working until the new one enrolls; its credential is then revoked.{% else %}The host turns online when the new daemon enrolls.{% endif %}</p></div>
+    {% endif %}
+    <div class="panel"><div class="phead"><h2>Daemon</h2></div>
+      <dl class="dl">
+        <dt>Version</dt><dd>{% if host.daemon_version %}<code>{{ host.daemon_version }}</code> {% if not active_credential %}<span class="badge--gray">Not connected</span>{% elif host.daemon_upgrade_state == "updating" %}<span class="badge--blue">Updating</span>{% elif host.daemon_upgrade_state == "queued" %}<span class="badge--amber">Update queued</span>{% elif host.daemon_below_minimum %}<span class="badge--rose">Below the minimum</span>{% elif host.daemon_update_available %}<span class="badge--amber">{{ daemon_latest_version }} available</span>{% elif host.daemon_build_differs %}<span class="badge--amber">Another build is served</span>{% elif host.daemon_upgrade_state == "failed" %}<span class="badge--rose" title="{{ host.daemon_upgrade_error }}">Update failed</span>{% else %}<span class="badge--green">Up to date</span>{% endif %}{% else %}<span class="ns-muted">Not reported yet</span>{% endif %}</dd>
+        {% if daemon_served_version %}<dt>Served by NetStudio</dt><dd><code>{{ daemon_served_version }}</code></dd>{% endif %}
+        <dt>Minimum version</dt><dd><code>{{ daemon_min_version }}</code></dd>
+        <dt>Last report</dt><dd>{{ host.last_seen_at|ago }}{% if host.last_seen_at and not active_credential %} <span class="ns-muted">(before the revocation)</span>{% endif %}</dd>
+        <dt>Enrolled</dt><dd>{% if credential %}{{ credential.issued_at|local_datetime }}{% if credential.revoked_at %} <span class="badge--rose">Revoked {{ credential.revoked_at|local_datetime }}</span>{% endif %}{% else %}<span class="ns-muted">Not yet</span>{% endif %}</dd>
+        {% if active_token %}<dt>Enrollment token</dt><dd>Valid until {{ active_token.expires_at|local_datetime }}</dd>{% endif %}
+      </dl></div>
+    {# Update from NetStudio: Update now, the automatic switch, the command by hand folded. #}
+    {% if active_credential %}{% with wanted=host.daemon_update_available|default:host.daemon_build_differs %}
+    {% if wanted or host.daemon_self_updates %}
+    <div class="panel"><div class="phead"><h2>Update the daemon</h2><span class="spacer"></span>{% if not upgrade_refused %}<a class="btn btn-sm btn-primary" href="{% url 'hosts:upgrade' host.pk %}?tab=daemon" hx-get="{% url 'hosts:upgrade' host.pk %}?tab=daemon" hx-target="#modal-container" data-action="daemon-upgrade">{% ic "refresh" %}Update now</a>{% elif host.daemon_upgrade_state == "queued" %}<span class="badge--amber">Update queued</span>{% elif host.daemon_upgrade_state == "updating" %}<span class="badge--blue">Updating</span>{% endif %}</div>
+      {% if host.daemon_self_updates %}
+      <form method="post" action="{% url 'hosts:auto-update' host.pk %}" hx-post="{% url 'hosts:auto-update' host.pk %}" hx-trigger="change" hx-swap="none">{% csrf_token %}
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" role="switch" id="daemon-auto" name="auto"{% if host.daemon_auto_update %} checked{% endif %}><label class="form-check-label" for="daemon-auto">Update automatically when NetStudio serves a new build</label></div>
+        <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Save</button></noscript>
+      </form>
+      <p class="form-text">Never while an operation runs on this host, nor while a web terminal or a capture is open: the update waits. Labs keep running.</p>
+      {% else %}
+      <p class="ns-muted">This daemon cannot update itself yet: update it once by hand, the next updates come from NetStudio.</p>
+      {% endif %}
+      {% if wanted %}
+      <details class="hs-section"{% if not host.daemon_self_updates %} open{% endif %}><summary class="ns-muted">By hand, as root on the host</summary>
+      {% include "host/partials/cmd.html" with command=update_command %}</details>
+      {% endif %}
+    </div>
+    {% endif %}{% endwith %}{% endif %}
+    <div class="panel"><div class="phead"><h2>Uninstall the daemon</h2></div>
+      <p class="ns-muted">Stops and removes the daemon. Docker, containerlab and the labs on the host are left as they are.</p>
+      {% include "host/partials/cmd.html" with command=uninstall_command %}</div>
+  </div>
+  <div class="ar-stack">
+    <div class="panel ns-danger"><div class="phead"><h2>Access</h2></div>
+      <div class="rows">
+      <div class="row-item"><div class="row-main"><b>Reinstall daemon</b><small>New enrollment token for this host: it keeps its history. Revokes the previous token.</small></div><a class="btn btn-sm btn-outline-secondary" href="{% url 'hosts:token' host.pk %}" hx-get="{% url 'hosts:token' host.pk %}" hx-target="#modal-container">Reinstall</a></div>
+      <div class="row-item"><div class="row-main"><b>Revoke daemon</b><small>{% if active_credential %}Cuts the daemon off at once. A new installation is needed.{% else %}No daemon credential is active.{% endif %}</small></div>{% if active_credential %}<a class="btn btn-sm btn-danger" href="{% url 'hosts:revoke' host.pk %}?tab=daemon" hx-get="{% url 'hosts:revoke' host.pk %}?tab=daemon" hx-target="#modal-container">Revoke</a>{% else %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled title="No daemon credential is active">Revoke</button>{% endif %}</div>
+      </div>
+    </div>
+  </div>
+</div>

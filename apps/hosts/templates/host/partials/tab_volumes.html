@@ -1,0 +1,30 @@
+{% load ui %}<div class="panel" id="host-volumes"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="phead"><h2>App volumes</h2><span class="spacer"></span><span class="chip">Total <b class="ns-mono">{{ volume_total|filesizeformat }}</b></span><span class="chip">Free disk <b class="ns-mono">{% if disk_free_gb is not None %}{{ disk_free_gb }} GB{% else %}–{% endif %}</b></span></div>
+  <p class="p2-muted">Docker volumes of the apps of the labs on this host. Their data lives only here: NetStudio does not copy or back it up. A volume is deleted with its node, its lab, or by Clear.</p>
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Docker volume</th><th>Lab</th><th>Node</th><th>Mount path</th><th class="p2-num">Size</th><th></th></tr></thead>
+    <tbody>
+    {% for volume in volumes %}
+    <tr class="p2-spacer"><td colspan="6"></td></tr><tr class="p2-row">
+      <td class="p2-mono p2-muted hs-nowrap">{{ volume.docker_name }}</td>
+      <td><a class="p2-link ns-mono" href="{% url 'labs:detail' volume.lab_id %}">{{ volume.lab.name }}</a></td>
+      <td class="p2-mono">{% if volume.node %}{{ volume.node.name }}{% else %}<span class="badge--rose">Removal pending</span>{% endif %}</td>
+      <td class="p2-mono">{{ volume.path }}</td>
+      <td class="p2-num p2-mono hs-nowrap">{% if volume.status == "clear_pending" %}<span class="badge--amber">Cleared</span> 0 bytes{% elif volume.size_bytes is not None %}{{ volume.size_bytes|filesizeformat }}{% elif volume.created_on_host_at %}–{% else %}<span class="p2-muted">not created yet</span>{% endif %}</td>
+      <td></td>
+    </tr>
+    {% endfor %}
+    {% for orphan in orphans %}
+    <tr class="p2-spacer"><td colspan="6"></td></tr><tr class="p2-row">
+      <td class="p2-mono hs-nowrap">{{ orphan.name }}</td>
+      <td colspan="3"><span class="badge--amber">Orphan</span> <span class="p2-muted">Its lab no longer exists in NetStudio (deleted while the volume could not be removed).{% if orphan.ref_count %} Used by {{ orphan.ref_count }} container{{ orphan.ref_count|pluralize }}.{% endif %}</span></td>
+      <td class="p2-num p2-mono hs-nowrap">{% if orphan.size_bytes is not None %}{{ orphan.size_bytes|filesizeformat }}{% else %}–{% endif %}</td>
+      <td><div class="p2-actions">{% if orphan.removing %}<span class="badge--soft">Removal queued</span>{% else %}<a class="iconbtn danger" title="Remove" aria-label="Remove {{ orphan.name }}" href="{% url 'hosts:volume-remove' host.pk orphan.name %}" hx-get="{% url 'hosts:volume-remove' host.pk orphan.name %}" hx-target="#modal-container" data-action="remove-volume">{% ic "trash" %}</a>{% endif %}</div></td>
+    </tr>
+    {% endfor %}
+    {% if not volumes and not orphans %}
+    <tr><td colspan="6"><div class="empty">{% ic "server" %}<h3>No volume on this host</h3><p>Volumes are created at the first start of an app that has one.</p></div></td></tr>
+    {% endif %}
+    </tbody>
+  </table></div>
+</div>

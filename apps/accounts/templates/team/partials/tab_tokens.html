@@ -1,0 +1,4 @@
+{% load ui %}<div id="tokens-pane">
+  <div class="callout callout--info">{% ic "info" %}<div><b>Personal API tokens</b><p>Each user makes their own tokens from the user menu (API tokens) for the API and the MCP server. A token acts as its user. Revoke one here when it leaks or its user leaves.</p></div></div>
+  <div class="ns-gap">{% include "api_token/partials/table.html" %}</div>
+</div>

@@ -1,0 +1,7 @@
+/* Teams and users page (apps/accounts). Tokens only. */
+.tm-layout > * { min-width: 0; }
+.tm-role { margin: 0; min-width: 140px; }
+/* A long team name (up to 150 characters, maybe without a space) wraps in the table and is cut
+   with an ellipsis in the team chips, so Members, Labs and the actions stay on screen. */
+.tm-layout .p2-model, .tm-layout .p2-desc { white-space: normal; overflow-wrap: anywhere; }
+#users-pane .chip { display: inline-block; max-width: 16rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: middle; }

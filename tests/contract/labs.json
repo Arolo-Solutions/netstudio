@@ -1,0 +1,1241 @@
+{
+  "name": "labs",
+  "description": "Lab and volume jobs: the payload NetStudio queues and the result the daemon posts for lab.deploy, lab.inspect, lab.stop_nodes (every node, then one node), lab.start_nodes, node.restart, volumes.remove and lab.destroy, then a deploy that fails on a host port (ErrPortInUse).",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "a user starts the lab: deploy (lab.deploy queued)",
+      "server": "queue_job",
+      "type": "lab.deploy",
+      "payload": {
+        "lab_id": 12,
+        "name": "linux-3",
+        "yaml": "name: linux-3\nprefix: clab\nmgmt:\n  network: lab-linux-3\n  ipv4-subnet: 172.20.3.0/24\n  ipv4-gw: 172.20.3.1\n  external-access: false\ntopology:\n  nodes:\n    n1:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.11\n      ports:\n        - 20022:22/tcp\n    n2:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.12\n    n3:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      network-mode: none\n      volumes:\n        - netstudio-12-31:/data\n  links:\n    - endpoints: [\"n1:eth1\", \"n2:eth1\"]\n    - endpoints: [\"n2:eth2\", \"n3:eth1\"]\n",
+        "files": [
+          {
+            "path": "configs/n1.cfg",
+            "content": "aG9zdG5hbWUgbjEK"
+          }
+        ],
+        "network": {
+          "outbound": false
+        },
+        "volumes": [
+          {
+            "id": 31,
+            "docker_name": "netstudio-12-31",
+            "recreate": false
+          }
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user starts the lab: deploy: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.deploy",
+          "payload": {
+            "lab_id": 12,
+            "name": "linux-3",
+            "yaml": "name: linux-3\nprefix: clab\nmgmt:\n  network: lab-linux-3\n  ipv4-subnet: 172.20.3.0/24\n  ipv4-gw: 172.20.3.1\n  external-access: false\ntopology:\n  nodes:\n    n1:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.11\n      ports:\n        - 20022:22/tcp\n    n2:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.12\n    n3:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      network-mode: none\n      volumes:\n        - netstudio-12-31:/data\n  links:\n    - endpoints: [\"n1:eth1\", \"n2:eth1\"]\n    - endpoints: [\"n2:eth2\", \"n3:eth1\"]\n",
+            "files": [
+              {
+                "path": "configs/n1.cfg",
+                "content": "aG9zdG5hbWUgbjEK"
+              }
+            ],
+            "network": {
+              "outbound": false
+            },
+            "volumes": [
+              {
+                "id": 31,
+                "docker_name": "netstudio-12-31",
+                "recreate": false
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user starts the lab: deploy: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "name": "n1",
+                "container_id": "e886cf1bcdad4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.11"
+              },
+              {
+                "name": "n2",
+                "container_id": "a7f502ce5f534f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.12"
+              },
+              {
+                "name": "n3",
+                "container_id": "92c91c6e4d6e4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": ""
+              }
+            ],
+            "volumes": [
+              {
+                "id": 31,
+                "docker_name": "netstudio-12-31",
+                "status": "created"
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.deploy",
+          "payload": {
+            "lab_id": 12,
+            "name": "linux-3",
+            "yaml": "name: linux-3\nprefix: clab\nmgmt:\n  network: lab-linux-3\n  ipv4-subnet: 172.20.3.0/24\n  ipv4-gw: 172.20.3.1\n  external-access: false\ntopology:\n  nodes:\n    n1:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.11\n      ports:\n        - 20022:22/tcp\n    n2:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.12\n    n3:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      network-mode: none\n      volumes:\n        - netstudio-12-31:/data\n  links:\n    - endpoints: [\"n1:eth1\", \"n2:eth1\"]\n    - endpoints: [\"n2:eth2\", \"n3:eth1\"]\n",
+            "files": [
+              {
+                "path": "configs/n1.cfg",
+                "content": "aG9zdG5hbWUgbjEK"
+              }
+            ],
+            "network": {
+              "outbound": false
+            },
+            "volumes": [
+              {
+                "id": 31,
+                "docker_name": "netstudio-12-31",
+                "recreate": false
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "inspect after the deploy (lab.inspect queued)",
+      "server": "queue_job",
+      "type": "lab.inspect",
+      "payload": {
+        "name": "linux-3"
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "inspect after the deploy: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.inspect",
+          "payload": {
+            "name": "linux-3"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "inspect after the deploy: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "name": "n1",
+                "container_id": "e886cf1bcdad4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.11"
+              },
+              {
+                "name": "n2",
+                "container_id": "a7f502ce5f534f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.12"
+              },
+              {
+                "name": "n3",
+                "container_id": "92c91c6e4d6e4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": ""
+              }
+            ],
+            "links": [
+              {
+                "endpoints": [
+                  "n1:eth1",
+                  "n2:eth1"
+                ]
+              },
+              {
+                "endpoints": [
+                  "n2:eth2",
+                  "n3:eth1"
+                ]
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.inspect",
+          "payload": {
+            "name": "linux-3"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user pauses the lab (lab.stop_nodes queued)",
+      "server": "queue_job",
+      "type": "lab.stop_nodes",
+      "payload": {
+        "name": "linux-3"
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user pauses the lab: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.stop_nodes",
+          "payload": {
+            "name": "linux-3"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user pauses the lab: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "name": "n1",
+                "container_id": "e886cf1bcdad4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "exited",
+                "mgmt_ipv4": "172.20.3.11"
+              },
+              {
+                "name": "n2",
+                "container_id": "a7f502ce5f534f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "exited",
+                "mgmt_ipv4": "172.20.3.12"
+              },
+              {
+                "name": "n3",
+                "container_id": "92c91c6e4d6e4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "exited",
+                "mgmt_ipv4": ""
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.stop_nodes",
+          "payload": {
+            "name": "linux-3"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user resumes the lab (lab.start_nodes queued)",
+      "server": "queue_job",
+      "type": "lab.start_nodes",
+      "payload": {
+        "name": "linux-3"
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user resumes the lab: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.start_nodes",
+          "payload": {
+            "name": "linux-3"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user resumes the lab: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "name": "n1",
+                "container_id": "e886cf1bcdad4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.11"
+              },
+              {
+                "name": "n2",
+                "container_id": "a7f502ce5f534f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.12"
+              },
+              {
+                "name": "n3",
+                "container_id": "92c91c6e4d6e4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": ""
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.start_nodes",
+          "payload": {
+            "name": "linux-3"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user stops node n2 (lab.stop_nodes queued)",
+      "server": "queue_job",
+      "type": "lab.stop_nodes",
+      "payload": {
+        "name": "linux-3",
+        "nodes": [
+          "n2"
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user stops node n2: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.stop_nodes",
+          "payload": {
+            "name": "linux-3",
+            "nodes": [
+              "n2"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user stops node n2: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "name": "n1",
+                "container_id": "e886cf1bcdad4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": "172.20.3.11"
+              },
+              {
+                "name": "n2",
+                "container_id": "a7f502ce5f534f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "exited",
+                "mgmt_ipv4": "172.20.3.12"
+              },
+              {
+                "name": "n3",
+                "container_id": "92c91c6e4d6e4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+                "state": "running",
+                "mgmt_ipv4": ""
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.stop_nodes",
+          "payload": {
+            "name": "linux-3",
+            "nodes": [
+              "n2"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user restarts n2 (node.restart queued)",
+      "server": "queue_job",
+      "type": "node.restart",
+      "payload": {
+        "lab": "linux-3",
+        "node": "n2"
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user restarts n2: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.restart",
+          "payload": {
+            "lab": "linux-3",
+            "node": "n2"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user restarts n2: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "node": {
+              "name": "n2",
+              "container_id": "a7f502ce5f534f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+              "state": "running",
+              "mgmt_ipv4": "172.20.3.12"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.restart",
+          "payload": {
+            "lab": "linux-3",
+            "node": "n2"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user restarts n1, whose startup configuration changed since the deploy (node.restart queued)",
+      "server": "queue_job",
+      "type": "node.restart",
+      "payload": {
+        "lab": "linux-3",
+        "node": "n1",
+        "files": [
+          {
+            "path": "configs/n1.cfg",
+            "content": "aG9zdG5hbWUgbjEgdjIK"
+          },
+          {
+            "path": "clab-linux-3/n1/config/startup-config.cfg",
+            "content": "aG9zdG5hbWUgbjEgdjIK"
+          }
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user restarts n1, whose startup configuration changed since the deploy: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.restart",
+          "payload": {
+            "lab": "linux-3",
+            "node": "n1",
+            "files": [
+              {
+                "path": "configs/n1.cfg",
+                "content": "aG9zdG5hbWUgbjEgdjIK"
+              },
+              {
+                "path": "clab-linux-3/n1/config/startup-config.cfg",
+                "content": "aG9zdG5hbWUgbjEgdjIK"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user restarts n1, whose startup configuration changed since the deploy: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "node": {
+              "name": "n1",
+              "container_id": "e886cf1bcdad4f0e9b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9c0d1e2f3a",
+              "state": "running",
+              "mgmt_ipv4": "172.20.3.11"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.restart",
+          "payload": {
+            "lab": "linux-3",
+            "node": "n1",
+            "files": [
+              {
+                "path": "configs/n1.cfg",
+                "content": "aG9zdG5hbWUgbjEgdjIK"
+              },
+              {
+                "path": "clab-linux-3/n1/config/startup-config.cfg",
+                "content": "aG9zdG5hbWUgbjEgdjIK"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a volume is removed while the lab runs (refused, the result lists every volume) (volumes.remove queued)",
+      "server": "queue_job",
+      "type": "volumes.remove",
+      "payload": {
+        "volumes": [
+          {
+            "docker_name": "netstudio-12-31"
+          },
+          {
+            "docker_name": "netstudio-12-30"
+          }
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a volume is removed while the lab runs (refused, the result lists every volume): claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "volumes.remove",
+          "payload": {
+            "volumes": [
+              {
+                "docker_name": "netstudio-12-31"
+              },
+              {
+                "docker_name": "netstudio-12-30"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a volume is removed while the lab runs (refused, the result lists every volume): result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "failed",
+          "result": {
+            "volumes": [
+              {
+                "docker_name": "netstudio-12-31",
+                "status": "in_use",
+                "error": "netstudio-12-31 is used by a container, destroy its lab first (Docker volume remove: 409 remove netstudio-12-31: volume is in use - [92c91c6e4d6e])"
+              },
+              {
+                "docker_name": "netstudio-12-30",
+                "status": "absent"
+              }
+            ]
+          },
+          "error": "volume in use: netstudio-12-31 is used by a container, destroy its lab first (Docker volume remove: 409 remove netstudio-12-31: volume is in use - [92c91c6e4d6e])"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "volumes.remove",
+          "payload": {
+            "volumes": [
+              {
+                "docker_name": "netstudio-12-31"
+              },
+              {
+                "docker_name": "netstudio-12-30"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "failed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user stops the lab: destroy (lab.destroy queued)",
+      "server": "queue_job",
+      "type": "lab.destroy",
+      "payload": {
+        "name": "linux-3",
+        "lab_id": 12
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user stops the lab: destroy: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.destroy",
+          "payload": {
+            "name": "linux-3",
+            "lab_id": 12
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user stops the lab: destroy: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "ok": true,
+            "leftovers": []
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.destroy",
+          "payload": {
+            "name": "linux-3",
+            "lab_id": 12
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a deploy that fails on a host port (lab.deploy queued)",
+      "server": "queue_job",
+      "type": "lab.deploy",
+      "payload": {
+        "lab_id": 12,
+        "name": "linux-3",
+        "yaml": "name: linux-3\nprefix: clab\nmgmt:\n  network: lab-linux-3\n  ipv4-subnet: 172.20.3.0/24\n  ipv4-gw: 172.20.3.1\n  external-access: false\ntopology:\n  nodes:\n    n1:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.11\n      ports:\n        - 20022:22/tcp\n    n2:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.12\n    n3:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      network-mode: none\n      volumes:\n        - netstudio-12-31:/data\n  links:\n    - endpoints: [\"n1:eth1\", \"n2:eth1\"]\n    - endpoints: [\"n2:eth2\", \"n3:eth1\"]\n",
+        "files": [],
+        "network": {
+          "outbound": true
+        },
+        "volumes": [
+          {
+            "id": 31,
+            "docker_name": "netstudio-12-31",
+            "recreate": true
+          }
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a deploy that fails on a host port: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.deploy",
+          "payload": {
+            "lab_id": 12,
+            "name": "linux-3",
+            "yaml": "name: linux-3\nprefix: clab\nmgmt:\n  network: lab-linux-3\n  ipv4-subnet: 172.20.3.0/24\n  ipv4-gw: 172.20.3.1\n  external-access: false\ntopology:\n  nodes:\n    n1:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.11\n      ports:\n        - 20022:22/tcp\n    n2:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.12\n    n3:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      network-mode: none\n      volumes:\n        - netstudio-12-31:/data\n  links:\n    - endpoints: [\"n1:eth1\", \"n2:eth1\"]\n    - endpoints: [\"n2:eth2\", \"n3:eth1\"]\n",
+            "files": [],
+            "network": {
+              "outbound": true
+            },
+            "volumes": [
+              {
+                "id": 31,
+                "docker_name": "netstudio-12-31",
+                "recreate": true
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a deploy that fails on a host port: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "failed",
+          "result": {},
+          "error": "host port already in use: Error response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint clab-linux-3-n1: failed to bind host port 0.0.0.0:20022/tcp: address already in use"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.deploy",
+          "payload": {
+            "lab_id": 12,
+            "name": "linux-3",
+            "yaml": "name: linux-3\nprefix: clab\nmgmt:\n  network: lab-linux-3\n  ipv4-subnet: 172.20.3.0/24\n  ipv4-gw: 172.20.3.1\n  external-access: false\ntopology:\n  nodes:\n    n1:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.11\n      ports:\n        - 20022:22/tcp\n    n2:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      mgmt-ipv4: 172.20.3.12\n    n3:\n      kind: linux\n      image: ghcr.io/srl-labs/network-multitool:latest\n      network-mode: none\n      volumes:\n        - netstudio-12-31:/data\n  links:\n    - endpoints: [\"n1:eth1\", \"n2:eth1\"]\n    - endpoints: [\"n2:eth2\", \"n3:eth1\"]\n",
+            "files": [],
+            "network": {
+              "outbound": true
+            },
+            "volumes": [
+              {
+                "id": 31,
+                "docker_name": "netstudio-12-31",
+                "recreate": true
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "failed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

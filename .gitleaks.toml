@@ -1,0 +1,20 @@
+# gitleaks: the default rules, without the fake secrets the repository holds on purpose.
+title = "NetStudio"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Fake credentials of the tests and of the daemon API contract"
+paths = [
+  '''(^|/)tests/contract/[^/]+\.json$''',
+  '''(^|/)apps/[^/]+/tests/.+\.py$''',
+]
+
+[[allowlists]]
+description = "The dev-only Fernet key (refused outside DEBUG, config/settings.py)"
+regexes = ['''AiCkSu5PseZeo9mE48FxItSjwXRDPPs9OvF8tQSIKLk=''']
+
+[[allowlists]]
+description = "Vendored minified libraries (static/VENDORED.md)"
+paths = ['''(^|/)static/libs/''']

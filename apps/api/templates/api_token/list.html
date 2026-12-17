@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, API tokens{% endblock %}
+{% block crumb %}<span>Account</span><span class="sep">/</span><span class="cur">API tokens</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>API tokens</h1></div>
+  <div class="actions">{% url 'tokens:new' as new_url %}<a class="btn btn-primary" href="{{ new_url }}" hx-get="{{ new_url }}" hx-target="#modal-container">{% ic "plus" %}New token</a></div>
+</div>
+{% if secret %}{% include "api_token/partials/created.html" %}{% endif %}
+<div class="callout callout--info">{% ic "info" %}<div><b>Use it from Claude Code</b><p>Add the MCP server with your token: <span class="ns-mono">claude mcp add --transport http netstudio {{ mcp_url }} --header "Authorization: Bearer nst_..."</span>. The REST API is described at <a href="{% url 'api:openapi' %}">/api/v1/openapi.json</a>.</p></div></div>
+<div id="token-table" class="ns-gap" hx-get="{% url 'tokens:table' %}" hx-trigger="tokens-changed from:body" hx-swap="innerHTML">{% include "api_token/partials/table.html" %}</div>
+{% endblock %}

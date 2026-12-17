@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}NetStudio, Delete {{ team.name }}{% endblock %}
+{% block crumb %}<span>Administration</span><span class="sep">/</span><a href="{% url 'accounts:teams' %}">Teams</a><span class="sep">/</span><span class="cur">Delete {{ team.name }}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ team.name }}?</h1>{% if team.description %}<p class="page-sub">{{ team.description }}</p>{% endif %}</div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="">
+    {% csrf_token %}
+    {% include "team/partials/delete_text.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'accounts:teams' %}">Cancel</a><button type="submit" class="btn btn-danger">Delete team</button></div>
+  </form>
+</div>
+{% endblock %}

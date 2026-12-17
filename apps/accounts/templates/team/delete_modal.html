@@ -1,0 +1,8 @@
+{% load ui %}{% modal "team-delete-modal" %}
+  {% url 'accounts:team_delete' team.pk as delete_url %}<form method="post" action="{{ delete_url }}" hx-post="{{ delete_url }}" hx-target="#team-delete-modal" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% modal_header "trash" tone="rose" %}Delete {{ team.name }}?{% modal_sub %}{% if team.description %}{{ team.description }}{% endif %}{% endmodal_header %}
+    <div class="modal-body">{% include "team/partials/delete_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-danger">Delete team</button></div>
+  </form>
+{% endmodal %}

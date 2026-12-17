@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Labs{% endblock %}
+{% block crumb %}<span class="cur">Labs</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Labs</h1></div>
+</div>
+<div class="panel">
+  <div class="empty">
+    {% ic "flask" %}
+    <h3>No labs yet</h3>
+    <p>Labs you create, and labs shared with you or your teams, show up here.</p>
+  </div>
+</div>
+{% endblock %}

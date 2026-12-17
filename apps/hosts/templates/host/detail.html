@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, {{ host.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/hosts.css' %}">
+{% if not pending %}{% include "host_sample/partials/chart_scripts.html" %}{% endif %}{% endblock %}
+{% block crumb %}<a>Infrastructure</a><span class="sep">/</span><a href="{% url 'hosts:list' %}">Hosts</a><span class="sep">/</span><span class="cur">{{ host.name }}</span>{% endblock %}
+{% block content %}
+{# Reloads the page when the status or the daemon update changes, e.g. when the daemon connects. #}
+<div hidden hx-get="{% url 'hosts:status' host.pk %}?seen={{ poll_key }}" hx-trigger="every {{ poll_every }}" hx-swap="none"></div>
+
+<div class="page-head">
+  <div><h1><span class="ns-mono">{{ host.name }}</span> {% badge host.status %}</h1>
+    <p class="page-sub"><span class="ns-mono">{{ host.address }}</span> · {% if host.daemon_version %}daemon {{ host.daemon_version }} · last report {{ host.last_seen_at|ago }}{% else %}daemon not installed{% endif %}{% if host.description %} · {{ host.description }}{% endif %}</p></div>
+  <div class="actions">
+    {% if active_credential and not pending %}<form method="post" action="{% url 'hosts:refresh' host.pk %}" hx-post="{% url 'hosts:refresh' host.pk %}" hx-swap="none">{% csrf_token %}<button type="submit" class="btn btn-outline-secondary" hx-disabled-elt="this">{% ic "refresh" %}Refresh</button></form>{% endif %}
+    <details class="ns-menu" _="on click from elsewhere remove @open">
+      <summary class="btn btn-outline-secondary" aria-label="More actions" title="More actions">{% ic "more" %}</summary>
+      <div class="menu">
+        {# Pending: only Edit settings and Delete host, the rest needs the daemon. #}
+        {% if not pending %}<a href="{% url 'hosts:maintenance' host.pk %}" hx-get="{% url 'hosts:maintenance' host.pk %}" hx-vals='js:{tab: new URLSearchParams(location.search).get("tab") || ""}' hx-target="#modal-container">{% ic "gear" %}{% if host.maintenance %}End maintenance{% else %}Put in maintenance{% endif %}</a>{% endif %}
+        <a href="?tab=settings">{% ic "edit" %}Edit settings</a>
+        {% if pending %}<div class="sep"></div>
+        <a class="danger" href="{% url 'hosts:delete' host.pk %}" hx-get="{% url 'hosts:delete' host.pk %}" hx-target="#modal-container">{% ic "trash" %}Delete host</a>
+        {% elif active_credential %}<div class="sep"></div>
+        <a href="{% url 'hosts:revoke' host.pk %}" hx-get="{% url 'hosts:revoke' host.pk %}" hx-vals='js:{tab: new URLSearchParams(location.search).get("tab") || ""}' hx-target="#modal-container">{% ic "lock" %}Revoke daemon</a>{% endif %}
+      </div>
+    </details>
+  </div>
+</div>
+
+{% if host.maintenance and not pending %}
+<div class="callout callout--warning hs-callout-gap">{% ic "gear" %}<div><b>This host is in maintenance</b><p>No new deployment starts on it. Labs already deployed keep running.</p></div><div class="callout__actions"><a class="btn btn-sm btn-navy" href="{% url 'hosts:maintenance' host.pk %}" hx-get="{% url 'hosts:maintenance' host.pk %}" hx-vals='js:{tab: new URLSearchParams(location.search).get("tab") || ""}' hx-target="#modal-container">End maintenance</a></div></div>
+{% endif %}
+{# Update from NetStudio: queued, updating or failed comes first. #}
+{% if host.daemon_upgrade_state == "queued" %}
+<div class="callout callout--info hs-callout-gap">{% ic "clock" %}<div><b>Daemon update queued</b><p>Daemon <code>{{ host.daemon_upgrade_target }}</code> is installed once no operation runs on this host{% if host.daemon_upgrade_auto %} and no web terminal or capture is open{% endif %}. Labs keep running.</p></div></div>
+{% elif host.daemon_upgrade_state == "updating" %}
+<div class="callout callout--info hs-callout-gap">{% ic "refresh" %}<div><b>Updating the daemon</b><p>The daemon replaced its binary by <code>{{ host.daemon_upgrade_target }}</code> and starts it. Labs keep running.</p></div></div>
+{% elif host.daemon_upgrade_state == "failed" and host.daemon_version != host.daemon_upgrade_target %}
+<div class="callout callout--danger hs-callout-gap">{% ic "alert" %}<div><b>Daemon update failed</b><p>{{ host.daemon_upgrade_error }} This host still runs daemon <code>{{ host.daemon_version }}</code>.</p></div><div class="callout__actions">{% if not upgrade_refused %}<a class="btn btn-sm btn-navy" href="{% url 'hosts:upgrade' host.pk %}" hx-get="{% url 'hosts:upgrade' host.pk %}" hx-target="#modal-container" data-action="daemon-upgrade">Update now</a>{% else %}<a class="btn btn-sm btn-navy" href="?tab=daemon">Update instructions</a>{% endif %}</div></div>
+{% elif host.daemon_below_minimum %}
+{% if host.status != "error" %}<div class="callout callout--danger hs-callout-gap">{% ic "alert" %}<div><b>Daemon too old</b><p>This host runs daemon <code>{{ host.daemon_version }}</code>, older than the minimum version <code>{{ daemon_min_version }}</code>. Update it.</p></div><div class="callout__actions">{% if not upgrade_refused %}<a class="btn btn-sm btn-navy" href="{% url 'hosts:upgrade' host.pk %}" hx-get="{% url 'hosts:upgrade' host.pk %}" hx-target="#modal-container" data-action="daemon-upgrade">Update now</a>{% else %}<a class="btn btn-sm btn-navy" href="?tab=daemon">Update instructions</a>{% endif %}</div></div>{% endif %}
+{% elif host.daemon_update_available %}
+<div class="callout callout--warning hs-callout-gap">{% ic "alert" %}<div><b>Daemon update available</b><p>This host runs daemon <code>{{ host.daemon_version }}</code>. NetStudio recommends <code>{{ daemon_latest_version }}</code>. The daemon keeps working until the minimum version is raised.</p></div><div class="callout__actions">{% if not upgrade_refused %}<a class="btn btn-sm btn-navy" href="{% url 'hosts:upgrade' host.pk %}" hx-get="{% url 'hosts:upgrade' host.pk %}" hx-target="#modal-container" data-action="daemon-upgrade">Update now</a>{% else %}<a class="btn btn-sm btn-navy" href="?tab=daemon">Update instructions</a>{% endif %}</div></div>
+{% elif host.daemon_build_differs and active_credential %}
+<div class="callout callout--warning hs-callout-gap">{% ic "alert" %}<div><b>Update available: this daemon build differs from the one NetStudio serves</b><p>This host runs daemon <code>{{ host.daemon_version }}</code>, NetStudio serves <code>{{ daemon_served_version }}</code>. Features added since may be missing on this host.{% if upgrade_refused %} Run as root on the host (labs keep running):{% else %} Labs keep running during the update.{% endif %}</p>{% if upgrade_refused %}{% include "host/partials/cmd.html" with command=update_command %}{% endif %}</div>{% if not upgrade_refused %}<div class="callout__actions">{% if not upgrade_refused %}<a class="btn btn-sm btn-navy" href="{% url 'hosts:upgrade' host.pk %}" hx-get="{% url 'hosts:upgrade' host.pk %}" hx-target="#modal-container" data-action="daemon-upgrade">Update now</a>{% else %}<a class="btn btn-sm btn-navy" href="?tab=daemon">Update instructions</a>{% endif %}</div>{% endif %}</div>
+{% endif %}
+{% if host.status == "offline" %}
+<div class="callout callout--danger hs-callout-gap">{% ic "wifi-off" %}<div>{% if credential.revoked_at %}<b>The daemon was revoked {{ credential.revoked_at|ago }}</b><p>Install the daemon again with a new token, the host keeps its history: Daemon tab, Reinstall daemon.</p>{% else %}<b>No news from the daemon{% if host.last_seen_at %} since {{ host.last_seen_at|ago }}{% endif %}</b><p>The labs of this host show as unknown. Other hosts keep working. Check that the daemon service runs on the host: <code>systemctl status netstudio-daemon</code>. Daemon uninstalled or its credential lost: Daemon tab, Reinstall daemon.</p>{% endif %}</div></div>
+{% elif host.status == "error" %}
+<div class="callout callout--danger hs-callout-gap">{% ic "alert" %}<div><b>The host is in error</b><p>{{ host.error_message }}</p></div>{% if host.daemon_below_minimum %}<div class="callout__actions"><a class="btn btn-sm btn-navy" href="?tab=daemon">Update instructions</a></div>{% endif %}</div>
+{% endif %}
+{% if not pending %}{% include "host/partials/environment_callouts.html" %}{% endif %}
+
+{% if not pending %}{% include "host/partials/disk_warning.html" %}{% endif %}
+{% if pending %}
+<section>
+  <div class="ar-main-side">
+    <div class="ar-stack">
+      <div class="panel"><div class="phead"><h2>Install the daemon</h2></div>
+        <div class="hs-steps">
+          <div class="hs-step"><i></i><div><h3>Check the prerequisites on the host</h3>
+            <ul>
+              <li>Linux x86_64 or arm64 with systemd: Debian 12, Ubuntu 22.04, 24.04 or 26.04, Rocky Linux 9.</li>
+              <li>A virtual machine or a physical server, not a container (LXC, Docker in Docker). <code>/dev/kvm</code> for VM-based images (vrnetlab: FortiGate, PAN-OS, N9Kv, C8000V, OcNOS, RouterOS, generic VM).</li>
+              <li>Docker {{ min_docker_version }} or later, running.</li>
+              <li>Nothing else: containerlab is built into the daemon.</li>
+              <li>Outbound {% if server_scheme == "http" %}HTTP (development only, HTTPS in production){% else %}HTTPS{% endif %} from the host to <code>{{ server_endpoint }}</code>. No inbound connection from NetStudio is needed.</li>
+              {% if ca_cert_path %}<li>The root certificate of the authority that signed the NetStudio certificate, at <code>{{ ca_cert_path }}</code>, readable by the user who runs the command. The command passes it to curl and to the daemon.</li>{% endif %}
+              <li>Ports <code>{{ host.port_range }}</code> reachable by the lab users, for port forwards.</li>
+            </ul></div></div>
+          <div class="hs-step"><i></i><div><h3>Run this command as root on the host</h3>
+            {% include "host/partials/install.html" %}</div></div>
+          <div class="hs-step"><i></i><div><h3>Wait for the daemon</h3>
+            <div class="hs-wait"><span class="hs-pulse"></span>Waiting for the daemon to connect… This page updates by itself.</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="ar-stack">
+      <div class="panel"><div class="phead"><h2>Details</h2><span class="spacer"></span><a class="iconbtn" data-tip="Edit" aria-label="Edit" href="?tab=settings">{% ic "edit" %}</a></div>
+        <dl class="dl dl--stack">
+          <dt>Address</dt><dd class="ns-mono">{{ host.address }}</dd>
+          {% if host.public_address %}<dt>Public address</dt><dd class="ns-mono">{{ host.public_address }}</dd>{% endif %}
+          <dt>Port range</dt><dd class="ns-mono">{{ host.port_range }}</dd>
+          <dt>Management subnet pool</dt><dd class="ns-mono">{{ host.mgmt_pool }}</dd>
+        </dl></div>
+      <div class="panel"><div class="phead"><h2>What happens next</h2></div>
+        <div class="tl"><div class="ev ok">Host saved<small>{{ host.created_at|local_datetime }}</small></div><div class="ev">Daemon connects, host goes online<small>within a few seconds of the install</small></div><div class="ev mute">Labs can be assigned to the host<small>from the new lab dialog</small></div></div></div>
+    </div>
+  </div>
+</section>
+{% if tab == "settings" %}
+<div class="ns-gap">{% include "host/partials/tab_settings.html" %}</div>
+{% endif %}
+{% else %}
+{% if fresh_token and tab != "daemon" %}
+{% include "host/partials/loopback_warning.html" %}
+<div class="callout callout--info hs-callout-gap">{% ic "key" %}<div><b>Reinstall the daemon</b><p>Run this command as root on the host: it enrolls this same host, which keeps its history. The token works once and expires on {{ active_token.expires_at|local_datetime }}; it is shown only once.</p>{% include "host/partials/cmd.html" with command=install_command %}</div></div>
+{% endif %}
+<section>
+  <div class="summary">
+    <div class="sfield"><div class="k">Labs deployed</div><div class="v">{{ host.deployed_lab_count }} <span class="badge--soft">{{ lab_count }} assigned</span></div></div>
+    <div class="sfield"><div class="k">Versions</div><div class="v">{% if host.daemon_version %}<code>daemon {{ host.daemon_version }}</code>{% endif %}{% if host.clab_version %}<code>clab {{ host.clab_version }}</code>{% endif %}{% if host.docker_version %}<code>docker {{ host.docker_version }}</code>{% endif %}{% if not host.daemon_version and not host.clab_version and not host.docker_version %}<span class="ns-muted">No report yet</span>{% endif %}</div></div>
+    {% if facts.cpu %}<div class="sfield"><div class="k">CPU{% if facts.cpu_count %} · {{ facts.cpu_count }} cores{% endif %}</div><div class="v">{% include "host/partials/meter.html" with usage=facts.cpu %}</div></div>{% endif %}
+    {% if facts.memory %}<div class="sfield"><div class="k">Memory</div><div class="v">{% include "host/partials/meter.html" with usage=facts.memory %}</div></div>{% endif %}
+    {% if facts.disk %}<div class="sfield"><div class="k">Disk</div><div class="v">{% include "host/partials/meter.html" with usage=facts.disk %}</div></div>{% endif %}
+  </div>
+  <div class="tabs ns-gap" role="tablist" data-tabs>
+    {% for key, label in tabs %}<a class="tab{% if key == tab %} active{% endif %}" aria-selected="{% if key == tab %}true{% else %}false{% endif %}" role="tab" href="?tab={{ key }}" hx-get="?tab={{ key }}" hx-target="#tab-content" hx-push-url="true">{{ label }}{% if key == "labs" %} <span class="cnt" id="host-lab-count">{{ lab_count }}</span>{% elif key == "ports" %} <span class="cnt" id="host-forward-count">{{ forward_count }}</span>{% elif key == "checks" %} <span class="cnt" id="checks-count">{{ check_count }}</span>{% elif key == "images" %} {% include "host/partials/image_count.html" %}{% elif key == "volumes" %} <span class="cnt" id="host-volume-count">{{ volume_count }}</span>{% elif key == "unmanaged" %} <span class="cnt" id="host-unmanaged-count">{{ unmanaged_count }}</span>{% endif %}</a>{% endfor %}
+  </div>
+  <div id="tab-content">{% include tab_template %}</div>
+</section>
+{% endif %}
+{% endblock %}

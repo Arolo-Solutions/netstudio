@@ -1,0 +1,205 @@
+{
+  "name": "configs",
+  "description": "Configuration save: config.save on the deployed srl-2 lab (srl1 SR Linux, l1 Linux), with the login of srl1 (it wins over the credentials of the topology file: it may have changed while the lab runs). The result has one entry per node asked for, in the payload order: the saved configuration in base64, or the error of that node (a Linux node has no extraction, a node the lab does not have); the job succeeds even when nodes fail (apps/operations/config_results.py).",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "a user extracts every configuration of srl-2 (config.save queued)",
+      "server": "queue_job",
+      "type": "config.save",
+      "payload": {
+        "lab": "srl-2",
+        "nodes": [
+          "srl1",
+          "l1",
+          "r9"
+        ],
+        "credentials": {
+          "srl1": {
+            "username": "admin",
+            "password": "NokiaSrl1!"
+          }
+        }
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user extracts every configuration of srl-2: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "config.save",
+          "payload": {
+            "lab": "srl-2",
+            "nodes": [
+              "srl1",
+              "l1",
+              "r9"
+            ],
+            "credentials": {
+              "srl1": {
+                "username": "admin",
+                "password": "NokiaSrl1!"
+              }
+            }
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user extracts every configuration of srl-2: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "name": "srl1",
+                "content": "ewogICJzcmxfbm9raWEtc3lzdGVtOnN5c3RlbSI6IHsKICAgICJpbmZvcm1hdGlvbiI6IHsKICAgICAgImxvY2F0aW9uIjogImNvbnRyYWN0IHRlc3QiCiAgICB9CiAgfQp9Cg=="
+              },
+              {
+                "name": "l1",
+                "error": "Linux nodes have no configuration to extract"
+              },
+              {
+                "name": "r9",
+                "error": "lab srl-2 has no node r9"
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "config.save",
+          "payload": {
+            "lab": "srl-2",
+            "nodes": [
+              "srl1",
+              "l1",
+              "r9"
+            ],
+            "credentials": {
+              "srl1": {
+                "username": "admin",
+                "password": "NokiaSrl1!"
+              }
+            }
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

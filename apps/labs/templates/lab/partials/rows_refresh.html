@@ -1,0 +1,7 @@
+{% include "lab/partials/table.html" %}
+{# The counts that follow the table: the rail "Labs" count, the tabs and the count tiles. #}
+<span class="ar-rail__count" id="rail-count-labs" hx-swap-oob="true">{{ scopes.all }}</span>
+<span class="cnt" id="scope-count-all" hx-swap-oob="true">{{ scopes.all }}</span>
+<span class="cnt" id="scope-count-mine" hx-swap-oob="true">{{ scopes.mine }}</span>
+<span class="cnt" id="scope-count-shared" hx-swap-oob="true">{{ scopes.shared }}</span>
+{% include "lab/partials/kpis.html" with oob=True %}

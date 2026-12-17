@@ -1,0 +1,14 @@
+{% load ui %}{# The outputs of a Run command (apps/labs/views/nodes_action.py): asked again every second until the daemon answered, then one row per node with its output. #}{% url 'labs:nodes-run' lab.pk operation.pk as run_url %}{% modal "m-nodes-action" wide=True %}
+  {% modal_header "terminal" %}Run command{% modal_sub %}{% for command in commands %}<code>{{ command }}</code>{% if not forloop.last %}; {% endif %}{% endfor %}{% endmodal_header %}
+  <div class="modal-body" id="nodes-run-body">
+    {% if state == "pending" %}<p class="ns-muted" id="nodes-run-pending" hx-get="{{ run_url }}" hx-trigger="load delay:1s" hx-target="#nodes-run-body" hx-select="#nodes-run-body" hx-swap="outerHTML">{% ic "clock" %} Running on the nodes…</p>
+    {% elif state == "failed" %}<div class="callout callout--danger" role="alert" id="nodes-run-failed">{% ic "alert" %}<div><b>The command could not run</b><p>{{ error }}</p></div></div>
+    {% else %}<div class="lab-run-results" id="nodes-run-results">{% for answer in answers %}
+      <details class="lab-run-node"{% if not answer.ok or answers|length == 1 %} open{% endif %} data-node="{{ answer.node }}">
+        <summary><span class="ns-mono"><b>{{ answer.node }}</b></span>{% if answer.ok %}<span class="badge--green">Done</span>{% else %}<span class="badge--rose">Failed</span>{% endif %}<span class="ns-muted">{{ answer.seconds }} s</span>{% if answer.error %}<span class="ns-muted lab-run-error">{{ answer.error }}</span>{% endif %}</summary>
+        {% if answer.output %}<pre class="ns-mono lab-logs" tabindex="0">{{ answer.output }}</pre>{% else %}<p class="form-text">No output.</p>{% endif %}
+      </details>{% empty %}<p class="form-text">No node answered.</p>{% endfor %}</div>
+    <p class="form-text">Also in the Activity tab, with how each node answered. Values of secrets and logins are shown as ***.</p>{% endif %}
+  </div>
+  <div class="modal-footer"><button class="btn btn-primary" type="button" data-close>Close</button></div>
+{% endmodal %}

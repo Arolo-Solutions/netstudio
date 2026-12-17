@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, {% if source %}{{ source.name }}{% else %}Add a source{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'packs:list' %}">Packs</a><span class="sep">/</span>{% if source %}<a href="{% url 'packs:source' source.pk %}">{{ source.name }}</a><span class="sep">/</span><span class="cur">Edit</span>{% else %}<span class="cur">Add a source</span>{% endif %}{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if source %}{{ source.name }}{% else %}Add a source{% endif %}</h1></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="" novalidate>
+    {% include "pack/partials/source_fields.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% if source %}{% url 'packs:source' source.pk %}{% else %}{% url 'packs:list' %}{% endif %}">Cancel</a><button type="submit" class="btn btn-primary">{% if source %}Save{% else %}Add source{% endif %}</button></div>
+  </form>
+</div>
+{% endblock %}

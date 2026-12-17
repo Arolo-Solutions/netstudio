@@ -1,0 +1,7 @@
+{% load ui %}<div class="callout callout--warning mb-3" id="degraded-callout">
+  {% ic "alert" %}
+  <div>{% with down=degraded.down %}
+    <b>Lab degraded{% if down %}: {% for node in down %}{{ node.name }}{% if not forloop.last %}, {% endif %}{% endfor %} {{ down|length|pluralize:"is,are" }} not running{% endif %}</b>
+    <p>{% for node in down %}{% if node.container %}The container <code>{{ node.container }}</code> is {% if node.state == "unknown" %}in an unknown state{% else %}{{ node.state }}{% endif %}.{% else %}{{ node.name }} has no container on the host.{% endif %} {% endfor %}{% if degraded.refresh %}{% if not down %}{{ degraded.refresh.summary|capfirst }}. {% endif %}<span class="p2-muted">Found by the state refresh {{ degraded.refresh.created_at|ago }}.</span>{% endif %}</p>
+  {% endwith %}</div>
+</div>

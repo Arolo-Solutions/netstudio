@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, {% if pack %}{{ pack.name }}{% else %}New pack{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block scripts %}<script src="{% static 'js/steps-editor.js' %}" defer></script><script src="{% static 'js/pack-files.js' %}" defer></script>{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'packs:list' %}">Packs</a><span class="sep">/</span><span class="cur">{% if pack %}{{ pack.name }}{% else %}New pack{% endif %}</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  {% if pack %}
+  <div><h1 class="ns-mono">{{ pack.name }}</h1><p class="page-sub">Pack · {% if usage.in_use %}applied by {{ usage.text }}{% else %}applied by no lab{% endif %}. Its steps follow the steps of the stack, on each instance it reaches.</p>
+    <div class="pk-chips">{% for stack in pack.for_stacks.all %}<span class="se-chip se-chip--opt">for {{ stack.name }}</span>{% endfor %}<span class="se-chip se-chip--opt">{{ files|length }} file{{ files|length|pluralize }}</span><span class="se-chip se-chip--opt">{{ pack.steps|length }} step{{ pack.steps|length|pluralize }}</span>{% if not usage.in_use %}<span class="se-chip pk-chip-warn">applied by no lab</span>{% endif %}</div></div>
+  {% else %}
+  <div><h1>New pack</h1></div>
+  {% endif %}
+</div>
+
+<div class="ar-main-side ct-editor">
+  <div class="ar-stack">
+    <form novalidate method="post" action="{% if pack %}{% url 'packs:detail' pack.pk %}{% else %}{% url 'packs:new' %}{% endif %}" class="ar-stack" id="pack-form">
+      {% csrf_token %}
+      {% if form.errors %}
+      <div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The pack was not saved</b><p>Fix what is marked below.</p>{% if form.non_field_errors %}<ul class="sf-errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}</div></div>
+      {% endif %}
+      <div class="panel"><div class="phead"><h2>Identity</h2></div>
+        <div class="ct-form">
+          {% include "template/partials/field.html" with field=form.name %}
+          {% include "template/partials/field.html" with field=form.description optional=True %}
+          <div class="ct-full" id="pack-for"><label class="form-label" for="{{ form.for_stacks.id_for_label }}">For</label>
+            {{ form.for_stacks }}
+            {% for error in form.for_stacks.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+            <div class="form-text">{{ form.for_stacks.help_text }} At least one. A stack that applies the pack, or has an instance that does, cannot be taken away.</div></div>
+        </div></div>
+      <div class="panel"><div class="phead"><h2>Steps</h2></div>
+        <div class="ct-form"><div class="ct-full">
+          {{ pack_data|json_script:"steps-packs" }}{{ steps_catalog|json_script:"steps-catalog" }}
+          {% include "template/partials/field.html" with field=form.steps optional=True help="A JSON list of steps (<code>wait</code>, <code>exec</code>, <code>http</code>, <code>foreach</code>), same format as the steps of a stack. <code>${file:name}</code> and <code>${filejson:name}</code> read the files below." %}
+          {% if pack %}<div id="steps-files" hx-post="{% url 'packs:steps-files' pack.pk %}" hx-include="#id_steps" hx-trigger="load, change from:#id_steps delay:300ms"></div>{% endif %}
+        </div></div></div>
+      <div class="ct-actions">
+        {% if pack.updated_by %}<span class="ns-muted">Last change by {{ pack.updated_by.get_full_name|default:pack.updated_by.get_username }} on {{ pack.updated_at|local_date }}</span>{% endif %}
+        <a class="btn btn-ghost" href="{% url 'packs:list' %}">Cancel</a>
+        <button class="btn btn-primary" type="submit" hx-disabled-elt="this">Save pack</button>
+      </div>
+    </form>
+
+    {% if pack %}
+    <div class="panel" id="pack-files"><div class="phead"><h2>Files and the step that sends each one</h2><span class="ns-muted">{{ files|length }}</span></div>
+      <p class="ct-side-note">Grouped by the request that takes them. A file no step sends or reads is never used.</p>
+      <form method="post" action="{% url 'packs:file-upload' pack.pk %}" enctype="multipart/form-data" class="pk-drop" id="pack-upload" data-drop>
+        {% csrf_token %}
+        <div class="pk-drop-text"><b>Drop files here, several at once</b><span class="ns-muted">Up to 10 MB each. A name already in the pack is replaced.</span><span class="pk-drop-chosen ns-mono" data-drop-chosen></span></div>
+        <div class="pk-drop-fields">
+          <label class="btn btn-outline-secondary btn-sm pk-drop-pick" for="pack-upload-file">Choose files</label>
+          <input class="pk-drop-input" type="file" name="file" id="pack-upload-file" multiple required>
+          <div class="pk-drop-name" data-drop-name><label class="form-label" for="pack-upload-name">Name in the pack <span class="ns-muted">(one file only; a path like <code>mibs/X.my</code> is fine)</span></label><input class="form-control ns-mono" type="text" name="name" id="pack-upload-name" autocomplete="off" placeholder="the file name"></div>
+          <button class="btn btn-primary btn-sm" type="submit" data-drop-submit>Upload</button>
+        </div>
+      </form>
+      {% for group in layout.groups %}
+      <div class="pk-group">
+        <div class="pk-group-h"><span class="se-verb se-verb--{% if group.verb == 'EXEC' %}RUN{% elif group.verb == 'PATCH' %}PUT{% else %}{{ group.verb }}{% endif %}">{{ group.verb }}</span><span class="ns-mono pk-group-path">{{ group.path }}</span>{% if group.word %}<b>{{ group.word }}</b>{% endif %}<span class="ns-muted">{{ group.files|length }} file{{ group.files|length|pluralize }} · step{{ group.steps|length|pluralize }} {{ group.steps|join:", " }}</span></div>
+        <div class="p2-scroll-x"><table class="p2-table pk-table"><thead><tr><th>File</th><th class="p2-num">Size</th><th>Step</th><th></th></tr></thead><tbody>
+        {% for entry in group.files %}<tr class="p2-row"><td class="p2-mono">{{ entry.file.name }}</td><td class="p2-num p2-muted">{{ entry.file.size|filesizeformat }}</td><td><span class="ns-mono">{{ entry.step }}</span>{% if entry.label %} · {{ entry.label }}{% endif %}</td><td>{% include "pack/partials/file_actions.html" with file=entry.file %}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </div>
+      {% endfor %}
+      {% if layout.unused %}
+      <div class="pk-group pk-group--unused">
+        <div class="pk-group-h"><b>Not sent by any step</b><span class="ns-muted">{{ layout.unused|length }} file{{ layout.unused|length|pluralize }} · add a step in Steps above, or remove the file</span></div>
+        <div class="p2-scroll-x"><table class="p2-table pk-table"><thead><tr><th>File</th><th class="p2-num">Size</th><th>SHA-256</th><th></th></tr></thead><tbody>
+        {% for file in layout.unused %}<tr class="p2-row"><td class="p2-mono">{{ file.name }}</td><td class="p2-num p2-muted">{{ file.size|filesizeformat }}</td><td class="p2-mono p2-muted" title="{{ file.sha256 }}">{{ file.sha256|slice:":12" }}</td><td>{% include "pack/partials/file_actions.html" with file=file %}</td></tr>{% endfor %}
+        </tbody></table></div>
+      </div>
+      {% endif %}
+      {% if not files %}<p class="ns-muted ct-none">No file yet.</p>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+
+  <div class="ar-stack ar-side-sticky">
+    {% if pack %}
+    <div class="panel"><div class="phead"><h2>Usage</h2></div>
+      <dl class="dl dl--stack"><dt>Labs</dt><dd class="ct-usage-labs" data-usage-labs>{% for name in usage.labs %}<span class="ns-mono">{{ name }}</span>{% empty %}<span class="ns-muted">none</span>{% endfor %}</dd></dl>
+      <p class="ct-side-note">A pack a lab applies cannot be deleted.</p>
+      {% if not usage.in_use %}<div class="ct-side-actions">{% url 'packs:delete' pack.pk as delete_url %}<a class="btn btn-ghost btn-sm ct-danger" href="{{ delete_url }}?from=page" hx-get="{{ delete_url }}?from=page" hx-target="#modal-container">{% ic "trash" %}Delete</a></div>{% endif %}</div>
+    <div class="panel" id="pack-runs"><div class="phead"><h2>Where it runs</h2></div>
+      {% if runs_on %}<ul class="pk-runs">{% for run in runs_on %}<li><a class="p2-link" href="{% url 'stacks:detail' run.stack.pk %}#provisioning">{{ run.stack.name }}</a>{% if run.applied %}<span class="badge--blue">applied</span><span class="ns-muted">{% if pack.steps|length %}steps {{ run.start }} to {{ run.end }}, {% endif %}after the {{ run.stack_steps }} step{{ run.stack_steps|pluralize }} of the stack</span>{% else %}<span class="badge--gray">not applied</span><span class="ns-muted">would run from step {{ run.start }}: tick it in the Provisioning tab of the stack</span>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="ct-side-note">Written for no stack yet.</p>{% endif %}</div>
+    {% if sources %}<div class="panel" id="pack-move"><div class="phead"><h2>Move to Git</h2></div>
+      <form method="post" action="{% url 'packs:move-to-git' pack.pk %}" class="ct-form">{% csrf_token %}
+        <div><label class="form-label" for="pack-move-source">Source</label><select class="form-select" name="source" id="pack-move-source">{% for source in sources %}<option value="{{ source.pk }}">{{ source.name }}</option>{% endfor %}</select></div>
+        <div><label class="form-label" for="pack-move-folder">Folder</label><input class="form-control ns-mono" type="text" name="folder" id="pack-move-folder" placeholder="packs/{{ pack.slug }}" autocomplete="off"></div>
+        <div><button class="btn btn-outline-secondary btn-sm" type="submit" data-action="pack-move">Read it from this source</button></div>
+        <p class="ct-side-note">From then on its versions come from the repository; what it holds now stays as the version <code>legacy</code>.</p>
+      </form></div>{% endif %}
+    {% else %}
+    <div class="panel"><div class="phead"><h2>Packs</h2></div>
+      <p class="ct-side-note">A stack lists the packs it applies, in order, on its own page.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

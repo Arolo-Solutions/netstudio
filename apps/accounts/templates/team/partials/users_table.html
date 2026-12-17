@@ -1,0 +1,14 @@
+{# The table of the Users tab: swapped whole by the search, the column filters, the sort links and the pager; ``table`` is ``users_table``. #}{% with table=users_table %}<div id="{{ table.id }}">
+<div class="p2-scroll-x"><table class="p2-table">
+  {% include "tables/head.html" %}
+  <tbody>
+  {% for u in users %}
+    <tr class="p2-spacer"><td colspan="6"></td></tr>
+    {% include "team/partials/user_row.html" with oob=False %}
+  {% empty %}
+    <tr><td colspan="6">{% include "shell/partials/no_match.html" with what="user" clear_url=table.clear_url %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "tables/pager.html" %}
+</div>{% endwith %}

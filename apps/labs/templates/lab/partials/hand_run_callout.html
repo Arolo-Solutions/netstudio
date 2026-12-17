@@ -1,0 +1,6 @@
+{% load ui %}{# A lab copied by Manage from a lab started by hand that still runs on the host. #}<div class="callout callout--warning mb-3" id="hand-run-callout">
+  {% ic "alert" %}
+  <div><b>The lab started by hand still runs on the host</b>
+    <p>{% for other in hand_run.labs %}<span class="ns-mono">{{ other.name }}</span>{% if not forloop.last %}, {% endif %}{% endfor %} {{ hand_run.labs|length|pluralize:"was,were" }} copied into this lab. Stop {{ hand_run.labs|length|pluralize:"it,them" }} ({% for command in hand_run.commands %}<code>{{ command }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}) before the first start: {{ hand_run.labs|length|pluralize:"its,their" }} nodes use the same resources. Or let NetStudio stop {{ hand_run.labs|length|pluralize:"it,them" }} from the Unmanaged tab of the host (Manage and restart; volumes are kept).{% if hand_run.same_name %} The start is refused until then: it would remove the containers of the lab with the same name.{% endif %}</p>
+  </div>
+</div>

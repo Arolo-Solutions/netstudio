@@ -1,0 +1,12 @@
+{% load ui %}{# The version shown, in the head of a Git pack page: the last versions read (a link each, the tab kept), all of them on the Versions tab, and Read another version. Opens without script (details). #}
+<details class="pg-vmenu" id="pack-version-menu" _="on click from elsewhere remove @open">
+  <summary class="pg-vmenu__btn"><span class="ns-muted">Version</span>{% if shown %}<b class="ns-mono">{% if shown.refs %}{{ shown.refs.0 }} @ {% endif %}{{ shown.commit|slice:":7" }}</b>{% else %}<b>none read</b>{% endif %}{% ic "chev-d" %}</summary>
+  <div class="pg-vmenu__menu">
+    {% for item in menu_versions %}{% with v=item.version %}<a class="pg-vmenu__item{% if v == shown %} is-on{% endif %}" href="?tab={{ tab }}&amp;version={{ v.commit }}"{% if v == shown %} aria-current="true"{% endif %}>
+      <span><b class="ns-mono">{% if v.refs %}{{ v.refs.0 }} @ {% endif %}{{ v.commit|slice:":7" }}</b><small>read {{ v.read_at|local_date }} · {{ v.files.all|length }} file{{ v.files.all|length|pluralize }} · {{ v.step_count }} step{{ v.step_count|pluralize }} · {% for lab in item.labs %}{{ lab.name }}{% if not forloop.last %}, {% endif %}{% empty %}no lab{% endfor %}</small></span>
+      {% if v == shown %}<span class="badge--blue">shown</span>{% endif %}</a>{% endwith %}
+    {% empty %}<p class="ns-muted pg-vmenu__none">No version read yet.</p>{% endfor %}
+    {% if more_versions %}<a class="pg-vmenu__more" href="?tab=versions{% if shown %}&amp;version={{ shown.commit }}{% endif %}">{{ more_versions }} older version{{ more_versions|pluralize }}</a>{% endif %}
+    {% if tab != "versions" %}<div class="pg-vmenu__read">{% include "pack/partials/git_read_form.html" %}</div>{% endif %}
+  </div>
+</details>

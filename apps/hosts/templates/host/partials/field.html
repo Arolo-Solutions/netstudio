@@ -1,0 +1,1 @@
+<div{% if full %} class="full"{% endif %}><label class="form-label" for="{{ field.id_for_label }}">{{ field.label }}{% if optional %} <span class="ns-opt">(optional)</span>{% endif %}</label>{{ field }}{% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}{% if help %}<div class="form-text">{{ help }}</div>{% endif %}{% endfor %}</div>

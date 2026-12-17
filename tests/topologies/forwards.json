@@ -1,0 +1,37 @@
+{
+  "expected_version": null,
+  "lab": {"mgmt_outbound": true, "update_images_at_start": false},
+  "nodes": [
+    {
+      "id": "new-1", "name": "web", "template": "linux",
+      "image_reference": "ghcr.io/srl-labs/network-multitool:latest",
+      "label": "TCP forwards", "cpu": 0.5, "memory_mb": 512, "env": {},
+      "startup_choice": "latest", "startup_version": null,
+      "mgmt_on": true, "mgmt_mode": "auto", "mgmt_ipv4": null,
+      "x": 100.0, "y": 100.0,
+      "forwards": [
+        {"id": "new-10", "node_port": 22, "protocol": "tcp", "host_port": null, "description": "SSH"},
+        {"id": "new-11", "node_port": 80, "protocol": "tcp", "host_port": null, "description": "HTTP"}
+      ],
+      "volumes": []
+    },
+    {
+      "id": "new-2", "name": "collector", "template": "linux",
+      "image_reference": "ghcr.io/srl-labs/network-multitool:latest",
+      "label": "UDP forwards", "cpu": 0.5, "memory_mb": 512, "env": {},
+      "startup_choice": "latest", "startup_version": null,
+      "mgmt_on": true, "mgmt_mode": "auto", "mgmt_ipv4": null,
+      "x": 300.0, "y": 100.0,
+      "forwards": [
+        {"id": "new-12", "node_port": 514, "protocol": "udp", "host_port": null, "description": "Syslog"},
+        {"id": "new-13", "node_port": 161, "protocol": "udp", "host_port": null, "description": "SNMP"}
+      ],
+      "volumes": []
+    }
+  ],
+  "links": [
+    {"id": "new-3", "a_node": "new-1", "a_interface": "eth1", "b_node": "new-2",
+     "b_interface": "eth1", "label": "", "mtu": 9000}
+  ],
+  "layout": {"zoom": 1.0, "pan": {"x": 0, "y": 0}}
+}

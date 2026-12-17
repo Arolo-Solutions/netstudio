@@ -1,0 +1,12 @@
+{% load ui %}{% modal "m-config-upload" %}
+  <form novalidate method="post" enctype="multipart/form-data" action="{% url 'labs:config-upload' lab.pk node.pk %}" hx-post="{% url 'labs:config-upload' lab.pk node.pk %}" hx-encoding="multipart/form-data" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% modal_header "upload" %}Upload a configuration{% modal_sub %}Saved as a new version of <span class="ns-mono">{{ node.name }}</span>.{% endmodal_header %}
+    <div class="modal-body">
+      {% include "lab/partials/form_errors.html" %}
+      <div class="mb-3"><label class="form-label" for="{{ form.file.id_for_label }}">File</label><input class="form-control{% if form.file.errors %} is-invalid{% endif %}" type="file" name="{{ form.file.html_name }}" id="{{ form.file.id_for_label }}">{% for error in form.file.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">A text configuration, or a tar archive for a configuration made of several files.</div>{% endfor %}</div>
+      <div><label class="form-label" for="{{ form.comment.id_for_label }}">Comment <span class="ns-opt">(optional)</span></label><input class="form-control{% if form.comment.errors %} is-invalid{% endif %}" type="text" name="{{ form.comment.html_name }}" id="{{ form.comment.id_for_label }}" value="{{ form.comment.value|default:'' }}" maxlength="500" autocomplete="off">{% for error in form.comment.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% ic "upload" %}Upload</button></div>
+  </form>
+{% endmodal %}

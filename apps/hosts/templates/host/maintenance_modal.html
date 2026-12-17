@@ -1,0 +1,8 @@
+{% load ui %}{% modal "m-maint" %}
+  {% modal_header "gear" tone="amber" %}{% if host.maintenance %}End maintenance?{% else %}Put the host in maintenance?{% endif %}{% modal_sub %}{% if host.maintenance %}New deployments can start on the host again.{% else %}No new deployment will start on it.{% endif %}{% endmodal_header %}
+  <form method="post" action="{% url 'hosts:maintenance' host.pk %}" hx-post="{% url 'hosts:maintenance' host.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}<input type="hidden" name="maintenance" value="{% if host.maintenance %}0{% else %}1{% endif %}">{% if return_tab %}<input type="hidden" name="tab" value="{{ return_tab }}">{% endif %}
+    <div class="modal-body">{% if host.maintenance %}<p>Users can start labs on this host again.</p>{% else %}<p>Deployed labs keep running. Users can still stop them, but cannot start a lab on this host until maintenance ends.</p>{% endif %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Confirm</button></div>
+  </form>
+{% endmodal %}

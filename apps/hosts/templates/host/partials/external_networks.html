@@ -1,0 +1,30 @@
+{% load ui %}{# External management networks of the host, Settings tab. apps/hosts/views/networks.py #}<div class="panel ns-gap" id="host-external-networks"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <div class="phead"><h2>External management networks</h2><span class="spacer"></span><a class="btn btn-sm btn-outline-secondary" href="{% url 'hosts:network-new' host.pk %}" hx-get="{% url 'hosts:network-new' host.pk %}" hx-target="#modal-container" data-action="network-new">{% ic "plus" %}Add network</a></div>
+  <p class="p2-muted">Docker networks of this host bridged to the outside (a host interface is a port of their bridge). A lab can use one instead of its own isolated network: its nodes then share that segment with whatever is on it, with fixed addresses kept and no NAT. Several labs can use one network.</p>
+  {% include "host/partials/network_warnings.html" %}
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Docker network</th><th>Subnet</th><th>Gateway</th><th>On the host</th><th>Labs</th><th></th></tr></thead>
+    <tbody>
+    {% for row in external_networks %}
+    <tr class="p2-spacer"><td colspan="6"></td></tr><tr class="p2-row" data-network="{{ row.network.docker_network }}">
+      <td><span class="ns-mono">{{ row.network.docker_network }}</span>{% if row.network.description %}<div class="p2-muted">{{ row.network.description }}</div>{% endif %}</td>
+      <td class="p2-mono">{{ row.network.subnet }}</td>
+      <td class="p2-mono">{{ row.network.gateway }}</td>
+      <td>{% if row.state.status == "present" %}<span class="badge--green">Present</span>{% if row.state.subnet_differs %} <span class="badge--rose">Subnet {{ row.state.subnet }}</span>{% endif %}{% if row.state.no_interface %} <span class="badge--rose">No host interface</span>{% endif %}{% if row.state.clab_rules %} <span class="badge--amber">containerlab rules</span>{% endif %}<div class="p2-muted">{% if row.state.host_address %}host <span class="ns-mono">{{ row.state.host_address }}</span>{% endif %}{% if row.state.interfaces %}, bridged to <span class="ns-mono">{{ row.state.interfaces|join:", " }}</span>{% else %}, no host interface in the bridge{% endif %}{% if row.state.node_range %}, node addresses in <span class="ns-mono">{{ row.state.node_range }}</span>{% endif %}{% if row.state.masquerade %}, masquerade on{% endif %}; {{ row.state.containers|length }} container{{ row.state.containers|length|pluralize }}</div>{% elif row.state.status == "missing" %}<span class="badge--rose">Missing on the host</span><div class="p2-muted">Labs on it cannot start.</div>{% else %}<span class="badge--soft">Unknown</span><div class="p2-muted">The daemon does not report its networks (update it).</div>{% endif %}</td>
+      <td>{% for lab in row.labs %}<a class="p2-link ns-mono" href="{% url 'labs:detail' lab.pk %}">{{ lab.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="p2-muted">none</span>{% endfor %}</td>
+      <td><div class="p2-actions"><a class="iconbtn" title="Edit" aria-label="Edit {{ row.network.docker_network }}" href="{% url 'hosts:network-edit' host.pk row.network.pk %}" hx-get="{% url 'hosts:network-edit' host.pk row.network.pk %}" hx-target="#modal-container">{% ic "edit" %}</a><a class="iconbtn danger" title="Remove" aria-label="Remove {{ row.network.docker_network }}" href="{% url 'hosts:network-delete' host.pk row.network.pk %}" hx-get="{% url 'hosts:network-delete' host.pk row.network.pk %}" hx-target="#modal-container">{% ic "trash" %}</a></div></td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6"><div class="empty">{% ic "topology" %}<h3>No external network</h3><p>Every lab of this host has its own isolated management network.</p></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% if undeclared_networks %}<div class="lab-side-sec">Other Docker networks on the host</div>
+  <div class="p2-scroll-x"><table class="p2-table" id="host-docker-networks-table">
+    <thead><tr><th>Docker network</th><th>Subnet</th><th>Host address</th><th>Bridged to</th><th></th></tr></thead>
+    <tbody>{% for item in undeclared_networks %}
+    <tr class="p2-row"><td class="p2-mono">{{ item.name }}</td><td class="p2-mono">{{ item.subnet|default:"–" }}</td><td class="p2-mono">{{ item.gateway|default:"–" }}</td><td class="p2-mono">{{ item.interfaces|join:", "|default:"–" }}</td>
+      <td><div class="p2-actions"><a class="btn btn-sm btn-ghost" href="{% url 'hosts:network-new' host.pk %}?name={{ item.name|urlencode }}" hx-get="{% url 'hosts:network-new' host.pk %}?name={{ item.name|urlencode }}" hx-target="#modal-container">{% ic "plus" %}Declare</a></div></td></tr>
+    {% endfor %}</tbody>
+  </table></div>{% endif %}
+</div>

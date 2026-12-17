@@ -1,0 +1,199 @@
+{
+  "name": "readiness",
+  "description": "Node readiness: every 30 s while a lab node of the host is booting (Docker health starting or unhealthy) or does not answer SSH yet, the daemon posts the health and the SSH probe of each containerlab container, accepted with 202. health is left out without a healthcheck, ssh_ready when the node was not probed (not running, no address on its lab management network), service_ports (the TCP check of each published node port, and an SNMP GET of sysDescr.0 for 161/udp) when it was not probed or publishes no TCP port, lab_id for a lab whose management network has no netstudio.lab label. An older server answers 404: the daemon logs it once and waits for the next inventory.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "two nodes booting, one ready",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/readiness",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "containers": [
+            {
+              "id": "4be0c9a1f2d3",
+              "lab": "multivendor",
+              "lab_id": 12,
+              "node": "r1-srl",
+              "state": "running",
+              "ssh_ready": true,
+              "service_ports": {
+                "22/tcp": true,
+                "57400/tcp": false,
+                "161/udp": true
+              }
+            },
+            {
+              "id": "77aa01c2d3e4",
+              "lab": "multivendor",
+              "lab_id": 12,
+              "node": "r4-xe",
+              "state": "running",
+              "health": "starting",
+              "ssh_ready": false
+            },
+            {
+              "id": "91bb02d3e4f5",
+              "lab": "multivendor",
+              "lab_id": 12,
+              "node": "r5-nx",
+              "state": "running",
+              "health": "unhealthy",
+              "ssh_ready": false
+            },
+            {
+              "id": "a2cc03e4f506",
+              "lab": "multivendor",
+              "lab_id": 12,
+              "node": "app1",
+              "state": "exited"
+            },
+            {
+              "id": "b3dd04f50617",
+              "lab": "demo",
+              "node": "n1",
+              "state": "running",
+              "health": "healthy",
+              "ssh_ready": true
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "no lab container",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/readiness",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "containers": []
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "a list that is not a list",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/readiness",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "containers": {}
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "bad_request",
+          "message": "'containers' must be a list."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    }
+  ]
+}

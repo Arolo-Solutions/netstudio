@@ -1,0 +1,8 @@
+{% load ui %}{% modal "token-revoke-modal" %}
+  {% url 'tokens:revoke' token.pk as revoke_url %}<form method="post" action="{{ revoke_url }}" hx-post="{{ revoke_url }}" hx-target="#token-revoke-modal" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    {% modal_header "key" tone="rose" %}Revoke {{ token.name }}?{% modal_sub %}<span class="ns-mono">{{ token.prefix }}…</span>{% if not own %} · {{ token.user.get_full_name|default:token.user.get_username }}{% endif %}{% endmodal_header %}
+    <div class="modal-body"><p>Every script and agent that uses this token gets 401 from its next call. Operations it started keep running.</p></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-danger">Revoke token</button></div>
+  </form>
+{% endmodal %}

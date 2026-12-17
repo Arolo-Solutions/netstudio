@@ -1,0 +1,4 @@
+{% comment %}The steps of a pack, read only (steps_readonly.rows): a Git pack page, the folder preview of a pack source. A line opens with <details>; nothing is edited, no JavaScript.{% endcomment %}<div class="se se--ro" data-steps-readonly>
+  <div class="se-toolbar"><span class="se-note">{{ steps_count }} step{{ steps_count|pluralize }} · click a line to open it</span></div>
+  <div class="se-list">{% include "pack/partials/steps_readonly_rows.html" with rows=steps_rows %}</div>
+</div>

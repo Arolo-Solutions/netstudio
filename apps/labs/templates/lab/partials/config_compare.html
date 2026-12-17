@@ -1,0 +1,9 @@
+{% load ui configs %}<div class="phead lab-diff-head">
+  <h2>Compare</h2><span class="spacer"></span>
+  {% if compare.old and compare.new %}
+  {% advanced_select %}<select class="form-select" name="old" data-search-placeholder="Search a version..." aria-label="Older version" hx-get="{% url 'labs:config-diff' lab.pk cfg_node.pk %}" hx-include="#cfg-compare select" hx-target="#cfg-compare">{% for config in compare.versions %}<option value="{{ config.pk }}"{% if config.pk == compare.old.pk %} selected{% endif %}>v{{ config.version }} · {{ config.created_at|local_datetime }}{% if config.comment %} · {{ config.comment }}{% endif %}{% if forloop.first %} · latest{% endif %}</option>{% endfor %}</select>{% endadvanced_select %}
+  {% ic "swap" %}
+  {% advanced_select %}<select class="form-select" name="new" data-search-placeholder="Search a version..." aria-label="Newer version" hx-get="{% url 'labs:config-diff' lab.pk cfg_node.pk %}" hx-include="#cfg-compare select" hx-target="#cfg-compare">{% for config in compare.versions %}<option value="{{ config.pk }}"{% if config.pk == compare.new.pk %} selected{% endif %}>v{{ config.version }} · {{ config.created_at|local_datetime }}{% if config.comment %} · {{ config.comment }}{% endif %}{% if forloop.first %} · latest{% endif %}</option>{% endfor %}</select>{% endadvanced_select %}
+  {% endif %}
+</div>
+{% if compare.old and compare.new %}{{ compare.diff|diff_markup }}{% else %}<p class="ns-muted">Two saved versions are needed to compare.</p>{% endif %}

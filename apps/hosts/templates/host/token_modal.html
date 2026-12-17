@@ -1,0 +1,8 @@
+{% load ui %}{% modal "m-token" %}
+  {% modal_header "key" tone="amber" %}{% if host.status == "pending" %}Generate a new enrollment token?{% else %}Reinstall the daemon?{% endif %}{% modal_sub %}{% if host.status == "pending" %}Valid once, for 24 hours.{% else %}A new enrollment token for this host, valid once, for 24 hours.{% endif %}{% endmodal_header %}
+  <form method="post" action="{% url 'hosts:token' host.pk %}" hx-post="{% url 'hosts:token' host.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">{% if host.status == "pending" %}<p>The previous token stops working. A daemon already installed with it keeps its connection.</p>{% else %}<p>The install command with the new token is shown on the Daemon tab. Run it on {{ host.name }} after an uninstall, a lost credential or a rebuilt system.</p><p>The host keeps its labs, operations, checks and images. The current daemon keeps working until the new one enrolls; its credential is then revoked. The previous token stops working.</p>{% endif %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% if host.status == "pending" %}Generate token{% else %}Reinstall daemon{% endif %}</button></div>
+  </form>
+{% endmodal %}

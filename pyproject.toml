@@ -1,0 +1,49 @@
+[project]
+name = "netstudio"
+version = "0.2.0"
+description = "Lab manager for containerlab"
+requires-python = ">=3.14"
+dependencies = [
+    # Background tasks; the redis extra pulls the Redis broker client.
+    "celery[redis]>=5.5",
+    # Fernet encryption of registry, Git and license secrets with FIELD_ENCRYPTION_KEY.
+    "cryptography>=46",
+    # Web framework.
+    "django>=6,<6.1",
+    # Periodic tasks stored in the database, editable from the admin: host liveness.
+    "django-celery-beat>=2.9",
+    # WSGI server of the production image, behind Caddy.
+    "gunicorn>=23",
+    # HTTP client of the Docker Registry API v2: test connection, browse.
+    "httpx>=0.28",
+    # OIDC SSO sign-in, matched on oidc_sub then email.
+    "mozilla-django-oidc>=5.0.2",
+    # PostgreSQL driver, the only database.
+    "psycopg[binary]>=3.2",
+    # containerlab YAML: import and export of labs, fake daemon scenarios.
+    "pyyaml>=6.0.3",
+]
+
+[dependency-groups]
+dev = [
+    # Official MCP client (Streamable HTTP): end-to-end test of the /mcp endpoint.
+    # Dev only: the server side is plain Django views (WSGI), not the ASGI server SDK.
+    "mcp>=2.3.0",
+    # Validates the OpenAPI 3.1 document of /api/v1/ in its test.
+    "openapi-spec-validator>=0.9.0",
+    # Lint and format, run by `make check`.
+    "ruff>=0.17.1",
+    # Frozen time in the tests of time-based rules: host liveness, job expiry.
+    "time-machine>=3.5",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+extend-exclude = ["apps/*/migrations/*", "static"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "DJ"]

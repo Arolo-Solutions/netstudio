@@ -1,0 +1,60 @@
+{% load ui configs %}{# Configurations tab (what versions, extraction and Git are, said on the tab). #}
+{% if cfg_nodes %}<div class="lab-cfg-intro" id="cfg-intro">
+  <div class="lab-cfg-intro__item">{% ic "save" %}<div><b>Saved versions</b><p>What a router or firewall boots with at the next start (apps keep their data in volumes). Each save adds a version (v1, v2…, newest first); pick one per node in <em>Boots at next start with</em>.</p></div></div>
+  <div class="lab-cfg-intro__item">{% ic "down" %}<div><b>Extract</b><p>Reads the running configuration of a running node and saves it as a new version. Also done at stop, while that option stays checked.{% if not has_extraction %} No node of this lab extracts: upload or pull from Git.{% endif %}</p></div></div>
+  <div class="lab-cfg-intro__item">{% ic "git" %}<div><b>Git</b><p>{% if git_remote %}Commit records saved versions as a Git commit, Push sends it to the repository, Pull brings the repository's changes in as new versions. A pull never touches a running node.{% else %}No repository linked. Link one in <a class="p2-link" href="?tab=settings">Settings</a> to review the configurations with your team and bring their changes back.{% endif %}</p></div></div>
+</div>{% endif %}
+<div class="ar-toolbar lab-cfg-toolbar">
+  <span class="lab-toolbar-text"></span>
+  {% if can_write and cfg_nodes %}<button class="btn btn-outline-secondary" type="button" hx-get="{% url 'labs:configs-reset' lab.pk %}?node={{ cfg_node.name|urlencode }}" hx-target="#modal-container">{% ic "refresh" %}Reset all to template defaults</button>{% endif %}
+  {% if has_versions %}<a class="btn btn-outline-secondary" href="{% url 'labs:configs-zip' lab.pk %}" download>{% ic "down" %}Download all (zip)</a>{% else %}<button class="btn btn-outline-secondary" type="button" disabled title="No saved configuration yet">{% ic "down" %}Download all (zip)</button>{% endif %}
+  {% if can_write and has_extraction %}{% if not extract_blocker %}<button class="btn btn-primary" type="button" hx-get="{% url 'labs:configs-extract' lab.pk %}" hx-target="#modal-container" data-action="extract-all">{% ic "save" %}Extract all configurations</button>{% endif %}{% endif %}
+</div>
+{% if not cfg_nodes %}
+<div class="panel"><div class="empty">{% ic "save" %}<h3>No router or firewall</h3><p>Configurations are saved for routers and firewalls only; apps keep their data in volumes. Add a router or a firewall in the studio.</p></div></div>
+{% else %}
+{% if git_remote %}{% include "git_remote/partials/status_bar.html" %}{% endif %}
+<div class="lab-node-cfg">
+  <div class="panel lab-node-list"><div class="phead"><h2>Nodes</h2></div><div class="rows">
+    {% for item in cfg_nodes %}<a class="row-item{% if item.pk == cfg_node.pk %} is-active{% endif %}" href="?tab=configs&amp;node={{ item.name|urlencode }}" hx-get="?tab=configs&amp;node={{ item.name|urlencode }}" hx-target="#tab-content" hx-push-url="true"><span class="row-ic">{% if item.template.category == "firewall" %}{% ic "shield" %}{% else %}{% ic "topology" %}{% endif %}</span><div class="row-main"><b class="ns-mono">{{ item.name }}</b><small>{% if item.version_count %}{{ item.version_count }} saved version{{ item.version_count|pluralize }} · boots with {% if item.boots_with %}{{ item.boots_with }}{% else %}the template default{% endif %}{% else %}No saved version · template default{% endif %}{% if not item.template.config_extraction %} · no extraction{% endif %}</small>{% if git_remote %}<span class="lab-git-node-badge" id="git-node-{{ item.pk }}">{% include "git_remote/partials/node_badge.html" with node=item %}</span>{% endif %}</div></a>{% endfor %}
+  </div></div>
+  <div class="ar-stack">
+    <div class="panel">
+      <div class="phead"><h2 class="ns-mono">{{ cfg_node.name }}</h2><span class="spacer"></span>
+        <label class="ns-muted" for="cfg-boot">Boots at next start with</label>
+        {% advanced_select %}<select class="form-select lab-boot" id="cfg-boot" data-search-placeholder="Search a version..." name="startup"{% if can_write %} hx-post="{% url 'labs:config-startup' lab.pk cfg_node.pk %}" hx-trigger="change" hx-target="#tab-content"{% else %} disabled{% endif %}>{% for value, label in startup_options %}<option value="{{ value }}"{% if value == startup_value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endadvanced_select %}
+      </div>
+      <div class="p2-scroll-x"><table class="p2-table">
+        <thead><tr><th>Saved version</th><th>Saved</th><th>By</th><th title="How the version was made">Origin</th><th>Comment</th><th title="{% if git_remote %}The Git commit that holds this version{% else %}No repository linked{% endif %}">In Git</th><th></th></tr></thead>
+        <tbody>{% for config in cfg_versions %}
+          <tr class="p2-spacer"><td colspan="7"></td></tr><tr class="p2-row">
+            <td class="p2-mono"><b>v{{ config.version }}</b>{% if forloop.first %} <span class="badge--blue">latest</span>{% endif %}{% if config.boots_next %} <span class="badge--green" data-tip="{{ cfg_node.name }} boots with this version at the next start">boots next</span>{% endif %}{% if config.pinned %} <span class="badge--soft">pinned</span>{% endif %}{% if config.console_warning %} <span class="badge--amber" data-tip="Applied over the serial console by vrnetlab">non-ASCII</span>{% endif %}</td>
+            <td class="p2-muted">{{ config.created_at|local_datetime }}</td>
+            <td class="p2-muted">{% if config.created_by %}{{ config.created_by.get_full_name|default:config.created_by.get_username }}{% else %}-{% endif %}</td>
+            <td>{{ config.get_origin_display }}</td>
+            <td>{% if config.comment %}{{ config.comment }}{% else %}<span class="ns-muted">-</span>{% endif %}</td>
+            <td>{% if config.git_commit %}<code>{{ config.git_commit|slice:":7" }}</code>{% if config.git_commit in unpushed_shas %} <span class="badge--soft">not pushed</span>{% endif %}{% elif git_remote %}<span class="ns-muted">Not committed</span>{% else %}<span class="ns-muted">-</span>{% endif %}</td>
+            <td><div class="p2-actions lab-version-actions">
+              {% if can_write %}<button class="iconbtn{% if config.pinned %} lab-pinned{% endif %}" type="button" data-tip="{% if config.pinned %}Pinned: never deleted by cleanup{% else %}Pin{% endif %}" aria-label="{% if config.pinned %}Unpin{% else %}Pin{% endif %} v{{ config.version }}" hx-post="{% url 'labs:config-pin' lab.pk config.pk %}" hx-target="#tab-content">{% ic "pin" %}</button>{% elif config.pinned %}<span class="iconbtn lab-pinned" data-tip="Pinned: never deleted by cleanup">{% ic "pin" %}</span>{% endif %}
+              <button class="iconbtn" type="button" data-tip="View" aria-label="View v{{ config.version }}" hx-get="{% url 'labs:config' lab.pk config.pk %}" hx-target="#modal-container">{% ic "eye" %}</button>
+              {% if not forloop.first %}<button class="iconbtn" type="button" data-tip="Compare with latest" aria-label="Compare v{{ config.version }} with the latest" hx-get="{% url 'labs:config-diff' lab.pk cfg_node.pk %}?old={{ config.pk }}&amp;new={{ cfg_versions.0.pk }}" hx-target="#cfg-compare">{% ic "diff" %}</button>{% endif %}
+              <a class="iconbtn" href="{% url 'labs:config-download' lab.pk config.pk %}" download data-tip="Download" aria-label="Download v{{ config.version }}">{% ic "down" %}</a>
+              {% if can_write and not config.file %}<button class="iconbtn" type="button" data-tip="Edit a copy" aria-label="Edit a copy of v{{ config.version }}" hx-get="{% url 'labs:config-edit' lab.pk cfg_node.pk %}?from={{ config.pk }}" hx-target="#modal-container">{% ic "edit" %}</button>{% endif %}
+              {% if can_write %}<button class="iconbtn danger" type="button" data-tip="Delete" aria-label="Delete v{{ config.version }}" hx-get="{% url 'labs:config-delete' lab.pk config.pk %}" hx-target="#modal-container">{% ic "trash" %}</button>{% endif %}
+            </div></td>
+          </tr>{% if config.console_warning %}<tr class="lab-version-warning" id="cfg-ascii-{{ config.pk }}"><td colspan="7"><div class="callout callout--warning">{% ic "alert" %}<div><p>{{ config.console_warning }}</p>{% if can_write %}<button class="btn btn-sm btn-outline-secondary" type="button" hx-post="{% url 'labs:config-ascii' lab.pk config.pk %}" hx-target="#tab-content" hx-disabled-elt="this" data-action="ascii-copy">{% ic "save" %}Save an ASCII copy</button>{% endif %}</div></div></td></tr>{% endif %}{% empty %}
+          <tr><td colspan="7"><div class="empty">{% ic "save" %}<h3>No saved version yet</h3><p>{{ cfg_node.name }} boots with its template default. A version comes from {% if cfg_node.template.config_extraction %}an extraction while the lab runs, {% if not git_remote %}or {% endif %}{% endif %}an upload{% if git_remote %} or a Git pull{% endif %}.</p></div></td></tr>
+        {% endfor %}
+        {% if cfg_versions %}<tr class="p2-spacer"><td colspan="7"></td></tr><tr><td colspan="7" class="p2-muted">Unpinned versions beyond the last 20 are deleted, oldest first.</td></tr>{% endif %}</tbody>
+      </table></div>
+      {% if can_write %}<div class="lab-row ns-gap">
+        <button class="btn btn-sm btn-outline-secondary" type="button" hx-get="{% url 'labs:config-edit' lab.pk cfg_node.pk %}" hx-target="#modal-container">{% ic "edit" %}Edit</button>
+        <button class="btn btn-sm btn-outline-secondary" type="button" hx-get="{% url 'labs:config-upload' lab.pk cfg_node.pk %}" hx-target="#modal-container">{% ic "upload" %}Upload a configuration</button>
+        {% if cfg_node.template.config_extraction and not extract_blocker %}<button class="btn btn-sm btn-outline-secondary" type="button" hx-post="{% url 'labs:configs-extract' lab.pk %}" hx-vals='{"node": "{{ cfg_node.pk }}"}' hx-swap="none" hx-disabled-elt="this" data-action="extract-now">{% ic "save" %}Extract now</button>{% endif %}
+      </div>{% endif %}
+      {% if not cfg_node.template.config_extraction %}<p class="form-text" id="cfg-no-extraction">Extraction not available for this kind: upload or pull from Git.</p>{% endif %}
+    </div>
+    <div class="panel" id="cfg-compare">{% include "lab/partials/config_compare.html" %}</div>
+  </div>
+</div>
+{% endif %}

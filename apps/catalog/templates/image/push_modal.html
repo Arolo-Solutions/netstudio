@@ -1,0 +1,7 @@
+{% load ui %}{% modal "image-push-modal" %}
+  <form method="post" action="{% url 'images:push' image.pk %}" hx-post="{% url 'images:push' image.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "send" title_id="image-push-title" %}Push to hosts{% modal_sub %}<span class="ns-mono">{{ image.reference }}</span> · {{ image.size_bytes|filesizeformat }}. Optional: missing images are also sent at lab start.{% endmodal_header %}
+    <div class="modal-body">{% include "image/partials/push_fields.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary"{% if not selectable %} disabled{% endif %}>Push</button></div>
+  </form>
+{% endmodal %}

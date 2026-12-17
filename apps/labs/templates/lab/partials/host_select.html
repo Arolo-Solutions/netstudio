@@ -1,0 +1,5 @@
+{% load ui %}{# Host select of the new lab, import and duplicate dialogs: closed hosts are listed, disabled; same_host marks the host of the lab duplicated. auto (new lab): first choice "Automatic", naming the host auto_host picks now (picked again at submit). #}
+{% advanced_select %}<select class="form-select{% if field.errors %} is-invalid{% endif %}" name="{{ field.html_name }}" data-search-placeholder="Search a host..." id="{{ field.id_for_label }}">
+  {% if auto %}<option value="auto"{% if field.value == "auto" %} selected{% endif %}>Automatic: {% if auto_host %}{{ auto_host.name }}{% if auto_host.host_facts.memory_free_gb is not None %} ({{ auto_host.host_facts.memory_free_gb }} GB RAM free){% endif %}{% else %}no host available{% endif %}</option>{% else %}<option value="">Pick a host</option>{% endif %}
+  {% for choice in host_choices %}<option value="{{ choice.host.pk }}"{% if not choice.open %} disabled{% elif field.value|stringformat:"s" == choice.host.pk|stringformat:"s" %} selected{% endif %}>{{ choice.label }}{% if same_host == choice.host.pk %} (same host){% endif %}</option>{% endfor %}
+</select>{% endadvanced_select %}

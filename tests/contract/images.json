@@ -1,0 +1,727 @@
+{
+  "name": "images",
+  "description": "Images for daemons: an images.ensure job, the archive download through Caddy (X-Accel-Redirect) or from Django with Range, the inventory that lists the image, an images.remove job, and a result NetStudio cannot read.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41,
+    "image_id": 3
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "an image is in the library",
+      "server": "add_image",
+      "reference": "nginx:1.29-alpine",
+      "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+      "layers": [
+        "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+        "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+      ],
+      "capture": "image_id"
+    },
+    {
+      "name": "an administrator pushes the image to the host",
+      "server": "send_image",
+      "image": "${image_id}",
+      "capture": "job_id"
+    },
+    {
+      "name": "long-poll returns the images.ensure job",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/jobs/next?wait=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.ensure",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ],
+                "size_bytes": 10240,
+                "url": "https://netstudio.example.com/daemon/v1/images/3/archive"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 0,
+          "status": "queued"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer",
+        "body.payload.images.0.url": "string"
+      }
+    },
+    {
+      "name": "claim the job",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.ensure",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ],
+                "size_bytes": 10240,
+                "url": "https://netstudio.example.com/daemon/v1/images/3/archive"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer",
+        "body.payload.images.0.url": "string"
+      }
+    },
+    {
+      "name": "download through Caddy: X-Accel-Redirect, the colon of the name escaped",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": true
+      },
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/images/${image_id}/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "X-Accel-Redirect": "/_protected/images/sha256%3A4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6.tar"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      },
+      "side": "django"
+    },
+    {
+      "name": "download without Caddy (DEBUG): the whole archive",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": false
+      },
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/images/${image_id}/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/x-tar",
+          "Content-Length": "10240",
+          "Accept-Ranges": "bytes"
+        },
+        "body_length": 10240
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "resume a cut download with Range",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": false
+      },
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/images/${image_id}/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Range": "bytes=4096-"
+        }
+      },
+      "response": {
+        "status": 206,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Range": "bytes 4096-10239/10240",
+          "Content-Length": "6144",
+          "Accept-Ranges": "bytes"
+        },
+        "body_length": 6144
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "a range past the end",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": false
+      },
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/images/${image_id}/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Range": "bytes=20000-"
+        }
+      },
+      "response": {
+        "status": 416,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Range": "bytes */10240",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "range_not_satisfiable",
+          "message": "The range is outside the archive (10240 bytes): download it again from 0."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "an image that is not in the library",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/images/999999/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "image_not_found",
+          "message": "No archive for this image in the library."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "no credential",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/images/${image_id}/archive",
+        "headers": {}
+      },
+      "response": {
+        "status": 401,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "unauthorized",
+          "message": "Unknown or revoked daemon credential."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "post the result: the image is loaded",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "images": [
+              {
+                "id": "${image_id}",
+                "status": "loaded"
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.ensure",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ],
+                "size_bytes": 10240,
+                "url": "https://netstudio.example.com/daemon/v1/images/3/archive"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer",
+        "body.payload.images.0.url": "string"
+      }
+    },
+    {
+      "name": "the inventory lists the image by reference and layers",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/inventory",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "images": [
+            {
+              "reference": "nginx:1.29-alpine",
+              "id": "sha256:9a1c5e1d0f2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5",
+              "size_bytes": 52428800,
+              "layers": [
+                "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+              ]
+            }
+          ],
+          "labs": [],
+          "containers": [],
+          "volumes": [],
+          "ports": []
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "an administrator removes the image from the host",
+      "server": "remove_image",
+      "image": "${image_id}",
+      "capture": "job_id"
+    },
+    {
+      "name": "long-poll returns the images.remove job",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/jobs/next?wait=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.remove",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ]
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 0,
+          "status": "queued"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer"
+      }
+    },
+    {
+      "name": "claim the removal",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.remove",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ]
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer"
+      }
+    },
+    {
+      "name": "post the result: the image is removed",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "images": [
+              {
+                "id": "${image_id}",
+                "status": "removed"
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.remove",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ]
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer"
+      }
+    },
+    {
+      "name": "the administrator pushes the image again",
+      "server": "send_image",
+      "image": "${image_id}",
+      "capture": "job_id"
+    },
+    {
+      "name": "claim the second transfer",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.ensure",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ],
+                "size_bytes": 10240,
+                "url": "https://netstudio.example.com/daemon/v1/images/3/archive"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer",
+        "body.payload.images.0.url": "string"
+      }
+    },
+    {
+      "name": "a result NetStudio cannot read fails the job",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "images": [
+              {
+                "id": "${image_id}",
+                "status": "copied"
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "images.ensure",
+          "payload": {
+            "images": [
+              {
+                "id": 3,
+                "reference": "nginx:1.29-alpine",
+                "image_id": "sha256:4e07a3cf8d4b9a2f6f1e0c35d0a8b7c6e5d4c3b2a1908f7e6d5c4b3a2918f7e6",
+                "layers": [
+                  "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d",
+                  "sha256:1b7ca3f0c0b0b1a4c3d55e6a2f9b8e7d6c5b4a39281706f5e4d3c2b1a0f9e8d7"
+                ],
+                "size_bytes": 10240,
+                "url": "https://netstudio.example.com/daemon/v1/images/3/archive"
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "failed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.images.0.id": "integer",
+        "body.payload.images.0.url": "string"
+      }
+    }
+  ]
+}

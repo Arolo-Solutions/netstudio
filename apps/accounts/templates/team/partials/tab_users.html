@@ -1,0 +1,11 @@
+{% load ui %}<div id="users-pane"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if sso_enabled %}<div class="callout callout--info">{% ic "info" %}<div><b>Users come from {{ sso_source }}</b><p>{{ sign_in_role }} New user makes a local account, which signs in with a password.</p></div></div>
+  {% else %}<div class="callout callout--info">{% ic "info" %}<div><b>Users are local accounts</b><p>New user makes an account with its role and password. Change the role here; the user name opens the account, to set a new password or deactivate it.</p></div></div>{% endif %}
+  {# The search; role and team are column filters. #}{% with table=users_table %}
+  <form class="ar-toolbar ns-gap" id="{{ table.form }}" action="{{ table.page_url }}" method="get" novalidate hx-get="{{ table.url }}" hx-target="{{ table.target }}" hx-swap="{{ table.swap }}" hx-trigger="input changed delay:200ms from:input[name=q], submit">
+    <input type="hidden" name="tab" value="users">
+    <div class="search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ table.search }}" placeholder="Search users" autocomplete="off" aria-label="Search users"></div>
+    <a class="btn btn-ghost btn-sm" href="{{ table.clear_url }}" hx-get="{{ table.clear_url }}" hx-target="#tab-content" hx-push-url="true">Clear</a>
+  </form>
+  {% include "team/partials/users_table.html" %}{% endwith %}
+</div>

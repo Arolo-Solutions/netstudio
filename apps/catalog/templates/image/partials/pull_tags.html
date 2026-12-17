@@ -1,0 +1,33 @@
+{% load ui %}<input type="hidden" name="tag_for" id="pull-tag-for" value="{{ tag_for }}">{% if folder %}<div id="pull-folder" class="mb-3">
+  <span class="form-label d-block">All images of <code>{{ folder.prefix }}</code>{% if folder.repos %} <span class="badge--soft">{{ folder.repos|length }}</span>{% endif %}</span>
+  {% if folder.repos %}
+  <p class="form-text">Each image is pulled at its <code>latest</code> tag, or its newest one when it has none. Untick the ones you do not want.</p>
+  <label class="ns-folder__all"><input type="checkbox" checked data-folder-all> <b>All</b></label>
+  <div class="ns-folder" role="group" aria-label="Images of {{ folder.prefix }}">{% for repo in folder.repos %}<label class="ns-folder__row"><input type="checkbox" name="repos" value="{{ repo }}" checked> <span class="ns-mono">{{ repo }}</span></label>{% endfor %}</div>
+  {% if folder.truncated %}<div class="form-text">Only the first {{ folder.repos|length }} images are listed: type a longer prefix to narrow the folder.</div>{% endif %}
+  <div class="mt-2"><label class="form-label" for="pull-folder-tag">Same tag for all <span class="ns-opt">(optional)</span></label><input class="form-control ns-mono" type="text" name="folder_tag" id="pull-folder-tag" placeholder="latest, or the newest" autocomplete="off" maxlength="128"></div>
+  {% if folder_error %}<div class="callout callout--danger mt-2">{% ic "alert" %}<div><p>{{ folder_error }}</p></div></div>{% endif %}
+  <button type="submit" id="pull-folder-submit" class="btn btn-primary mt-3" formaction="{% url 'images:pull_folder' %}" hx-post="{% url 'images:pull_folder' %}" hx-target="#pull-modal" hx-swap="outerHTML" hx-disabled-elt="this">Pull <span data-folder-count>{{ folder.repos|length }}</span> images</button>
+  {% else %}<div class="callout callout--warning">{% ic "info" %}<div><p>{{ folder.message }}</p></div></div>{% endif %}
+</div>
+{% else %}<div class="mb-3">
+  <label class="form-label" for="pull-tag">Tag</label>
+  {% if tags and tags.items %}
+  {% advanced_select %}<select class="form-select ns-mono{% if form.tag.errors %} is-invalid{% endif %}" name="tag" id="pull-tag" data-search-placeholder="Search a tag..." hx-get="{% url 'images:pull_tags' %}" hx-include="closest form" hx-target="#pull-tag-panel" hx-swap="innerHTML" hx-trigger="change">
+    {% for tag in tags.items %}<option value="{{ tag }}"{% if tag == selected %} selected{% endif %}>{{ tag }}{% if tag in pulled %} (in the library){% endif %}</option>{% endfor %}
+  </select>{% endadvanced_select %}
+  {% if tags.truncated %}<div class="form-text">Not every tag is listed: type a full reference in the repository field for another one.</div>{% endif %}
+  {% else %}
+  <input class="form-control ns-mono{% if form.tag.errors %} is-invalid{% endif %}" type="text" name="tag" id="pull-tag" value="{{ choice.tag }}" placeholder="e.g. latest" autocomplete="off" maxlength="128" hx-get="{% url 'images:pull_tags' %}" hx-include="closest form" hx-target="#pull-tag-panel" hx-swap="innerHTML" hx-trigger="change">
+  {% endif %}
+  {% for error in form.tag.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+</div>
+{% if choice.error %}<div class="callout callout--danger mb-3">{% ic "alert" %}<div><p>{{ choice.error }}</p></div></div>
+{% elif tags and tags.message %}<div class="callout callout--warning mb-3">{% ic "info" %}<div><p>{{ tags.message }}</p>{% if not tags.items %}<p>Type the tag above if you know it.</p>{% endif %}</div></div>{% endif %}
+{% if target %}
+<span class="form-label d-block">Reference</span>
+<div class="ns-cmd mb-3"><code>{{ target.source }}</code><button class="iconbtn" type="button" data-tip="Copy" aria-label="Copy the reference" data-copy="{{ target.source }}">{% ic "copy" %}</button></div>
+<dl class="dl dl--stack"><dt>Registry</dt><dd>{{ target.registry.name }}</dd><dt>Stored as</dt><dd><code>{{ target.reference }}</code>{% if target.tag in pulled %} · a copy is in the library: a different image replaces it, the same image is kept{% endif %}</dd><dt>Architecture</dt><dd>linux/{{ arch }}</dd></dl>
+{% elif not choice.error %}<p class="ns-muted">Pick a repository to see its tags.</p>{% endif %}
+<div class="form-text">You can also type a full reference in the repository field, for example <code>ghcr.io/nokia/srlinux:25.7.1</code>.</div>
+{% endif %}

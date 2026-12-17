@@ -1,0 +1,8 @@
+{% load ui %}{% modal "m-config-delete" %}
+  <form novalidate method="post" action="{% url 'labs:config-delete' lab.pk config.pk %}" hx-post="{% url 'labs:config-delete' lab.pk config.pk %}" hx-target="#tab-content" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% modal_header "trash" tone="rose" %}Delete <span class="ns-mono">{{ node.name }}</span> v{{ config.version }}?{% modal_sub %}{{ config.created_at|local_datetime }} · {{ config.get_origin_display }}{% if config.comment %} · {{ config.comment }}{% endif %}{% endmodal_header %}
+    <div class="modal-body"><p>The version is deleted from NetStudio{% if config.pinned %}, even though it is pinned{% endif %}. Other versions are kept.</p>{% if node.startup_choice == "version" and node.startup_version_id == config.pk %}<div class="callout callout--warning">{% ic "alert" %}<div><b>{{ node.name }} boots with this version</b><p>After the deletion, it boots with its latest saved version.</p></div></div>{% endif %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">Delete version</button></div>
+  </form>
+{% endmodal %}

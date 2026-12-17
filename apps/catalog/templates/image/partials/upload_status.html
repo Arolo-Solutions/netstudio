@@ -1,0 +1,7 @@
+{% load ui %}{# Status of an upload the server has whole, GET /images/uploads/<id>/status, put in [data-upload-status] by upload.js. While it is verified it asks for itself every 2 s; the answer that settles it is a 286 (polling stops), with ?announce=1 its toast and event. #}
+<div{% if final %} data-upload-final{% elif upload %} hx-get="{% url 'images:upload_status' upload.pk %}{% if announce %}?announce=1{% endif %}" hx-trigger="every 2s" hx-swap="outerHTML"{% endif %}>{% if error %}
+  <div class="callout callout--danger mb-3" data-upload-refused>{% ic "alert" %}<div><p>{{ error }}</p></div></div>{% else %}
+  <div class="mb-1 d-flex gap-2"><span class="ns-mono">{{ upload.filename }}</span><span class="flex-grow-1"></span><span class="ns-muted ns-mono">{{ upload.size_bytes|filesizeformat }} of {{ upload.size_bytes|filesizeformat }}</span></div>
+  <progress class="ns-meter" max="100"{% if final %} value="100"{% endif %}></progress>
+  <div class="form-text mb-3" data-upload-status-text>{{ text }}</div>{% endif %}
+</div>

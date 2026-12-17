@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Upload an image archive{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}">Images</a><span class="sep">/</span><span class="cur">Upload an image archive</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Upload an image archive</h1></div></div>
+<div class="panel ns-form-panel">
+  {% include "image/partials/upload_fields.html" %}
+  <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=library" data-upload-cancel data-idle-label="Back to images">Back to images</a></div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}

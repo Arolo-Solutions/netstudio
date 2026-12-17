@@ -1,0 +1,1 @@
+{{ u.get_username }} · {% if u.role %}{{ u.role.label }}{% else %}No role{% endif %} · {% if sso %}SSO account{% else %}Local account{% endif %}{% if not u.is_active %} · Deactivated{% endif %}

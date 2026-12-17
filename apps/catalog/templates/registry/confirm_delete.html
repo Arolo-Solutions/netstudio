@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}NetStudio, Delete {{ registry.name }}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}?tab=registries">Images</a><span class="sep">/</span><span class="cur">Delete {{ registry.name }}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ registry.name }}?</h1><p class="page-sub ns-mono">{{ registry.url }}</p></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="">
+    {% csrf_token %}
+    {% include "registry/partials/delete_text.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=registries">Cancel</a><button type="submit" class="btn btn-danger">Delete registry</button></div>
+  </form>
+</div>
+{% endblock %}

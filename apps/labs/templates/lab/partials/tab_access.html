@@ -1,0 +1,35 @@
+{% load ui %}{# Access tab: port forward rules (the logins and the Terminal button of each node are on the Nodes tab). Apply now and Discard all wait for the operation in progress; a rule can still be added or removed, it waits for the next start. #}
+<div class="ar-toolbar">
+  <span class="lab-grow"></span>
+  <button class="btn btn-outline-secondary" type="button" hx-get="{% url 'labs:ssh-config' lab.pk %}" hx-target="#modal-container">{% ic "terminal" %}SSH config</button>
+  {% if can_write %}{% if can_add_forward %}<button class="btn btn-outline-secondary" type="button" hx-get="{% url 'labs:forward-add' lab.pk %}" hx-target="#modal-container">{% ic "plus" %}Add port forward</button>{% else %}<button class="btn btn-outline-secondary" type="button" disabled title="No node on the management network">{% ic "plus" %}Add port forward</button>{% endif %}{% endif %}
+</div>
+{% if pending_forwards and lab.state == "deploying" %}
+<div class="callout callout--info lab-pending">{% ic "info" %}
+  <div><b>{{ pending_forwards }} change{{ pending_forwards|pluralize:" waits,s wait" }} for the next start</b>
+    <p>The start in progress publishes the rules saved before it began. Changes made since then apply at the next start after a stop (not after a pause), or with Apply now once the lab is running.</p></div>
+</div>
+{% elif pending_forwards %}
+<div class="callout callout--warning lab-pending">{% ic "alert" %}
+  <div><b>{{ pending_forwards }} change{{ pending_forwards|pluralize:" is,s are" }} saved but not applied</b>
+    <p>Containers keep the ports they were started with. The changes apply at the next start after a stop (not after a pause){% if can_write %}, or now by redeploying the lab, which restarts every node{% else %}, or when someone with write access redeploys the lab{% endif %}.</p></div>
+  {% if can_write %}<div class="callout__actions">{% if busy %}
+    <button class="btn btn-sm btn-outline-secondary" type="button" disabled title="Wait for the operation in progress to end" data-action="discard-all">Discard all</button>
+    <button class="btn btn-sm btn-navy" type="button" disabled title="Wait for the operation in progress to end" data-action="apply">{% ic "refresh" %}Apply now</button>{% else %}
+    <button class="btn btn-sm btn-outline-secondary" type="button" hx-post="{% url 'labs:forward-discard-all' lab.pk %}" hx-disabled-elt="this" data-action="discard-all">Discard all</button>
+    <button class="btn btn-sm btn-navy" type="button" hx-get="{% url 'labs:apply' lab.pk %}" hx-target="#modal-container" data-action="apply">{% ic "refresh" %}Apply now</button>{% endif %}
+  </div>{% endif %}
+</div>
+{% endif %}
+<div class="p2-scroll-x"><table class="p2-table">
+  <thead><tr><th>Node</th><th>Description</th><th>Address</th>{% if can_write %}<th></th>{% endif %}</tr></thead>
+  <tbody>{% for row in forwards %}{% with rule=row.rule %}
+    <tr class="p2-spacer"><td colspan="4"></td></tr><tr class="p2-row{% if row.status != 'deployed' %} lab-row-pending{% endif %}">
+      <td class="p2-mono"><b>{{ rule.node.name }}</b><div class="lab-fwd-ports">{{ rule.node_port }}/{{ rule.protocol }} → {{ rule.host_port }}</div></td>
+      <td>{% if rule.description %}{{ rule.description }}{% else %}<span class="ns-muted">{{ row.label }}</span>{% endif %}{% if row.status == pending_add %} <span class="badge--amber">Pending</span>{% elif row.status == pending_remove %} <span class="badge--rose">Pending removal</span>{% endif %}</td>
+      <td class="lab-fwd-address">{% include "lab/partials/forward_address.html" %}</td>
+      {% if can_write %}<td><div class="p2-actions">{% if gateway_on and rule.protocol == "tcp" %}<button class="iconbtn" type="button" data-tip="Web app settings" aria-label="Web app settings of {{ rule.node.name }}:{{ rule.node_port }}" hx-get="{% url 'labs:forward-web' lab.pk rule.pk %}" hx-target="#modal-container">{% ic "edit" %}</button>{% endif %}{% if row.status == "deployed" %}<button class="iconbtn danger" type="button" data-tip="Remove" aria-label="Remove {{ rule.node.name }}:{{ rule.node_port }}/{{ rule.protocol }}" hx-post="{% url 'labs:forward-remove' lab.pk rule.pk %}" hx-disabled-elt="this">{% ic "trash" %}</button>{% else %}<button class="iconbtn" type="button" data-tip="Discard this change" aria-label="Discard the change of {{ rule.node.name }}:{{ rule.node_port }}/{{ rule.protocol }}" hx-post="{% url 'labs:forward-discard' lab.pk rule.pk %}" hx-disabled-elt="this">{% ic "x" %}</button>{% endif %}</div></td>{% endif %}
+    </tr>{% endwith %}{% empty %}
+    <tr><td colspan="4"><div class="empty">{% ic "plug" %}<h3>No port forward</h3><p>A forward publishes a port of a node, such as SSH or a web UI, on a port of {{ lab.host.name }}.</p></div></td></tr>
+  {% endfor %}</tbody>
+</table></div>

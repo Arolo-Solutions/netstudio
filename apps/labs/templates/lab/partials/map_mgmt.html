@@ -1,0 +1,17 @@
+{% load ui %}{# Management network panel of the lab map. Same layout as the node panel; a node opens its own panel. #}
+{% include "lab/partials/map_side_head.html" with title="mgmt" subtitle="Management network of the lab" %}
+<div class="lab-side-box">
+<dl class="lab-side-kv">
+  <dt>Subnet</dt><dd class="ns-mono">{{ lab.mgmt_subnet|default:"Allocated at first start" }}</dd>
+  {% if gateway %}<dt>Gateway</dt><dd class="ns-mono">{{ gateway }}</dd>{% endif %}
+  {% if lab.is_external_mgmt %}<dt>Network</dt><dd class="ns-mono">{{ lab.mgmt_external.docker_network }}</dd>
+  <dt>Outbound</dt><dd>Through its gateway, no NAT</dd>
+  <dt>Isolation</dt><dd><span class="badge--amber">Not isolated</span> external network of {{ lab.host.name }}</dd>{% else %}
+  <dt>Outbound</dt><dd>{% if lab.mgmt_outbound %}<span class="badge--green">On</span> through {{ lab.host.name }}{% else %}<span class="badge--gray">Off</span>{% endif %}</dd>
+  <dt>Isolation</dt><dd>Isolated from the other labs</dd>{% endif %}
+</dl>
+</div>
+<div class="lab-side-sec">Nodes on it · {{ on_network|length }}</div>
+<ul class="lab-side-list">{% for node in on_network %}<li><a href="#" hx-get="{% url 'labs:map-panel' lab.pk %}?device=node-{{ node.pk }}" hx-target="#map-side" title="Node panel of {{ node.name }}"><b class="ns-mono lab-grow">{{ node.name }}</b><span>{% include "lab/partials/map_mgmt_cell.html" %}</span>{% ic "chev" %}</a></li>{% empty %}<li class="ns-muted">None.</li>{% endfor %}</ul>
+{% if off_network %}<div class="lab-side-sec">Not on it</div><p class="ns-muted">{% for node in off_network %}{{ node.name }}{% if node.label %} ({{ node.label }}){% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+<div class="lab-actions"><a class="btn btn-sm btn-ghost" href="{% url 'labs:detail' lab.pk %}?tab=settings">{% ic "gear" %}Management network settings</a></div>

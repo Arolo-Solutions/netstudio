@@ -1,0 +1,10 @@
+{% load ui %}{% modal "m-push" %}
+  {% modal_header "upload" sub_cls="ns-mono" %}Push image to the host{% modal_sub %}{{ image.reference }} · {{ image.size_bytes|filesizeformat }}{% endmodal_header %}
+  <form method="post" action="{% url 'hosts:image-push' host.pk image.pk %}" hx-post="{% url 'hosts:image-push' host.pk image.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body"><p>The daemon of <b class="ns-mono">{{ host.name }}</b> downloads the image from NetStudio and loads it into Docker. Progress shows in the activity log.</p>
+      {% if refused %}<div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The image cannot be sent</b><p>{{ refused }}</p></div></div>
+      {% else %}<div class="callout callout--info">{% ic "info" %}<div><b>Free space checked first</b><p>The transfer fails with a clear message if the image does not fit on the host disk.</p></div></div>{% endif %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if refused %} disabled{% endif %}>Push</button></div>
+  </form>
+{% endmodal %}

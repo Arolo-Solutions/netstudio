@@ -1,0 +1,24 @@
+# NetStudio daemon. Installed by daemon.sh as
+# /etc/systemd/system/netstudio-daemon.service; removed by `netstudio-daemon uninstall`.
+[Unit]
+Description=NetStudio daemon
+Documentation=https://github.com/Arolo-Solutions/netstudio
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/netstudio-daemon run --config /etc/netstudio-daemon/config.yaml --state-dir /etc/netstudio-daemon/
+Restart=on-failure
+RestartSec=5
+# Exit 3: NetStudio refused the credential (daemon revoked). Restarting cannot help:
+# the host needs a new installation with a new token.
+RestartPreventExitStatus=3
+# Stopping the daemon leaves the containers of the labs running (they belong to Docker).
+KillMode=mixed
+# A stop during a failed deploy waits for its cleanup (up to 5 min), then sends the log and the
+# result: killed earlier, the daemon would leave half a lab on the host. Most stops take seconds.
+TimeoutStopSec=420
+
+[Install]
+WantedBy=multi-user.target

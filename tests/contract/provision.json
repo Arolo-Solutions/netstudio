@@ -1,0 +1,900 @@
+{
+  "name": "provision",
+  "description": "A tool.provision job (brique 2): the payload NetStudio builds from a stack (resolved variables, routers, pack files, kept values, mask) as the daemon gets it, and the result it posts (steps with their status, the values it kept). NetStudio stores the kept values encrypted and strips them from the stored job result (apps/operations/provision_results.py).",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "NetStudio queues a provisioning of a tool",
+      "server": "queue_job",
+      "type": "tool.provision",
+      "payload": {
+        "lab": "demo",
+        "instance": "collector1",
+        "base_url": "https://172.20.3.20:4030",
+        "auth": "Bearer ${capture:token}",
+        "auth_header": "Authorization",
+        "insecure_tls": true,
+        "captured": {
+          "token": "kept-by-an-earlier-run"
+        },
+        "mask": [
+          "Pw-0123456789abcdefghijkl"
+        ],
+        "files": {
+          "m.json": "eyJhIjogImIifQ=="
+        },
+        "routers": [
+          {
+            "name": "pe1",
+            "mgmt_ip": "172.20.3.21",
+            "username": "admin",
+            "password": "RouterPw-1",
+            "vendor": "Nokia",
+            "kind": "nokia_srlinux",
+            "netos": "srlinux"
+          }
+        ],
+        "steps": [
+          {
+            "type": "wait",
+            "container": "clab-demo-collector1",
+            "timeout": 120
+          },
+          {
+            "type": "exec",
+            "container": "clab-demo-collector1",
+            "cmd": [
+              "prelude-collector",
+              "user",
+              "token",
+              "-u",
+              "netstudio",
+              "-d",
+              "netstudio"
+            ],
+            "skip_if_kept": "token",
+            "keep": [
+              {
+                "name": "token",
+                "from": "stdout",
+                "secret": true
+              }
+            ]
+          },
+          {
+            "type": "http",
+            "method": "POST",
+            "path": "/api/v1/credential-sets",
+            "body": "{\"name\": \"demo\"}",
+            "accept": [
+              409
+            ],
+            "keep": [
+              {
+                "name": "cs_id",
+                "from": "$.id"
+              }
+            ]
+          },
+          {
+            "type": "foreach",
+            "each": "routers",
+            "steps": [
+              {
+                "type": "http",
+                "method": "POST",
+                "path": "/api/v1/devices",
+                "body": "{\"hostname\": \"${router:name}\", \"management-ip\": \"${router:mgmt_ip}\", \"credential-set-id\": ${capture:cs_id}}"
+              }
+            ]
+          },
+          {
+            "type": "foreach",
+            "each": "firewalls",
+            "steps": [
+              {
+                "type": "http",
+                "method": "POST",
+                "path": "/api/v1/devices",
+                "body": "{\"hostname\": \"${firewall:name}\", \"management-ip\": \"${firewall:mgmt_ip}\", \"netos\": \"${firewall:netos}\", \"scope\": \"${firewall:scope}\", \"token\": \"${firewall:token}\"}"
+              }
+            ]
+          }
+        ],
+        "nodes": [
+          {
+            "name": "fw-fgt",
+            "kind": "fortinet_fortigate",
+            "address": "172.20.3.31",
+            "username": "admin",
+            "password": "NetStudio#2026",
+            "base_url": "https://172.20.3.31",
+            "container": "clab-lab1-fw-fgt",
+            "ready_timeout": 1200,
+            "insecure_tls": true,
+            "captured": {},
+            "steps": [
+              {
+                "type": "cli",
+                "name": "API key",
+                "commands": [
+                  "config system api-user",
+                  "edit netstudio",
+                  "end",
+                  "execute api-user generate-key netstudio"
+                ],
+                "answers": [
+                  {
+                    "prompt": "Do you want to continue? (y/n)",
+                    "send": "y"
+                  }
+                ],
+                "timeout": 120,
+                "keep": [
+                  {
+                    "name": "token",
+                    "from": "regex:New API key: (\\S+)",
+                    "secret": true
+                  }
+                ]
+              },
+              {
+                "type": "http",
+                "name": "license",
+                "method": "POST",
+                "path": "/api/v2/monitor/system/vmlicense/upload",
+                "auth": "Bearer ${capture:token}",
+                "body": "{\"file_content\": \"TElDRU5TRQ==\"}",
+                "skip_if_empty": "TElDRU5TRQ==",
+                "retry": {
+                  "every": 10,
+                  "timeout": 600
+                },
+                "keep": [
+                  {
+                    "name": "serial",
+                    "from": "xpath:/license/serial"
+                  }
+                ]
+              }
+            ]
+          }
+        ],
+        "firewalls": [
+          {
+            "name": "fw-fgt",
+            "mgmt_ip": "172.20.3.31",
+            "kind": "fortinet_fortigate",
+            "vendor": "Fortinet",
+            "netos": "fortios",
+            "scope": "root",
+            "token": ""
+          }
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "long-poll returns the job",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/jobs/next?wait=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "tool.provision",
+          "payload": {
+            "lab": "demo",
+            "instance": "collector1",
+            "base_url": "https://172.20.3.20:4030",
+            "auth": "Bearer ${capture:token}",
+            "auth_header": "Authorization",
+            "insecure_tls": true,
+            "captured": {
+              "token": "kept-by-an-earlier-run"
+            },
+            "mask": [
+              "Pw-0123456789abcdefghijkl"
+            ],
+            "files": {
+              "m.json": "eyJhIjogImIifQ=="
+            },
+            "routers": [
+              {
+                "name": "pe1",
+                "mgmt_ip": "172.20.3.21",
+                "username": "admin",
+                "password": "RouterPw-1",
+                "vendor": "Nokia",
+                "kind": "nokia_srlinux",
+                "netos": "srlinux"
+              }
+            ],
+            "steps": [
+              {
+                "type": "wait",
+                "container": "clab-demo-collector1",
+                "timeout": 120
+              },
+              {
+                "type": "exec",
+                "container": "clab-demo-collector1",
+                "cmd": [
+                  "prelude-collector",
+                  "user",
+                  "token",
+                  "-u",
+                  "netstudio",
+                  "-d",
+                  "netstudio"
+                ],
+                "skip_if_kept": "token",
+                "keep": [
+                  {
+                    "name": "token",
+                    "from": "stdout",
+                    "secret": true
+                  }
+                ]
+              },
+              {
+                "type": "http",
+                "method": "POST",
+                "path": "/api/v1/credential-sets",
+                "body": "{\"name\": \"demo\"}",
+                "accept": [
+                  409
+                ],
+                "keep": [
+                  {
+                    "name": "cs_id",
+                    "from": "$.id"
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "each": "routers",
+                "steps": [
+                  {
+                    "type": "http",
+                    "method": "POST",
+                    "path": "/api/v1/devices",
+                    "body": "{\"hostname\": \"${router:name}\", \"management-ip\": \"${router:mgmt_ip}\", \"credential-set-id\": ${capture:cs_id}}"
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "each": "firewalls",
+                "steps": [
+                  {
+                    "type": "http",
+                    "method": "POST",
+                    "path": "/api/v1/devices",
+                    "body": "{\"hostname\": \"${firewall:name}\", \"management-ip\": \"${firewall:mgmt_ip}\", \"netos\": \"${firewall:netos}\", \"scope\": \"${firewall:scope}\", \"token\": \"${firewall:token}\"}"
+                  }
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "name": "fw-fgt",
+                "kind": "fortinet_fortigate",
+                "address": "172.20.3.31",
+                "username": "admin",
+                "password": "NetStudio#2026",
+                "base_url": "https://172.20.3.31",
+                "container": "clab-lab1-fw-fgt",
+                "ready_timeout": 1200,
+                "insecure_tls": true,
+                "captured": {},
+                "steps": [
+                  {
+                    "type": "cli",
+                    "name": "API key",
+                    "commands": [
+                      "config system api-user",
+                      "edit netstudio",
+                      "end",
+                      "execute api-user generate-key netstudio"
+                    ],
+                    "answers": [
+                      {
+                        "prompt": "Do you want to continue? (y/n)",
+                        "send": "y"
+                      }
+                    ],
+                    "timeout": 120,
+                    "keep": [
+                      {
+                        "name": "token",
+                        "from": "regex:New API key: (\\S+)",
+                        "secret": true
+                      }
+                    ]
+                  },
+                  {
+                    "type": "http",
+                    "name": "license",
+                    "method": "POST",
+                    "path": "/api/v2/monitor/system/vmlicense/upload",
+                    "auth": "Bearer ${capture:token}",
+                    "body": "{\"file_content\": \"TElDRU5TRQ==\"}",
+                    "skip_if_empty": "TElDRU5TRQ==",
+                    "retry": {
+                      "every": 10,
+                      "timeout": 600
+                    },
+                    "keep": [
+                      {
+                        "name": "serial",
+                        "from": "xpath:/license/serial"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "firewalls": [
+              {
+                "name": "fw-fgt",
+                "mgmt_ip": "172.20.3.31",
+                "kind": "fortinet_fortigate",
+                "vendor": "Fortinet",
+                "netos": "fortios",
+                "scope": "root",
+                "token": ""
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 0,
+          "status": "queued"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "claim the job",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "tool.provision",
+          "payload": {
+            "lab": "demo",
+            "instance": "collector1",
+            "base_url": "https://172.20.3.20:4030",
+            "auth": "Bearer ${capture:token}",
+            "auth_header": "Authorization",
+            "insecure_tls": true,
+            "captured": {
+              "token": "kept-by-an-earlier-run"
+            },
+            "mask": [
+              "Pw-0123456789abcdefghijkl"
+            ],
+            "files": {
+              "m.json": "eyJhIjogImIifQ=="
+            },
+            "routers": [
+              {
+                "name": "pe1",
+                "mgmt_ip": "172.20.3.21",
+                "username": "admin",
+                "password": "RouterPw-1",
+                "vendor": "Nokia",
+                "kind": "nokia_srlinux",
+                "netos": "srlinux"
+              }
+            ],
+            "steps": [
+              {
+                "type": "wait",
+                "container": "clab-demo-collector1",
+                "timeout": 120
+              },
+              {
+                "type": "exec",
+                "container": "clab-demo-collector1",
+                "cmd": [
+                  "prelude-collector",
+                  "user",
+                  "token",
+                  "-u",
+                  "netstudio",
+                  "-d",
+                  "netstudio"
+                ],
+                "skip_if_kept": "token",
+                "keep": [
+                  {
+                    "name": "token",
+                    "from": "stdout",
+                    "secret": true
+                  }
+                ]
+              },
+              {
+                "type": "http",
+                "method": "POST",
+                "path": "/api/v1/credential-sets",
+                "body": "{\"name\": \"demo\"}",
+                "accept": [
+                  409
+                ],
+                "keep": [
+                  {
+                    "name": "cs_id",
+                    "from": "$.id"
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "each": "routers",
+                "steps": [
+                  {
+                    "type": "http",
+                    "method": "POST",
+                    "path": "/api/v1/devices",
+                    "body": "{\"hostname\": \"${router:name}\", \"management-ip\": \"${router:mgmt_ip}\", \"credential-set-id\": ${capture:cs_id}}"
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "each": "firewalls",
+                "steps": [
+                  {
+                    "type": "http",
+                    "method": "POST",
+                    "path": "/api/v1/devices",
+                    "body": "{\"hostname\": \"${firewall:name}\", \"management-ip\": \"${firewall:mgmt_ip}\", \"netos\": \"${firewall:netos}\", \"scope\": \"${firewall:scope}\", \"token\": \"${firewall:token}\"}"
+                  }
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "name": "fw-fgt",
+                "kind": "fortinet_fortigate",
+                "address": "172.20.3.31",
+                "username": "admin",
+                "password": "NetStudio#2026",
+                "base_url": "https://172.20.3.31",
+                "container": "clab-lab1-fw-fgt",
+                "ready_timeout": 1200,
+                "insecure_tls": true,
+                "captured": {},
+                "steps": [
+                  {
+                    "type": "cli",
+                    "name": "API key",
+                    "commands": [
+                      "config system api-user",
+                      "edit netstudio",
+                      "end",
+                      "execute api-user generate-key netstudio"
+                    ],
+                    "answers": [
+                      {
+                        "prompt": "Do you want to continue? (y/n)",
+                        "send": "y"
+                      }
+                    ],
+                    "timeout": 120,
+                    "keep": [
+                      {
+                        "name": "token",
+                        "from": "regex:New API key: (\\S+)",
+                        "secret": true
+                      }
+                    ]
+                  },
+                  {
+                    "type": "http",
+                    "name": "license",
+                    "method": "POST",
+                    "path": "/api/v2/monitor/system/vmlicense/upload",
+                    "auth": "Bearer ${capture:token}",
+                    "body": "{\"file_content\": \"TElDRU5TRQ==\"}",
+                    "skip_if_empty": "TElDRU5TRQ==",
+                    "retry": {
+                      "every": 10,
+                      "timeout": 600
+                    },
+                    "keep": [
+                      {
+                        "name": "serial",
+                        "from": "xpath:/license/serial"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "firewalls": [
+              {
+                "name": "fw-fgt",
+                "mgmt_ip": "172.20.3.31",
+                "kind": "fortinet_fortigate",
+                "vendor": "Fortinet",
+                "netos": "fortios",
+                "scope": "root",
+                "token": ""
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "post the result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "steps": [
+              {
+                "index": "fw-fgt.1",
+                "name": "API key",
+                "status": "ok",
+                "detail": "4 commands",
+                "item": "fw-fgt"
+              },
+              {
+                "index": "fw-fgt.2",
+                "name": "license",
+                "status": "ok",
+                "detail": "200",
+                "item": "fw-fgt"
+              },
+              {
+                "index": "1",
+                "name": "wait",
+                "status": "ok"
+              },
+              {
+                "index": "2",
+                "name": "exec",
+                "status": "skipped",
+                "detail": "token already kept"
+              },
+              {
+                "index": "4.1",
+                "name": "POST /api/v1/devices",
+                "status": "ok",
+                "detail": "201"
+              },
+              {
+                "index": "5.1",
+                "name": "POST /api/v1/devices",
+                "status": "ok",
+                "detail": "201",
+                "item": "fw-fgt"
+              },
+              {
+                "index": "5",
+                "name": "foreach",
+                "status": "ok",
+                "detail": "1 firewalls"
+              }
+            ],
+            "captured": {
+              "token": "kept-by-an-earlier-run"
+            },
+            "nodes": [
+              {
+                "name": "fw-fgt",
+                "status": "ok",
+                "captured": {
+                  "token": "fgt-token-0123456789",
+                  "serial": "FGVMEV0000000001"
+                }
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "tool.provision",
+          "payload": {
+            "lab": "demo",
+            "instance": "collector1",
+            "base_url": "https://172.20.3.20:4030",
+            "auth": "Bearer ${capture:token}",
+            "auth_header": "Authorization",
+            "insecure_tls": true,
+            "captured": {
+              "token": "kept-by-an-earlier-run"
+            },
+            "mask": [
+              "Pw-0123456789abcdefghijkl"
+            ],
+            "files": {
+              "m.json": "eyJhIjogImIifQ=="
+            },
+            "routers": [
+              {
+                "name": "pe1",
+                "mgmt_ip": "172.20.3.21",
+                "username": "admin",
+                "password": "RouterPw-1",
+                "vendor": "Nokia",
+                "kind": "nokia_srlinux",
+                "netos": "srlinux"
+              }
+            ],
+            "steps": [
+              {
+                "type": "wait",
+                "container": "clab-demo-collector1",
+                "timeout": 120
+              },
+              {
+                "type": "exec",
+                "container": "clab-demo-collector1",
+                "cmd": [
+                  "prelude-collector",
+                  "user",
+                  "token",
+                  "-u",
+                  "netstudio",
+                  "-d",
+                  "netstudio"
+                ],
+                "skip_if_kept": "token",
+                "keep": [
+                  {
+                    "name": "token",
+                    "from": "stdout",
+                    "secret": true
+                  }
+                ]
+              },
+              {
+                "type": "http",
+                "method": "POST",
+                "path": "/api/v1/credential-sets",
+                "body": "{\"name\": \"demo\"}",
+                "accept": [
+                  409
+                ],
+                "keep": [
+                  {
+                    "name": "cs_id",
+                    "from": "$.id"
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "each": "routers",
+                "steps": [
+                  {
+                    "type": "http",
+                    "method": "POST",
+                    "path": "/api/v1/devices",
+                    "body": "{\"hostname\": \"${router:name}\", \"management-ip\": \"${router:mgmt_ip}\", \"credential-set-id\": ${capture:cs_id}}"
+                  }
+                ]
+              },
+              {
+                "type": "foreach",
+                "each": "firewalls",
+                "steps": [
+                  {
+                    "type": "http",
+                    "method": "POST",
+                    "path": "/api/v1/devices",
+                    "body": "{\"hostname\": \"${firewall:name}\", \"management-ip\": \"${firewall:mgmt_ip}\", \"netos\": \"${firewall:netos}\", \"scope\": \"${firewall:scope}\", \"token\": \"${firewall:token}\"}"
+                  }
+                ]
+              }
+            ],
+            "nodes": [
+              {
+                "name": "fw-fgt",
+                "kind": "fortinet_fortigate",
+                "address": "172.20.3.31",
+                "username": "admin",
+                "password": "NetStudio#2026",
+                "base_url": "https://172.20.3.31",
+                "container": "clab-lab1-fw-fgt",
+                "ready_timeout": 1200,
+                "insecure_tls": true,
+                "captured": {},
+                "steps": [
+                  {
+                    "type": "cli",
+                    "name": "API key",
+                    "commands": [
+                      "config system api-user",
+                      "edit netstudio",
+                      "end",
+                      "execute api-user generate-key netstudio"
+                    ],
+                    "answers": [
+                      {
+                        "prompt": "Do you want to continue? (y/n)",
+                        "send": "y"
+                      }
+                    ],
+                    "timeout": 120,
+                    "keep": [
+                      {
+                        "name": "token",
+                        "from": "regex:New API key: (\\S+)",
+                        "secret": true
+                      }
+                    ]
+                  },
+                  {
+                    "type": "http",
+                    "name": "license",
+                    "method": "POST",
+                    "path": "/api/v2/monitor/system/vmlicense/upload",
+                    "auth": "Bearer ${capture:token}",
+                    "body": "{\"file_content\": \"TElDRU5TRQ==\"}",
+                    "skip_if_empty": "TElDRU5TRQ==",
+                    "retry": {
+                      "every": 10,
+                      "timeout": 600
+                    },
+                    "keep": [
+                      {
+                        "name": "serial",
+                        "from": "xpath:/license/serial"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ],
+            "firewalls": [
+              {
+                "name": "fw-fgt",
+                "mgmt_ip": "172.20.3.31",
+                "kind": "fortinet_fortigate",
+                "vendor": "Fortinet",
+                "netos": "fortios",
+                "scope": "root",
+                "token": ""
+              }
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

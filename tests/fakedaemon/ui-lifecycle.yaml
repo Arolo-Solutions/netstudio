@@ -1,0 +1,36 @@
+# Start of a two-node lab (spine1, leaf1) slowed down for the UI scenario
+# tests/ui/lifecycle.sh: each job logs, then waits a few seconds before its result, so that
+# the browser sees the steps move and the log grow. Results shaped as tests/contract/labs.json.
+name: ui-lifecycle
+jobs:
+  host.facts:
+    result: report
+  images.ensure:
+    log: ["image ${payload.images.0.reference} already on the host"]
+    delay: 1
+    result: {images: [{id: "${payload.images.0.id}", status: present}]}
+  lab.deploy:
+    log:
+      - "containerlab deploy -t ${payload.name}.clab.yml"
+      - "creating containers leaf1, spine1"
+    progress: [{step: deploy, percent: 50}]
+    delay: 6
+    result:
+      nodes:
+        - {name: leaf1, container_id: c-leaf1, state: running}
+        - {name: spine1, container_id: c-spine1, state: running}
+      volumes: []
+  lab.inspect:
+    log: ["inspect: 2 containers running"]
+    delay: 2
+    result:
+      nodes:
+        - {name: leaf1, container_id: c-leaf1, state: running}
+        - {name: spine1, container_id: c-spine1, state: running}
+  lab.destroy:
+    log: ["containerlab destroy ${payload.name}"]
+    result: {ok: true, leftovers: []}
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - serve: {}

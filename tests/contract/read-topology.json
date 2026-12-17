@@ -1,0 +1,192 @@
+{
+  "name": "read-topology",
+  "description": "Manage of a lab started by hand: lab.read_topology on the containerlab lab multivendor, grouped with multivendor-r4 (its node r4-xe is in the topology file of multivendor). The daemon finds the topology file from the clab-topo-file label of the containers, reads it and the startup-config files it names under its folder (a path that leaves the folder is an error of that node, not of the job), the files its nodes bind or name as license (files, file_errors: same checks, at most 1 MB each), and gives the image id and management address of every container of both labs. The Go test of daemon/internal/jobs (TestReadTopologyContract) runs this payload on a fake host built from this result.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "a user opens Manage on multivendor (lab.read_topology queued)",
+      "server": "queue_job",
+      "type": "lab.read_topology",
+      "payload": {
+        "lab": "multivendor",
+        "also": [
+          "multivendor-r4"
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "a user opens Manage on multivendor: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.read_topology",
+          "payload": {
+            "lab": "multivendor",
+            "also": [
+              "multivendor-r4"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "a user opens Manage on multivendor: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "topology_file": "/opt/lab/topology.clab.yml",
+            "topology": "name: multivendor\nmgmt:\n  network: clab-devmgmt\n  ipv4-subnet: 172.31.0.0/24\ntopology:\n  nodes:\n    r1-srl:\n      kind: nokia_srlinux\n      image: ghcr.io/nokia/srlinux:24.10.1\n      mgmt-ipv4: 172.31.0.20\n      startup-config: configs/r1-srl.cfg\n    r2-ceos:\n      kind: arista_ceos\n      image: ceos:4.35.3F\n      mgmt-ipv4: 172.31.0.21\n      startup-config: configs/r2-ceos.cfg\n      binds:\n        - EosIntfMapping.json:/mnt/flash/EosIntfMapping.json:ro\n    r4-xe:\n      kind: cisco_c8000v\n      image: vrnetlab/cisco_c8000v:17.15.01a\n      mgmt-ipv4: 172.31.0.23\n      startup-config: ../../etc/shadow\n      license: ../../etc/shadow\n  links:\n    - endpoints: [\"r1-srl:e1-1\", \"r2-ceos:eth1\"]\n    - endpoints: [\"r2-ceos:eth2\", \"r4-xe:Gi2\"]\n",
+            "configs": {
+              "r1-srl": "set / system name host-name r1-srl\nset / interface mgmt0 subinterface 0 ipv4 address 172.31.0.20/24\n",
+              "r2-ceos": "hostname r2-ceos\ninterface Management0\n   ip address 172.31.0.21/24\n"
+            },
+            "config_errors": {
+              "r4-xe": "../../etc/shadow is outside the folder of the topology file (/opt/lab)"
+            },
+            "images": {
+              "r1-srl": "sha256:6b1f0c8e7a2d",
+              "r2-ceos": "sha256:2c9d4e1f0a7b",
+              "r4-xe": "sha256:9e8d7c6b5a41"
+            },
+            "addresses": {
+              "r1-srl": "172.31.0.20",
+              "r2-ceos": "172.31.0.21",
+              "r4-xe": "172.31.0.23"
+            },
+            "files": {
+              "EosIntfMapping.json": "eyJFdGhlcm5ldEludGYiOiB7ImV0aDEiOiAiRXRoZXJuZXQxLzEifX0K"
+            },
+            "file_errors": {
+              "../../etc/shadow": "../../etc/shadow is outside the folder of the topology file (/opt/lab)"
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "lab.read_topology",
+          "payload": {
+            "lab": "multivendor",
+            "also": [
+              "multivendor-r4"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

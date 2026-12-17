@@ -1,0 +1,14 @@
+{% load ui %}{% if error %}<div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>This folder cannot be read as a pack</b><p>{{ error }}</p><button type="button" class="btn btn-outline-secondary btn-sm" data-action="folder-retry" hx-get="{% url 'packs:source-preview' source.pk %}?folder={{ folder|urlencode }}" hx-target="closest .pv-content">Read it again</button></div></div>
+{% elif pack %}
+<dl class="pv-meta">
+  <dt>Name</dt><dd>{{ pack.name }}</dd>
+  <dt>Description</dt><dd>{{ pack.description|default:"-" }}</dd>
+  <dt>For stacks</dt><dd class="ns-mono">{{ pack.stacks|join:", " }}</dd>
+</dl>
+<div class="pv-cols">
+  <div>{% include "pack/partials/steps_sections.html" %}</div>
+  <div><h3 class="pv-h">Files ({{ files|length }}{% if files %} · {{ total_size|filesizeformat }}{% endif %})</h3>
+    {% if files %}<ul class="pv-files">{% for file in files %}<li><span class="ns-mono">{{ file.name }}</span><span class="ns-muted">{{ file.size|filesizeformat }}</span></li>{% endfor %}</ul>{% else %}<p class="ns-muted">No file.</p>{% endif %}</div>
+</div>
+<p class="pv-ok">{% ic "check" %}Passes the checks on <span class="ns-mono">{{ source.default_ref }}</span>.</p>
+{% endif %}

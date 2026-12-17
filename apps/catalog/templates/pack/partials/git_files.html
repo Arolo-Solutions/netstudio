@@ -1,0 +1,21 @@
+{% load ui %}{# Files tab of a Git pack: the files of the version shown, a filter per column (name, folder, the stack that sends it). #}
+{% if not shown %}<p class="ns-muted ct-none">No version read yet.</p>{% else %}{% with t=file_table %}
+<section class="panel" id="pack-files"><div class="phead"><h2>Files</h2><span class="ns-muted">{% if t.filtered %}{{ t.rows|length }} of {{ t.total }}{% else %}{{ t.total }}{% endif %}</span><span class="pk-group__fill"></span>{% if t.filtered %}<a class="btn btn-ghost btn-sm" href="?tab=files&amp;version={{ shown.commit }}" data-action="files-clear">Clear the filters</a>{% endif %}<span class="ns-muted pg-hint">shared by the sections</span></div>
+  {% if t.total %}
+  <form method="get" action="{{ request.path }}" id="pack-files-filter" hx-get="{{ request.path }}" hx-target="#pack-files" hx-select="#pack-files" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit">
+  <input type="hidden" name="tab" value="files"><input type="hidden" name="version" value="{{ shown.commit }}">
+  <div class="pg-search"><div class="search">{% ic "search" %}<input class="form-control form-control-sm" type="search" name="name" value="{{ t.wanted.name }}" placeholder="Search a file" aria-label="Search a file" autocomplete="off"></div></div>
+  <div class="p2-scroll-x pg-table-wrap"><table class="p2-table"><thead><tr>
+    <th><span class="pg-th">Name</span></th>
+    <th><span class="pg-th">Folder{% include "tables/filter.html" with name="folder" label="by folder" choices=t.choices.folder current=t.wanted.folder|default_if_none:"*" %}</span></th>
+    <th><span class="pg-th">Sent by{% include "tables/filter.html" with name="stack" label="by the stack that sends it" choices=t.choices.stack current=t.wanted.stack %}</span></th>
+    <th class="p2-num">Size</th><th>SHA-256</th><th><span class="visually-hidden">Download</span></th>
+  </tr></thead><tbody>
+  {% for row in t.rows %}<tr class="p2-row"><td class="p2-mono">{{ row.file.name }}</td><td class="p2-mono p2-muted">files/{% if row.folder %}{{ row.folder }}/{% endif %}</td><td>{% for stack in row.stacks %}<span class="chip">{{ stack.name }}</span> {% empty %}<span class="ns-muted">no step</span>{% endfor %}</td><td class="p2-num p2-muted">{{ row.file.size|filesizeformat }}</td><td class="p2-mono p2-muted" title="{{ row.file.sha256 }}">{{ row.file.sha256|slice:":12" }}</td><td><a class="iconbtn" href="{% url 'packs:file-download' pack.pk row.file.pk %}" data-tip="Download" aria-label="Download {{ row.file.name }}">{% ic "down" %}</a></td></tr>
+  {% empty %}<tr><td colspan="6"><p class="ns-muted ct-none" id="pack-files-none">No file matches these filters.</p></td></tr>{% endfor %}
+  </tbody></table></div>
+  <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Filter</button></noscript>
+  </form>
+  {% else %}<p class="ns-muted ct-none">No file in this version.</p>{% endif %}
+</section>
+{% endwith %}{% endif %}

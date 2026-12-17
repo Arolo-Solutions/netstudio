@@ -1,0 +1,643 @@
+/* NetMap.js styles, BSD-3-Clause, Copyright (c) 2026 Arolo Solutions */
+
+/* Light Theme (default) */
+.netmap-container,
+.netmap-theme-light {
+  --netmap-bg: #ffffff;
+  --netmap-text: #333333;
+  --netmap-text-secondary: #666666;
+  --netmap-link: #888888;
+  --netmap-node-fill: #4a90d9;
+  --netmap-status-up: #00cc00;
+  --netmap-status-down: #ff0000;
+  --netmap-status-degraded: #ff9900;
+  --netmap-status-maintenance: #0066cc;
+  --netmap-status-unknown: #999999;
+  --netmap-status-default: #808080;
+  --netmap-tooltip-bg: #ffffff;
+  --netmap-tooltip-border: #cccccc;
+  --netmap-selection-color: #2f6fde;
+  --netmap-link-preview-color: #2f6fde;
+  --netmap-link-preview-invalid-color: #d93025;
+  --netmap-pruned-color: #94a3b8;
+  --netmap-pruned-opacity: 0.45;
+  --netmap-pruned-dasharray: 5, 5;
+  --netmap-excluded-color: #64748b;
+  --netmap-annotation-bg: #1f2937;
+  --netmap-annotation-text: #ffffff;
+  /* Link kinds (link.kind): --netmap-link-<kind>-color, -width, -gap (> 0: double
+     stroke), -dash, -target-dash (the target half; default -dash) */
+  --netmap-link-inter-as-color: #a16207;
+  --netmap-link-inter-as-width: 5px;
+  --netmap-link-inter-as-gap: 1.5px;
+  --netmap-link-inter-as-dash: none;
+  --netmap-link-exit-color: #a16207;
+  --netmap-link-exit-width: 2px;
+  --netmap-link-exit-gap: 0px;
+  --netmap-link-exit-dash: none;
+  --netmap-link-exit-target-dash: 5, 3;
+}
+
+/* Dark Theme */
+.netmap-theme-dark {
+  --netmap-bg: #1a1a2e;
+  --netmap-text: #e0e0e0;
+  --netmap-text-secondary: #a0a0a0;
+  --netmap-link: #555566;
+  --netmap-node-fill: #5a9ae9;
+  --netmap-status-default: #808080;
+  --netmap-tooltip-bg: #2a2a4e;
+  --netmap-tooltip-border: #444466;
+  --netmap-selection-color: #6ea2ff;
+  --netmap-link-preview-color: #6ea2ff;
+  --netmap-link-preview-invalid-color: #ff6b5e;
+  --netmap-pruned-color: #5b6578;
+  --netmap-pruned-opacity: 0.5;
+  --netmap-pruned-dasharray: 5, 5;
+  --netmap-excluded-color: #94a3b8;
+  --netmap-annotation-bg: #e5e7eb;
+  --netmap-annotation-text: #111827;
+  --netmap-link-inter-as-color: #facc15;
+  --netmap-link-exit-color: #facc15;
+}
+
+/* Container */
+.netmap-container {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--netmap-bg);
+  isolation: isolate;
+}
+
+.netmap-topology {
+  display: block;
+  background: var(--netmap-bg);
+}
+
+/* Devices */
+.netmap-device { cursor: pointer; }
+.netmap-device:hover { filter: brightness(1.15); }
+.netmap-device-dragging { cursor: grabbing; }
+.netmap-device-icon { color: var(--netmap-node-fill); }
+
+.netmap-device-label {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  fill: var(--netmap-text);
+  pointer-events: none;
+}
+
+.netmap-device-status { stroke: var(--netmap-bg); stroke-width: 1.5; }
+.netmap-status-up { fill: var(--netmap-status-up); }
+.netmap-status-down { fill: var(--netmap-status-down); }
+.netmap-status-degraded { fill: var(--netmap-status-degraded); }
+.netmap-status-maintenance { fill: var(--netmap-status-maintenance); }
+.netmap-status-unknown { fill: var(--netmap-status-unknown); }
+
+.netmap-device-highlighted .netmap-device-icon { filter: drop-shadow(0 0 6px currentColor); }
+
+/* Selection (select / clearSelection) */
+.netmap-device-selection {
+  display: none;
+  fill: var(--netmap-selection-color);
+  fill-opacity: 0.12;
+  stroke: var(--netmap-selection-color);
+  stroke-width: 2;
+}
+.netmap-device-selected .netmap-device-selection { display: inline; }
+.netmap-device-selected .netmap-device-label {
+  fill: var(--netmap-selection-color);
+  font-weight: 600;
+  paint-order: stroke;
+  stroke: var(--netmap-bg);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* Link preview (startLinkPreview / updateLinkPreview): dashed to the pointer,
+   solid when snapped on a device, red when the target is refused. Never takes
+   the pointer, so hover and clicks reach the device or canvas under it. */
+.netmap-link-preview {
+  pointer-events: none;
+  stroke: var(--netmap-link-preview-color);
+  stroke-width: 2;
+  stroke-dasharray: 6, 4;
+  stroke-linecap: round;
+}
+.netmap-link-preview-snap { stroke-dasharray: none; }
+.netmap-link-preview-invalid { stroke: var(--netmap-link-preview-invalid-color); }
+
+/* Links */
+.netmap-link { pointer-events: none; }
+.netmap-link-line { stroke: var(--netmap-link); stroke-width: 2; fill: none; }
+.netmap-link-hover { pointer-events: stroke; cursor: pointer; fill: none; }
+.netmap-link-hovered .netmap-link-line { stroke-width: 3; }
+
+/* Link kinds: data-kind and the --netmap-kind-* properties are set on the link by
+   the renderer, pointing at the theme variables of the kind (utils/linkKinds.js).
+   Same specificity as .netmap-link-line, so status down still wins. */
+:where(.netmap-link[data-kind]) .netmap-link-line {
+  stroke: var(--netmap-kind-color);
+  stroke-width: var(--netmap-kind-width);
+  stroke-dasharray: var(--netmap-kind-dash);
+}
+:where(.netmap-link[data-kind]) .netmap-link-line-target { stroke-dasharray: var(--netmap-kind-target-dash); }
+/* Double stroke: the lines of a kind link are masked by .netmap-link-mask, white
+   (shown) except the gap stroke, black (hidden): the middle stays transparent. */
+.netmap-link-mask-area { fill: #fff; }
+.netmap-link-gap { fill: none; pointer-events: none; }
+.netmap-link[data-kind] .netmap-link-gap {
+  display: inline;
+  stroke: #000;
+  stroke-width: var(--netmap-kind-gap);
+}
+.netmap-link[data-kind].netmap-link-hovered .netmap-link-line { stroke-width: calc(var(--netmap-kind-width) + 1px); }
+.netmap-link[data-kind].netmap-link-highlighted .netmap-link-line,
+.netmap-link[data-kind].netmap-link-selected .netmap-link-line { stroke-width: calc(var(--netmap-kind-width) + 2px); }
+
+.netmap-link-arrow { pointer-events: none; fill: var(--netmap-link); }
+:where(.netmap-link[data-kind]) .netmap-link-arrow { fill: var(--netmap-kind-color); }
+.netmap-link-hovered .netmap-link-arrow { filter: brightness(1.2); }
+.netmap-link-highlighted .netmap-link-arrow { filter: drop-shadow(0 0 3px currentColor); }
+
+.netmap-link-status-down {
+  stroke: var(--netmap-status-down) !important;
+  stroke-dasharray: 4, 4;
+}
+
+.netmap-link-label {
+  font-family: system-ui, sans-serif;
+  font-size: 7px;
+  fill: var(--netmap-text-secondary);
+  pointer-events: none;
+  opacity: 0;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+.netmap-link-label-visible .netmap-link-label { opacity: 1; }
+
+.netmap-link-label-bg {
+  fill: var(--netmap-tooltip-bg);
+  stroke: var(--netmap-tooltip-border);
+  stroke-width: 1;
+  opacity: 0;
+  pointer-events: none;
+}
+.netmap-link-label-visible .netmap-link-label-bg { opacity: 1; }
+
+/* Option interfaceLabels: 'always' shows the interface names on every link. */
+.netmap-interface-labels-always .netmap-link-label,
+.netmap-interface-labels-always .netmap-link-label-bg { opacity: 1; }
+
+.netmap-link-metric {
+  font-family: system-ui, sans-serif;
+  font-size: 8px;
+  fill: var(--netmap-text-secondary);
+  pointer-events: none;
+  text-anchor: middle;
+}
+
+.netmap-link-metric-box {
+  fill: var(--netmap-tooltip-bg);
+  stroke: var(--netmap-tooltip-border);
+  stroke-width: 1;
+  display: none;
+  pointer-events: none;
+}
+.netmap-link-metric-bg-visible { display: block; }
+
+/* Link Custom Labels */
+.netmap-link-label-custom-bg {
+  fill: var(--netmap-tooltip-bg);
+  stroke: var(--netmap-tooltip-border);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.netmap-link-label-custom-text {
+  font-family: system-ui, sans-serif;
+  font-size: 8px;
+  fill: var(--netmap-text-secondary);
+  pointer-events: none;
+}
+
+.netmap-link-highlighted .netmap-link-line { stroke-width: 4; filter: drop-shadow(0 0 3px currentColor); }
+.netmap-link-selected .netmap-link-line { stroke-width: 4; }
+.netmap-link-selected .netmap-link-line.netmap-link-status-down { stroke: var(--netmap-selection-color) !important; }
+
+/* Element states (state: 'pruned' | 'excluded'), independent from status.
+   Pruned: grey, links dashed. Excluded: the same, crossed out. A highlighted or
+   selected link keeps its color and is drawn solid, so a path stays readable. */
+.netmap-device-pruned .netmap-device-icon,
+.netmap-device-excluded .netmap-device-icon {
+  color: var(--netmap-pruned-color) !important;
+  opacity: var(--netmap-pruned-opacity);
+}
+.netmap-device-pruned .netmap-device-status,
+.netmap-device-excluded .netmap-device-status { opacity: var(--netmap-pruned-opacity); }
+.netmap-device-pruned .netmap-device-label,
+.netmap-device-excluded .netmap-device-label { fill: var(--netmap-text-secondary); }
+.netmap-device-state-mark { display: none; pointer-events: none; }
+.netmap-device-state-mark path {
+  fill: none;
+  stroke: var(--netmap-excluded-color);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.netmap-device-excluded .netmap-device-state-mark { display: inline; }
+
+.netmap-link-pruned .netmap-link-line,
+.netmap-link-excluded .netmap-link-line {
+  stroke: var(--netmap-pruned-color);
+  stroke-dasharray: var(--netmap-pruned-dasharray);
+}
+.netmap-link-pruned .netmap-link-arrow,
+.netmap-link-excluded .netmap-link-arrow { fill: var(--netmap-pruned-color); }
+.netmap-link-highlighted.netmap-link-pruned .netmap-link-line,
+.netmap-link-highlighted.netmap-link-excluded .netmap-link-line,
+.netmap-link-selected.netmap-link-pruned .netmap-link-line,
+.netmap-link-selected.netmap-link-excluded .netmap-link-line { stroke-dasharray: none; }
+.netmap-link-state-mark {
+  display: none;
+  fill: none;
+  pointer-events: none;
+  stroke: var(--netmap-excluded-color);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+.netmap-link-excluded .netmap-link-state-mark { display: inline; }
+
+/* Paths */
+.netmap-path {
+  stroke-width: var(--netmap-path-width, 3px);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+.netmap-path-hovered {
+  stroke-width: calc(var(--netmap-path-width, 3px) + 2px);
+  filter: drop-shadow(0 0 4px currentColor);
+}
+
+/* Tooltip */
+.netmap-tooltip {
+  position: absolute;
+  background: var(--netmap-tooltip-bg);
+  border: 1px solid var(--netmap-tooltip-border);
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+  color: var(--netmap-text);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  pointer-events: none;
+  /* Above the control bar (1001) and the legend (1000): a tooltip near a corner
+     is never hidden by them; under the context menu (1010) */
+  z-index: 1005;
+  max-width: 300px;
+}
+
+.netmap-tooltip-title {
+  font-weight: 600;
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--netmap-tooltip-border);
+}
+
+.netmap-tooltip-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 2px 0;
+}
+
+.netmap-tooltip-key {
+  color: var(--netmap-text-secondary);
+  font-weight: 600;
+  text-align: left;
+}
+
+.netmap-tooltip-value {
+  color: var(--netmap-text);
+  margin-left: 12px;
+  text-align: right;
+}
+
+.netmap-tooltip-divider {
+  border-top: 1px solid var(--netmap-tooltip-border);
+  margin: 6px 0;
+}
+
+.netmap-tooltip-header {
+  font-weight: 600;
+  font-size: 11px;
+  color: var(--netmap-text);
+  margin: 2px 0;
+}
+
+.netmap-tooltip-status-badge {
+  display: inline-block;
+  padding: 0.35em 0.65em;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1;
+  text-align: center;
+  white-space: nowrap;
+  vertical-align: baseline;
+  border-radius: 0.375rem;
+  color: #ffffff;
+}
+
+/* Control Bar */
+.netmap-controls {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 1001;
+}
+
+.netmap-controls[data-position="top-right"] { top: 10px; right: 10px; }
+.netmap-controls[data-position="top-left"] { top: 10px; left: 10px; }
+.netmap-controls[data-position="bottom-right"] { bottom: 10px; right: 10px; }
+.netmap-controls[data-position="bottom-left"] { bottom: 10px; left: 10px; }
+
+.netmap-control-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid var(--netmap-tooltip-border);
+  border-radius: 4px;
+  background: var(--netmap-tooltip-bg);
+  color: var(--netmap-text);
+  cursor: pointer;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+}
+
+.netmap-control-btn:hover {
+  background: var(--netmap-bg);
+  border-color: var(--netmap-node-fill);
+  color: var(--netmap-node-fill);
+}
+
+/* Dropdown */
+.netmap-control-dropdown { position: relative; }
+
+.netmap-dropdown {
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 36px;
+  background: var(--netmap-tooltip-bg);
+  border: 1px solid var(--netmap-tooltip-border);
+  border-radius: 4px;
+  padding: 4px 0;
+  min-width: 100px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  z-index: 1002;
+}
+.netmap-dropdown.open { display: block; }
+
+/* Dropdowns open towards the inside of the container, so the container's
+   overflow: hidden never clips them. */
+.netmap-controls[data-position$="right"] .netmap-dropdown { left: auto; right: 36px; }
+.netmap-controls[data-position^="bottom"] .netmap-dropdown { top: auto; bottom: 0; }
+
+.netmap-dropdown-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--netmap-text);
+}
+.netmap-dropdown-item:hover { background: var(--netmap-bg); }
+.netmap-dropdown-item input { margin: 0; }
+
+/* Legend of the link kinds (option legend) */
+.netmap-legend {
+  position: absolute;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  background: var(--netmap-tooltip-bg);
+  border: 1px solid var(--netmap-tooltip-border);
+  border-radius: 4px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  color: var(--netmap-text);
+  pointer-events: none;
+}
+.netmap-legend[data-position="top-right"] { top: 10px; right: 10px; }
+.netmap-legend[data-position="top-left"] { top: 10px; left: 10px; }
+.netmap-legend[data-position="bottom-right"] { bottom: 10px; right: 10px; }
+.netmap-legend[data-position="bottom-left"] { bottom: 10px; left: 10px; }
+.netmap-legend-item { display: flex; align-items: center; gap: 6px; }
+.netmap-legend-swatch { flex: none; overflow: visible; }
+.netmap-legend-line {
+  fill: none;
+  stroke: var(--netmap-kind-color);
+  stroke-width: var(--netmap-kind-width);
+  stroke-dasharray: var(--netmap-kind-dash);
+}
+.netmap-legend-line-target { stroke-dasharray: var(--netmap-kind-target-dash); }
+.netmap-legend-gap {
+  fill: none;
+  stroke: var(--netmap-tooltip-bg);
+  stroke-width: var(--netmap-kind-gap);
+}
+
+/* Group Backgrounds */
+.netmap-group {
+  fill: var(--netmap-node-fill);
+  opacity: 0.15;
+  pointer-events: all;
+  cursor: grab;
+}
+.netmap-group:active { cursor: grabbing; }
+.netmap-group-dragging { cursor: grabbing; }
+
+/* Group Labels (highlighted state) */
+.netmap-group-label-text {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  fill: var(--netmap-text);
+  pointer-events: none;
+}
+
+/* Expanded group labels - larger and outside the group */
+.netmap-group-label-expanded .netmap-group-label-text {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+/* Group Toggle Button */
+.netmap-group-toggle,
+.netmap-group-expand { cursor: pointer; }
+.netmap-group-toggle:hover,
+.netmap-group-expand:hover { filter: brightness(1.2); }
+
+.netmap-group-toggle-bg {
+  fill: var(--netmap-node-fill);
+  opacity: 0.8;
+}
+
+.netmap-group-expand .netmap-group-toggle-bg {
+  opacity: 1;
+}
+
+.netmap-group-toggle-icon {
+  stroke: var(--netmap-bg);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+/* Group Icons (collapsed state) */
+.netmap-group-icon { cursor: grab; }
+.netmap-group-icon:hover { filter: brightness(1.1); }
+.netmap-group-icon:active { cursor: grabbing; }
+
+/* Dragging switched off (setDraggable(false)): groups no longer look grabbable */
+.netmap-drag-off .netmap-group,
+.netmap-drag-off .netmap-group:active,
+.netmap-drag-off .netmap-group-icon,
+.netmap-drag-off .netmap-group-icon:active { cursor: default; }
+
+.netmap-group-icon-bg {
+  fill: var(--netmap-node-fill);
+  stroke: var(--netmap-tooltip-border);
+  stroke-width: 2;
+}
+
+/* Status ring of a collapsed group (stroke color set from its status) */
+.netmap-group-icon-status {
+  stroke: var(--netmap-bg);
+  stroke-width: 1.5;
+  pointer-events: none;
+}
+
+.netmap-group-icon-svg {
+  color: var(--netmap-node-fill);
+  pointer-events: none;
+}
+
+.netmap-group-icon-label {
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  fill: var(--netmap-bg);
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.netmap-group-icon-name {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  fill: var(--netmap-text);
+  pointer-events: none;
+}
+
+/* Context Menu */
+.netmap-contextmenu {
+  position: absolute;
+  background: var(--netmap-tooltip-bg);
+  border: 1px solid var(--netmap-tooltip-border);
+  border-radius: 4px;
+  padding: 4px 0;
+  min-width: 150px;
+  max-width: 250px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+  z-index: 1010;
+  font-family: system-ui, sans-serif;
+  font-size: 13px;
+}
+
+.netmap-contextmenu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 12px;
+  cursor: pointer;
+  color: var(--netmap-text);
+}
+
+.netmap-contextmenu-item:hover {
+  background: var(--netmap-bg);
+}
+
+.netmap-contextmenu-item-disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.netmap-contextmenu-item-disabled:hover {
+  background: transparent;
+}
+
+.netmap-contextmenu-icon {
+  display: flex;
+  width: 16px;
+  height: 16px;
+}
+
+.netmap-contextmenu-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.netmap-contextmenu-divider {
+  height: 1px;
+  background: var(--netmap-tooltip-border);
+  margin: 4px 0;
+}
+
+.netmap-contextmenu-title {
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--netmap-text-secondary);
+  text-transform: uppercase;
+}
+
+/* Annotations (setAnnotations): badges above everything, never under the pointer */
+.netmap-annotations,
+.netmap-annotations * { pointer-events: none; }
+.netmap-annotation { color: var(--netmap-annotation-text); }
+.netmap-annotation-bg {
+  fill: var(--netmap-annotation-bg);
+  stroke: var(--netmap-bg);
+  stroke-width: 1.5;
+}
+/* Leader line of a badge placed away from its target (badge colour, 1 px) */
+.netmap-annotation-leader {
+  stroke: var(--netmap-annotation-bg);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.netmap-annotation-text {
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  fill: currentColor;
+  dominant-baseline: central;
+}
+.netmap-annotation-icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

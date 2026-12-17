@@ -1,0 +1,7 @@
+{% load ui %}{# Resource use of the lab: CPU and memory of each node and of the lab, with the memory limit; legend under the charts, values in the tooltip. #}
+<div class="panel lab-gap-bottom ns-usage" id="lab-usage" data-usage-src="{% url 'metrics:lab-series' lab.pk %}" data-range="{{ default_range }}">
+  <div class="phead"><h2>Resource use</h2>{% if lab_usage.sampled_at %}<span class="ns-muted ns-small">report {{ lab_usage.sampled_at|ago }}</span>{% endif %}<span class="spacer"></span>
+    {% include "host_sample/partials/range_picker.html" %}
+  </div>
+  {% include "node_sample/partials/lab_charts.html" with label="the nodes of the lab" %}
+</div>

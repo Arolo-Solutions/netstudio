@@ -1,0 +1,19 @@
+{% load ui %}{# The version of a pack of the lab: a tag, a branch or a commit; the list is the last fetch of its repository. #}{% url 'labs:pack-version' lab.pk as version_url %}{% modal "m-pack-version" %}
+  {% modal_header "git" %}Version of {{ row.pack.name }}{% modal_sub %}{{ row.pack.source.name }} · <span class="ns-mono">{{ row.pack.folder|default:"/" }}</span>{% endmodal_header %}
+  <form novalidate method="post" action="{{ version_url }}" hx-post="{{ version_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]" autocomplete="off">
+    {% csrf_token %}<input type="hidden" name="pack" value="{{ row.pack.pk }}">
+    <div class="modal-body lpv">
+      <p class="form-text lpv-now">Applied now: <span class="ns-mono">{% if row.version %}{{ row.label }}{% else %}no version read{% endif %}</span>{% if row.moved %} · <span class="badge--blue">{{ row.pin.ref }} has moved</span>{% endif %}</p>
+      <div class="lpv-list" role="radiogroup" aria-label="Versions">
+        <label class="lpv-opt{% if not row.pin or row.pin.ref == row.pack.source.default_ref %} is-on{% endif %}"><input class="form-check-input" type="radio" name="ref" value=""{% if not row.pin or row.pin.ref == row.pack.source.default_ref %} checked{% endif %}> <span>Default branch</span> <span class="ns-mono lpv-ref">{{ row.pack.source.default_ref }}</span></label>
+        {% if row.tags %}<div class="lpv-cap">Tags</div>{% for name in row.tags %}<label class="lpv-opt{% if row.pin.ref == name %} is-on{% endif %}"><input class="form-check-input" type="radio" name="ref" value="{{ name }}"{% if row.pin.ref == name %} checked{% endif %}> <span class="ns-mono lpv-ref">{{ name }}</span>{% if row.pin.ref == name %}<span class="lpv-spacer"></span><span class="badge--blue">applied</span>{% endif %}</label>{% endfor %}{% endif %}
+        {% if row.branches %}<div class="lpv-cap">Branches</div>{% for name in row.branches %}<label class="lpv-opt{% if row.pin.ref == name %} is-on{% endif %}"><input class="form-check-input" type="radio" name="ref" value="{{ name }}"{% if row.pin.ref == name %} checked{% endif %}> <span class="ns-mono lpv-ref">{{ name }}</span><span class="ns-muted">follows the branch</span>{% if row.pin.ref == name %}<span class="lpv-spacer"></span><span class="badge--blue">applied</span>{% endif %}</label>{% endfor %}{% endif %}
+        {% if row.pin and row.pin.ref != row.pack.source.default_ref and row.pin.ref not in row.tags and row.pin.ref not in row.branches %}<div class="lpv-cap">Commit</div><label class="lpv-opt is-on"><input class="form-check-input" type="radio" name="ref" value="{{ row.pin.ref }}" checked> <span class="ns-mono lpv-ref">{{ row.pin.ref|slice:":12" }}</span><span class="lpv-spacer"></span><span class="badge--blue">applied</span></label>{% endif %}
+      </div>
+      <label class="form-label" for="m-pack-version-commit">Or another commit</label>
+      <input class="form-control form-control-sm ns-mono" id="m-pack-version-commit" type="text" name="ref_typed" placeholder="a1b2c3d" autocomplete="off">
+    </div>
+    {# Use this version comes first, on screen and in the markup: Enter in the commit field presses it. #}
+    <div class="modal-footer lpv-foot"><button class="btn btn-primary lpv-use" type="submit" name="action" value="pin" data-action="pack-pin">Use this version</button><button class="btn btn-outline-secondary lpv-cancel" type="button" data-close>Cancel</button><span class="lpk-spacer"></span><button class="btn btn-ghost lpv-refs" type="submit" name="action" value="refs" data-action="pack-refs" hx-post="{{ version_url }}" hx-target="#m-pack-version" hx-select="#m-pack-version" hx-swap="outerHTML">{% ic "refresh" %}Refresh the list</button>{% if row.pin %}<button class="btn btn-ghost lpv-update" type="submit" name="action" value="update" data-action="pack-update">Read {{ row.pin.ref }} again</button>{% endif %}</div>
+  </form>
+{% endmodal %}

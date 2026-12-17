@@ -1,0 +1,27 @@
+{% load ui operations %}{# Table of the Activity page, columns in the order of the lab Activity tab (Target added): the filters in the headers, sorted by time, one page; a click on a row, or on its chevron button from the keyboard, loads its log under it. #}
+{% if oob %}{% include "operation/partials/export_link.html" %}{% endif %}
+<div id="{{ table.id }}">
+{% if operations or any_operation %}
+<div class="p2-scroll-x"><table class="p2-table ns-activity" id="activity-rows">
+  {% include "tables/head.html" %}
+  <tbody>{% for operation in operations %}
+    <tr class="p2-spacer"><td colspan="7"></td></tr>
+    <tr class="p2-row is-expandable" data-operation="{{ operation.pk }}" hx-get="{% url 'operations:detail' operation.pk %}" hx-trigger="click once" hx-target="next tr" hx-swap="outerHTML" _="on click toggle .open on me then toggle @hidden on the next <tr/> then send toggled to <button.ns-chev-btn/> in me">
+      <td class="p2-chev"><button class="ns-chev-btn" type="button" aria-expanded="false" aria-label="Show the log" _="on toggled if (closest <tr/>) matches .open set @aria-expanded to 'true' else set @aria-expanded to 'false' end">{% ic "chev" "rotate-icon" %}</button></td>
+      <td class="p2-muted ns-nowrap">{{ operation.created_at|local_datetime }}</td>
+      <td>{{ operation|op_title }}</td>
+      <td>{% op_target operation %}</td>
+      <td class="ns-nowrap"{% if operation.user %} title="{{ operation.user.get_full_name|default:operation.user.get_username }}"{% endif %}>{{ operation|op_user }}</td>
+      <td>{% result_badge operation %}</td>
+      <td class="p2-num ns-nowrap">{{ operation|op_duration }}</td>
+    </tr>
+    <tr class="p2-detail" hidden><td colspan="7"><span class="p2-muted">Loading the log…</span></td></tr>
+  {% empty %}
+    {# Filters hide every operation: the headers stay, so a column filter can be changed back. #}
+    <tr><td colspan="7">{% if filters.period != "all" %}{% include "shell/partials/no_match.html" with what="operation" clear_url=table.clear_url hint="Nothing matches these filters in this period. Try a longer period, or clear the filters." %}{% else %}{% include "shell/partials/no_match.html" with what="operation" clear_url=table.clear_url %}{% endif %}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% include "tables/pager.html" %}
+{% else %}<div class="empty">{% ic "history" %}<h3>No operation yet</h3><p>Starts, stops, image transfers and every other operation on labs, hosts and images show here with their log.</p></div>
+{% endif %}
+</div>

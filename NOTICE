@@ -1,0 +1,78 @@
+NetStudio
+Copyright (c) 2026 Arolo Solutions
+
+Licensed under the Apache License, Version 2.0 (LICENSE).
+
+NetStudio includes or uses the third-party components below, each under its own license.
+The full license texts are in static/THIRD_PARTY_LICENSES.txt (front-end files) and
+daemon/internal/licenses/THIRD_PARTY_LICENSES.txt (daemon; `netstudio-daemon licenses` prints it).
+
+Front-end files copied in static/ (versions and sources in static/VENDORED.md)
+------------------------------------------------------------------------------
+
+- NetMap.js (static/libs/netmap-*.js, .css): BSD-3-Clause, Copyright (c) 2026 Arolo Solutions.
+  https://github.com/Arolo-Solutions/netmap-js
+- D3 (static/libs/d3-*.min.js): ISC, Copyright 2010-2023 Mike Bostock.
+- Bootstrap (static/css/bootstrap.css): MIT, Copyright (c) 2011-2024 The Bootstrap Authors.
+- htmx (static/libs/htmx-*.min.js): BSD Zero-Clause (0BSD), Copyright (c) 2020 Big Sky Software.
+- idiomorph (static/libs/idiomorph-ext-*.min.js): BSD Zero-Clause (0BSD), Big Sky Software.
+- _hyperscript (static/libs/_hyperscript-*.min.js): BSD-2-Clause, Copyright (c) 2020 Big Sky
+  Software.
+- ApexCharts 3 (static/libs/apexcharts-*.min.js): MIT, Copyright (c) 2018-2024 ApexCharts.
+- xterm.js and its fit addon (static/libs/xterm-*): MIT, Copyright (c) 2017-2019 The xterm.js
+  authors, Copyright (c) 2014-2016 SourceLair Private Company, Copyright (c) 2012-2013
+  Christopher Jeffrey.
+- Lucide icons (static/img/netstudio-sprite.svg): ISC, Copyright (c) for portions of Lucide are
+  held by Cole Bemis 2013-2022 as part of Feather (MIT); all other copyright (c) for Lucide are
+  held by Lucide Contributors 2022.
+- Poppins font (static/fonts/poppins-*.woff2): SIL Open Font License 1.1, Copyright 2020 The
+  Poppins Project Authors.
+- JetBrains Mono font (static/fonts/jetbrains-mono-*.woff2): SIL Open Font License 1.1,
+  Copyright 2020 The JetBrains Mono Project Authors.
+- NetBox logo (static/img/netbox-logo/, static/img/netmap/stack-netbox.svg): from NetBox,
+  Apache-2.0. NetBox is a trademark of NetBox Labs.
+- Infrahub logo (static/img/infrahub-logo/, static/img/netmap/stack-infrahub.svg): from
+  Infrahub, Apache-2.0. Infrahub is a trademark of OpsMill.
+
+Arolo design files
+------------------
+
+The style sheets, chart theme and icon sprite of the Arolo design system (static/css/arolo-*.css,
+static/js/arolo-charts.js, static/img/arolo-sprite.svg) are Copyright (c) 2026 Arolo Solutions
+and are distributed with NetStudio under the same license.
+
+The names and logos "Arolo" and "Prelude" (static/img/arolo-logo/, static/img/prelude-logo/,
+static/img/netmap/stack-arolo.svg, static/img/netmap/stack-prelude.svg) are trademarks of Arolo
+Solutions. The Apache License does not cover them: you may keep them in unmodified copies of
+NetStudio, but a modified version distributed or offered to others must not use them in a way
+that suggests it comes from or is endorsed by Arolo Solutions.
+
+Daemon (daemon/, Go modules in daemon/go.mod)
+---------------------------------------------
+
+- containerlab: BSD-3-Clause, Copyright (c) 2021 Nokia. All rights reserved. Its graph page
+  (MIT, Copyright (c) 2026 SRL Labs) bundles elkjs, EPL-2.0 OR GPL-3.0-or-later, used here
+  unmodified under EPL-2.0. Its source is at https://github.com/kieler/elkjs
+- go-scp (github.com/bramvdbogaerde/go-scp): MPL-2.0, unmodified. Its source is at
+  https://github.com/bramvdbogaerde/go-scp, at the version in daemon/go.mod.
+- The Go standard library: BSD-3-Clause, Copyright 2009 The Go Authors.
+- ssh-client: BSD-3-Clause, Copyright (c) 2026 Arolo Solutions.
+  https://github.com/Arolo-Solutions/ssh-client
+- golang.org/x/crypto: BSD-3-Clause, Copyright 2009 The Go Authors.
+- CNI plugins (github.com/containernetworking/plugins): Apache-2.0.
+- netlink, netns (github.com/vishvananda): Apache-2.0.
+- envsubst (github.com/hellt/envsubst): MIT.
+- yaml.v3 (gopkg.in/yaml.v3): MIT and Apache-2.0.
+- Their own dependencies, each under its own license, with their notices: see
+  daemon/internal/licenses/THIRD_PARTY_LICENSES.txt.
+
+Server (Python packages in pyproject.toml and uv.lock)
+------------------------------------------------------
+
+- Django: BSD-3-Clause. Celery, django-celery-beat: BSD-3-Clause. httpx: BSD-3-Clause.
+- cryptography: Apache-2.0 or BSD-3-Clause. gunicorn: MIT. PyYAML: MIT.
+- mozilla-django-oidc: MPL-2.0. psycopg: LGPL-3.0.
+- Their own dependencies, listed in uv.lock, each under its own license.
+
+The container image also holds Debian packages (among them git, openssh-client and skopeo),
+each under its own license.

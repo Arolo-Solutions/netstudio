@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Settings{% endblock %}
+{% block crumb %}<span>Administration</span><span class="sep">/</span><span class="cur">Settings</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Settings</h1></div>
+</div>
+{% if gateway_error %}<div class="callout callout--danger" role="alert" data-callout="gateway-error">{% ic "alert" %}<div><b>Lab gateway: the last routes were not loaded</b><p>The routes loaded before stay in force; NetStudio tries again within 10 minutes. Answer: <code>{{ gateway_error }}</code></p></div></div>{% endif %}
+{% for group in groups %}
+<section class="panel" aria-labelledby="settings-{{ forloop.counter }}">
+  <div class="phead"><h2 id="settings-{{ forloop.counter }}">{{ group.title }}</h2></div>
+  <div class="p2-scroll-x"><table class="p2-table ns-settings">
+    <colgroup><col style="width:24%"><col style="width:30%"><col style="width:11%"><col></colgroup>
+    <thead><tr><th scope="col">Setting</th><th scope="col">Value</th><th scope="col">Origin</th><th scope="col">Description</th></tr></thead>
+    <tbody>
+    {% for row in group.settings %}
+      <tr class="p2-row">
+        <td class="p2-mono"><b>{{ row.name }}</b></td>
+        <td>{% if row.kind == "secret" %}{% if row.set %}<span class="badge--green">Set</span>{% else %}<span class="badge--amber">Not set</span>{% endif %}{% elif row.value %}<code>{{ row.value }}</code>{% else %}<span class="ns-muted">empty</span>{% endif %}</td>
+        <td>{% if row.origin == "env" %}<span class="badge--blue">Set in environment</span>{% else %}<span class="badge--gray">Default</span>{% endif %}</td>
+        <td class="ns-muted">{{ row.description }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</section>
+{% endfor %}
+{% endblock %}

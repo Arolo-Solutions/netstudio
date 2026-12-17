@@ -1,0 +1,27 @@
+{% load ui labs %}{# Head of the lab page: name, state, actions and the progress panel of the operation. Reloaded after an action, a refused action (lab-access, apps/core/views/errors.py) or a Git fetch that changed the counts (lab-git), polled every 2 s while an operation runs (apps/labs/views/lifecycle.py). #}
+<div id="lab-live">
+<div hidden hx-get="{% url 'labs:live' lab.pk %}{% if busy %}?watch={{ live_op.pk }}{% endif %}" hx-trigger="{% if busy %}every 2s, {% endif %}lab-action from:body, lab-access from:body, lab-git from:body" hx-target="#lab-live" hx-ext="morph" hx-swap="morph:outerHTML"></div>
+{% if not busy %}{# A change made elsewhere (another tab, another user, the map poll): redrawn only when the state or the operation differs. #}<div hidden hx-get="{% url 'labs:live' lab.pk %}?seen={{ head_key|urlencode }}" hx-trigger="every 15s, lab-state from:body" hx-target="#lab-live" hx-ext="morph" hx-swap="morph:outerHTML"></div>{% endif %}
+<div class="page-head">
+  <div class="lab-head-main">
+    <h1><span class="ns-mono lab-title" title="{{ lab.name }}">{{ lab.name }}</span> <span id="lab-state-badge">{% lab_badge lab %}</span></h1>
+    {% if lab.description %}<p class="page-sub">{{ lab.description }}</p>{% endif %}
+    <div class="lab-meta">
+      <span class="chip">{% ic "server" %}{% if user_is_admin %}<a class="p2-link ns-mono" href="{% url 'hosts:detail' lab.host_id %}">{{ lab.host.name }}</a>{% else %}<span class="ns-mono">{{ lab.host.name }}</span>{% endif %}</span>
+      <span class="chip">{% ic "user" %}{{ lab.owner.get_full_name|default:lab.owner.get_username }}</span>
+      {% if up_since %}<span class="chip" title="Nodes up since {{ up_since|local_datetime }}">{% ic "clock" %}Up {{ up_since|timesince }}</span>{% endif %}
+      {% if ready_summary %}<span class="chip" title="{% if ready_summary.waiting %}Not ready yet (booting, or no SSH answer): {{ ready_summary.waiting|join:', ' }}{% else %}Every running node is ready{% endif %}{% if ready_summary.stopped %}. Stopped from NetStudio: {{ ready_summary.stopped|join:', ' }}{% endif %}" data-ready-summary><i class="{% if ready_summary.waiting %}dot-blue{% else %}dot-gray{% endif %}"></i><b>{{ ready_summary.ready }} / {{ ready_summary.total }}</b> nodes ready{% if ready_summary.stopped %}, {{ ready_summary.stopped|join:", " }} stopped{% endif %}</span>{% else %}<span class="chip"><b>{{ node_count }}</b> node{{ node_count|pluralize }}</span>{% endif %}
+      {% if lab.mgmt_subnet %}<span class="chip ns-mono">{{ lab.mgmt_subnet }}{% if lab.is_external_mgmt %} · {{ lab.mgmt_external.docker_network }}{% endif %}</span>{% endif %}
+      {% if head_git.ahead or head_git.behind %}<a class="chip lab-git-chip" href="?tab=configs">{% ic "git" %}{% if head_git.ahead %}{% if head_git.read_only %}{{ head_git.ahead }} commit{{ head_git.ahead|pluralize }} not pushed (read-only access){% else %}{{ head_git.ahead }} commit{{ head_git.ahead|pluralize }} to push{% endif %}{% endif %}{% if head_git.ahead and head_git.behind %} · {% endif %}{% if head_git.behind %}{{ head_git.behind }} to pull{% endif %}</a>{% endif %}
+      {% if pending_forwards %}<a class="chip lab-pending-chip" href="?tab=access" title="{% if can_write %}Saved, not applied yet: open the Access tab to apply them now{% else %}Saved by a user with write access: they apply at the next start, or when that user redeploys the lab{% endif %}"><i class="dot-amber"></i>{{ pending_forwards }} port forward change{{ pending_forwards|pluralize }} not applied</a>{% endif %}
+      {% if not can_write %}<span class="chip" title="You see the lab, its map and its studio; changes, terminals and consoles need write access">{% ic "eye" %}Read-only access</span>{% endif %}
+    </div>
+  </div>
+  {% include "lab/partials/actions.html" %}
+</div>
+{% if live_op %}{% include "lab/partials/progress.html" %}{% endif %}
+{% if lab.host_unreachable %}{% include "lab/partials/host_offline_callout.html" %}{% elif degraded %}{% include "lab/partials/degraded_callout.html" %}{% endif %}
+{% if hand_run %}{% include "lab/partials/hand_run_callout.html" %}{% endif %}
+{% if lab.is_external_mgmt %}{% include "lab/partials/external_callout.html" %}{% endif %}
+</div>
+{% if oob_counts %}{# The tab counters follow the head: a stop drops the rules pending removal. #}<span class="cnt" id="lab-cnt-nodes" hx-swap-oob="true">{{ node_count }}</span><span class="cnt" id="lab-cnt-access" hx-swap-oob="true">{{ forward_count }}</span>{% endif %}

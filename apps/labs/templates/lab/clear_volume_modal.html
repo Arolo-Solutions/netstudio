@@ -1,0 +1,8 @@
+{% load ui %}{% url 'labs:volume-clear' lab.pk volume.pk as clear_url %}{% modal "m-clear" %}
+  {% modal_header "trash" tone="rose" %}Clear volume <span class="ns-mono">{{ volume.node.name }}:{{ volume.name }}</span>{% modal_sub %}On {{ lab.host.name }}.{% endmodal_header %}
+  <form novalidate method="post" action="{{ clear_url }}" hx-post="{{ clear_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body"><p>The <b>{% if volume.size_bytes is not None %}{{ volume.size_bytes|filesizeformat }}{% else %}data{% endif %}</b> {% if volume.size_bytes is not None %}of data {% endif %}in this volume (<code>{{ volume.path }}</code>) are deleted now. The app starts with an empty volume at the next start. This cannot be undone.</p></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">{% ic "trash" %}Clear</button></div>
+  </form>
+{% endmodal %}

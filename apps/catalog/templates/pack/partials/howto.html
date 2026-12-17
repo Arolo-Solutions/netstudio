@@ -1,0 +1,27 @@
+<div class="pk-howto">
+  <p class="ns-muted">A pack is one folder of a Git repository: a <code>pack.json</code> and the <code>files/</code> its steps use. NetStudio never edits it: write it, commit, push, then read the source again. Several packs may share one repository.</p>
+<pre class="ns-mono pk-code">my-repo/
+  demo_vpn/
+    pack.json
+    files/
+      setup.sh
+      mibs/X.my
+  other_pack/
+    pack.json</pre>
+<pre class="ns-mono pk-code">{
+  "name": "demo_vpn",
+  "description": "Up to 300 characters",
+  "stacks": {
+    "prelude-collector": {"steps": []},
+    "prelude-maestro": {"steps": []}
+  }
+}</pre>
+  <dl class="pk-howto__keys">
+    <dt><code>name</code></dt><dd>Required, 1 to 100 characters.</dd>
+    <dt><code>stacks</code></dt><dd>Required: one section per stack the demo sets up, by its slug. Each instance of a lab receives the section of its stack.</dd>
+    <dt><code>steps</code></dt><dd>Inside each section: the provisioning steps, as on a stack (<code>wait</code>, <code>exec</code>, <code>http</code>, <code>foreach</code>). An unknown value is refused.</dd>
+    <dt><code>group</code></dt><dd>Optional, on any step: a name of 1 to 60 characters on one line. Steps that follow each other with the same <code>group</code> show as one line of that name on the pack and lab pages, whatever their types; a <code>foreach</code> stays a line of its own. Display only: it never changes what runs or in what order.</dd>
+    <dt><code>files/</code></dt><dd>The files the steps send, shared by the sections, 10 MB at most each.</dd>
+  </dl>
+  <p class="ns-muted">A pack at the root of the repository (<code>pack.json</code> and <code>files/</code> side by side) works too. Tag a commit (<code>v1.0</code>) to give labs a version to pin. A commit that does not pass the checks is refused as a whole, with the reason. The old layout (<code>"stacks": [...]</code> and one <code>steps</code>) is still read: the same steps for each stack.</p>
+</div>

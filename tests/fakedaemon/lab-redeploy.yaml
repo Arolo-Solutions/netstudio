@@ -1,0 +1,35 @@
+# Apply now on a fake host: answers the jobs of the two-router lab (spine1,
+# leaf1) of apps/operations/tests/test_e2e_redeploy.py. Every node runs after a deploy; the
+# extraction (config.save, format of apps/operations/config_results.py) saves spine1 and fails
+# on leaf1, so the redeploy waits for the user. Lab job results shaped as tests/contract/labs.json.
+name: lab-redeploy
+jobs:
+  images.ensure:
+    log: ["image ${payload.images.0.reference} already on the host"]
+    result: {images: [{id: "${payload.images.0.id}", status: present}]}
+  lab.deploy:
+    log: ["containerlab deploy ${payload.name}"]
+    result:
+      nodes:
+        - {name: leaf1, container_id: c-leaf1, state: running}
+        - {name: spine1, container_id: c-spine1, state: running}
+      volumes: []
+  lab.inspect:
+    result:
+      nodes:
+        - {name: leaf1, container_id: c-leaf1, state: running}
+        - {name: spine1, container_id: c-spine1, state: running}
+  config.save:
+    log: ["containerlab save ${payload.lab}"]
+    result:
+      nodes:
+        # "set / system name host-name spine1\n"
+        - {name: spine1, content: c2V0IC8gc3lzdGVtIG5hbWUgaG9zdC1uYW1lIHNwaW5lMQo=}
+        - {name: leaf1, error: "container exited"}
+  lab.destroy:
+    log: ["containerlab destroy ${payload.name}"]
+    result: {ok: true, leftovers: []}
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - serve: {}

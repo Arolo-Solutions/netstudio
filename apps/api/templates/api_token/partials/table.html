@@ -1,0 +1,22 @@
+{% load ui %}<div class="p2-scroll-x"><table class="p2-table" id="tokens">
+  <thead><tr>{% if show_user %}<th>User</th>{% endif %}<th>Name</th><th>Token</th><th>Scope</th><th>Status</th><th>Expires</th><th>Last used</th><th>Created</th><th></th></tr></thead>
+  <tbody>
+  {% for token in tokens %}
+    <tr class="p2-spacer"><td colspan="{% if show_user %}9{% else %}8{% endif %}"></td></tr>
+    <tr class="p2-row" id="token-{{ token.pk }}">
+      {% if show_user %}<td><div class="p2-entity"><i>{{ token.user|initials }}</i>{{ token.user.get_full_name|default:token.user.get_username }}</div></td>{% endif %}
+      <td><b>{{ token.name }}</b></td>
+      <td class="p2-mono">{{ token.prefix }}…</td>
+      <td>{% if token.can_write %}<span class="badge badge--amber">Read and write</span>{% else %}<span class="badge badge--soft">Read only</span>{% endif %}</td>
+      <td>{% with status=token.status %}{% if status == "active" %}<span class="badge badge--green">Active</span>{% elif status == "expired" %}<span class="badge badge--gray">Expired</span>{% elif status == "suspended" %}<span class="badge badge--amber" data-tip="Never expires, but its user is no longer an administrator: refused until they are again, or revoke it">Suspended</span>{% else %}<span class="badge badge--rose">Revoked</span>{% endif %}{% endwith %}</td>
+      <td class="p2-muted">{% if token.expires_at %}{{ token.expires_at|local_date }}{% else %}Never{% endif %}</td>
+      <td class="p2-muted"{% if token.last_used_at %} title="{{ token.last_used_at|local_datetime }}{% if token.last_used_ip %} from {{ token.last_used_ip }}{% endif %}"{% endif %}>{% if token.last_used_at %}{{ token.last_used_at|day_time }}{% if token.last_used_ip %} · <span class="p2-mono">{{ token.last_used_ip }}</span>{% endif %}{% else %}Never{% endif %}</td>
+      <td class="p2-muted">{{ token.created_at|local_date }}</td>
+      <td class="p2-num">{% if token.status == "active" %}{% url 'tokens:revoke' token.pk as revoke_url %}<a class="iconbtn danger" role="button" href="{{ revoke_url }}{% if show_user %}?next=admin{% endif %}" hx-get="{{ revoke_url }}{% if show_user %}?next=admin{% endif %}" hx-target="#modal-container" data-tip="Revoke" aria-label="Revoke {{ token.name }}">{% ic "x" %}</a>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr class="p2-spacer"><td colspan="{% if show_user %}9{% else %}8{% endif %}"></td></tr>
+    <tr class="p2-row"><td colspan="{% if show_user %}9{% else %}8{% endif %}" class="p2-muted">No API token yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

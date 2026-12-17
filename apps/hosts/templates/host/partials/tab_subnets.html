@@ -1,0 +1,19 @@
+{% load ui %}<div class="panel">
+  <div class="phead"><h2>Management subnets</h2><span class="spacer"></span><span class="chip">Pool <b class="ns-mono">{{ host.mgmt_pool }}</b></span><span class="chip">{{ host.mgmt_subnet_count }} × <code>/{{ host.mgmt_prefix_len }}</code></span></div>
+  <p class="p2-muted">Allocated at the first deployment of a lab, kept until the lab is deleted or moved to another host. A lab on an external management network uses the subnet of that network (Settings tab), outside the pool.</p>
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Subnet</th><th>Lab</th><th>State</th><th>Last start</th></tr></thead>
+    <tbody>
+    {% for lab in subnet_labs %}
+    <tr class="p2-spacer"><td colspan="4"></td></tr><tr class="p2-row">
+      <td class="p2-mono">{{ lab.mgmt_subnet }}{% if lab.mgmt_external_id %} <span class="badge--amber">external {{ lab.mgmt_external.docker_network }}</span>{% endif %}</td>
+      <td><a class="p2-link ns-mono" href="{% url 'labs:detail' lab.pk %}">{{ lab.name }}</a></td>
+      <td>{% badge lab.state %}</td>
+      <td class="p2-muted">{{ lab.last_started_at|local_datetime }}</td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4"><div class="empty">{% ic "topology" %}<h3>No subnet allocated</h3></div></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+</div>

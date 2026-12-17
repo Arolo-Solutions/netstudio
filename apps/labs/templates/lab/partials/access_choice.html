@@ -1,0 +1,9 @@
+{# Access choice of the new lab dialog: Everyone at one level (the default), Selected users and teams at one level, or Private. CSS (labs.css .lab-access) shows the part of the chosen mode. #}
+<fieldset class="lab-access mb-3">
+  <legend class="form-label">Access</legend>
+  <div class="lab-access__row">{{ form.mode }}<div class="lab-access__level">{{ form.share_access }}{{ form.everyone_access }}</div></div>
+  <div class="lab-access__targets">
+    {% if form.has_share_targets %}{{ form.shared_with }}{% else %}<p class="ns-muted mb-0">No other users or teams yet.</p>{% endif %}
+    {% for error in form.shared_with.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>
+</fieldset>

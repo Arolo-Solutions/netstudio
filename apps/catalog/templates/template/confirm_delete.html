@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}NetStudio, Delete {{ template.name }}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'templates:list' %}">Templates</a><span class="sep">/</span><a href="{% url 'templates:detail' template.pk %}">{{ template.name }}</a><span class="sep">/</span><span class="cur">Delete</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ template.name }}?</h1><p class="page-sub">{% if usage.locked %}Used by {{ usage.reason }}.{% else %}No lab or stack uses it.{% endif %}</p></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="">
+    {% csrf_token %}{% if from_page %}<input type="hidden" name="from_page" value="1">{% endif %}
+    {% include "template/partials/delete_text.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% if from_page %}{% url 'templates:detail' template.pk %}{% else %}{% url 'templates:list' %}{% endif %}">Cancel</a>{% if not usage.locked %}<button type="submit" class="btn btn-danger">Delete template</button>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

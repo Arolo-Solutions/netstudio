@@ -1,0 +1,16 @@
+{% load ui %}{% csrf_token %}
+{% if form.non_field_errors %}<div class="callout callout--danger mb-3">{% ic "alert" %}<div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+<div class="ar-grid-2">
+  <div>
+    <div class="mb-3">
+      <div class="d-flex justify-content-between align-items-end"><label class="form-label" for="pull-registry">Registry</label><a class="btn btn-sm btn-outline-secondary mb-1" role="button" href="{% url 'images:registry_new' %}?then=pull" hx-get="{% url 'images:registry_new' %}?then=pull" hx-vals='js:{repository: document.getElementById("pull-repository")?.value || "", tag: document.getElementById("pull-tag")?.value || ""}' hx-target="#modal-container" hx-swap="innerHTML" data-action="create-registry">{% ic "plus" %}Create</a></div>
+      {% advanced_select %}<select class="form-select{% if form.registry.errors %} is-invalid{% endif %}" name="registry" id="pull-registry" data-search-placeholder="Search a registry..." hx-get="{% url 'images:pull_registry' %}" hx-include="this" hx-target="#pull-combo" hx-swap="outerHTML" hx-trigger="change">
+        {% for item in registries %}<option value="{{ item.pk }}"{% if registry and item.pk == registry.pk %} selected{% endif %}{% if item.last_test_ok is False %} disabled{% endif %}>{{ item.name }} · {{ item.url }}{% if item.last_test_ok is False %} (connection error){% endif %}</option>{% empty %}<option value="">No registry declared</option>{% endfor %}
+      </select>{% endadvanced_select %}
+      {% for error in form.registry.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+      <div class="form-text">Declared in the Registries tab, with their credentials.</div>
+    </div>
+    {% include "image/partials/pull_repository.html" %}
+  </div>
+  {% include "image/partials/pull_tag_panel.html" %}
+</div>

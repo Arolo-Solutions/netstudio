@@ -1,0 +1,1836 @@
+{
+ "templates": [
+  {
+   "name": "Nokia SR Linux",
+   "slug": "srlinux",
+   "category": "router",
+   "vendor": "Nokia",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "nokia_srlinux",
+   "default_image": "ghcr.io/nokia/srlinux:25.7.1",
+   "if_pattern": "e1-{n}",
+   "if_start": 1,
+   "if_max": 32,
+   "cpu": "2.00",
+   "memory_mb": 4096,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / NokiaSrl1!",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [
+    {
+     "reference": "ghcr.io/nokia/srlinux:25.7.1"
+    }
+   ],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    },
+    {
+     "service": "gnmi",
+     "port": 57400,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    },
+    {
+     "service": "netconf",
+     "port": 830,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    },
+    {
+     "service": "api",
+     "port": 443,
+     "protocol": "tcp",
+     "default_on": false,
+     "enable": ""
+    },
+    {
+     "service": "snmp",
+     "port": 161,
+     "protocol": "udp",
+     "default_on": false,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Arista cEOS",
+   "slug": "ceos",
+   "category": "router",
+   "vendor": "Arista",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "arista_ceos",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 24,
+   "cpu": "1.00",
+   "memory_mb": 2048,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / admin",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    },
+    {
+     "service": "gnmi",
+     "port": 6030,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": "printf \"configure\\nmanagement api gnmi\\ntransport grpc default\\nend\\nwrite memory\\n\" | Cli -p 15"
+    },
+    {
+     "service": "netconf",
+     "port": 830,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    },
+    {
+     "service": "api",
+     "port": 443,
+     "protocol": "tcp",
+     "default_on": false,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Cisco XRd",
+   "slug": "xrd",
+   "category": "router",
+   "vendor": "Cisco",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "cisco_xrd",
+   "default_image": "",
+   "if_pattern": "Gi0-0-0-{n}",
+   "if_start": 0,
+   "if_max": 16,
+   "cpu": "2.00",
+   "memory_mb": 4096,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "clab / clab@123",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    },
+    {
+     "service": "gnmi",
+     "port": 57400,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": "bash -c '. /pkg/bin/ztp_helper.sh && xrapply_string \"grpc\\n port 57400\\n no-tls\\n address-family dual\\n!\"'"
+    },
+    {
+     "service": "netconf",
+     "port": 830,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Cisco Nexus 9000v",
+   "slug": "n9kv",
+   "category": "router",
+   "vendor": "Cisco",
+   "netmap_type": "switch",
+   "icon_svg": "",
+   "kind": "cisco_n9kv",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 64,
+   "cpu": "4.00",
+   "memory_mb": 12288,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / admin",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Cisco Catalyst 8000V",
+   "slug": "c8000v",
+   "category": "router",
+   "vendor": "Cisco",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "cisco_c8000v",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 8,
+   "cpu": "2.00",
+   "memory_mb": 5120,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / admin",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Juniper cRPD",
+   "slug": "crpd",
+   "category": "router",
+   "vendor": "Juniper",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "juniper_crpd",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 16,
+   "cpu": "1.00",
+   "memory_mb": 1024,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "root / clab123",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "FortiGate",
+   "slug": "fortigate",
+   "category": "firewall",
+   "vendor": "Fortinet",
+   "netmap_type": "firewall",
+   "icon_svg": "",
+   "kind": "fortinet_fortigate",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 10,
+   "cpu": "1.00",
+   "memory_mb": 2048,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / NetStudio#2026",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Palo Alto PAN-OS",
+   "slug": "panos",
+   "category": "firewall",
+   "vendor": "Palo Alto",
+   "netmap_type": "firewall",
+   "icon_svg": "",
+   "kind": "paloalto_panos",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 8,
+   "cpu": "4.00",
+   "memory_mb": 8192,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / Admin@123",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Linux host",
+   "slug": "linux",
+   "category": "app",
+   "vendor": "Generic",
+   "netmap_type": "server",
+   "icon_svg": "",
+   "kind": "linux",
+   "default_image": "ghcr.io/srl-labs/network-multitool:latest",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 8,
+   "cpu": "0.50",
+   "memory_mb": 512,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": false,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [
+    {
+     "reference": "ghcr.io/srl-labs/network-multitool:latest"
+    }
+   ],
+   "services": [],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "IP Infusion OcNOS",
+   "slug": "ocnos",
+   "category": "router",
+   "vendor": "IP Infusion",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "ipinfusion_ocnos",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 62,
+   "cpu": "2.00",
+   "memory_mb": 4096,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / admin@123",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": false,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "MikroTik RouterOS",
+   "slug": "routeros",
+   "category": "router",
+   "vendor": "MikroTik",
+   "netmap_type": "router",
+   "icon_svg": "",
+   "kind": "mikrotik_ros",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 31,
+   "cpu": "1.00",
+   "memory_mb": 512,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "admin / admin",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": true,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  },
+  {
+   "name": "Ubuntu VM",
+   "slug": "ubuntu-vm",
+   "category": "router",
+   "vendor": "Canonical",
+   "netmap_type": "server",
+   "icon_svg": "",
+   "kind": "generic_vm",
+   "default_image": "",
+   "if_pattern": "eth{n}",
+   "if_start": 1,
+   "if_max": 16,
+   "cpu": "2.00",
+   "memory_mb": 4096,
+   "startup_config": "",
+   "license_encrypted": "",
+   "license_filename": "",
+   "credentials_hint": "clab / clab@123",
+   "clab_type": "",
+   "console_command": "",
+   "credentials_username": "",
+   "credentials_password_encrypted": "",
+   "config_extraction": false,
+   "allow_any_image": false,
+   "enabled": true,
+   "updated_by": null,
+   "images": [],
+   "services": [
+    {
+     "service": "ssh",
+     "port": 22,
+     "protocol": "tcp",
+     "default_on": true,
+     "enable": ""
+    }
+   ],
+   "port_forwards": [],
+   "env": [],
+   "volumes": []
+  }
+ ],
+ "stacks": [
+  {
+   "name": "Prelude Collector",
+   "slug": "prelude-collector",
+   "description": "Telemetry collector (gNMI, SNMP, CLI, NETCONF) with its Postgres.",
+   "logo": "prelude",
+   "vendor": "Arolo",
+   "instance_name": "collector",
+   "enabled": true,
+   "definition": "# Prelude Collector and its Postgres.\nweb: collector\nlogin: {username: admin, password: \"@rolo!Pass246\"}\nsecrets: [db_password]\nmembers:\n  collector:\n    template: linux\n    image: registry.arolo-solutions.com/prelude/prelude-collector:latest\n    env:\n      COLLECTOR_DB_HOST: \"${node:db}\"\n      COLLECTOR_DB_PORT: \"5432\"\n      COLLECTOR_DB_USER: prelude\n      COLLECTOR_DB_PASSWORD: \"${secret:db_password}\"\n      COLLECTOR_DB_NAME: collector\n      COLLECTOR_PORT: \"4030\"\n      COLLECTOR_STORAGE: /app/storage\n      COLLECTOR_TIMEZONE: Europe/Paris\n    # Holds the key that decrypts the device credentials of the database: keep both.\n    volumes: {data: /app/storage}\n    forwards: [\"4030/tcp HTTPS\"]\n    wait_for: [db]\n    cpu: 2\n    memory_mb: 2048\n    advanced:\n      # ICMP reachability opens unprivileged datagram sockets, gated by ping_group_range.\n      sysctls: {net.ipv4.ping_group_range: \"0 65534\"}\n      healthcheck:\n        test: [\"CMD\", \"bash\", \"-c\", \"exec 3<>/dev/tcp/127.0.0.1/4030\"]\n        start-period: 30\n        interval: 10\n        timeout: 5\n        retries: 30\n  db:\n    template: linux\n    icon: database\n    image: postgres:18-alpine\n    env:\n      POSTGRES_DB: collector\n      POSTGRES_USER: prelude\n      POSTGRES_PASSWORD: \"${secret:db_password}\"\n    # PGDATA of the 18 image is /var/lib/postgresql/18/docker: mount the parent.\n    volumes: {pgdata: /var/lib/postgresql}\n    cpu: 1\n    memory_mb: 1024\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"pg_isready -U prelude -d collector\"]\n        interval: 5\n        timeout: 5\n        retries: 10\n",
+   "web": "collector",
+   "login": {
+    "password": "@rolo!Pass246",
+    "username": "admin"
+   },
+   "secrets": [
+    "db_password"
+   ],
+   "members": [
+    {
+     "cmd": "",
+     "cpu": "2",
+     "env": {
+      "COLLECTOR_PORT": "4030",
+      "COLLECTOR_DB_HOST": "${node:db}",
+      "COLLECTOR_DB_NAME": "collector",
+      "COLLECTOR_DB_PORT": "5432",
+      "COLLECTOR_DB_USER": "prelude",
+      "COLLECTOR_STORAGE": "/app/storage",
+      "COLLECTOR_TIMEZONE": "Europe/Paris",
+      "COLLECTOR_DB_PASSWORD": "${secret:db_password}"
+     },
+     "key": "collector",
+     "exec": [],
+     "icon": "",
+     "mgmt": true,
+     "files": [],
+     "image": "registry.arolo-solutions.com/prelude/prelude-collector:latest",
+     "volumes": [
+      {
+       "name": "data",
+       "path": "/app/storage"
+      }
+     ],
+     "advanced": {
+      "sysctls": {
+       "net.ipv4.ping_group_range": "0 65534"
+      },
+      "healthcheck": {
+       "test": [
+        "CMD",
+        "bash",
+        "-c",
+        "exec 3<>/dev/tcp/127.0.0.1/4030"
+       ],
+       "retries": 30,
+       "timeout": 5,
+       "interval": 10,
+       "start-period": 30
+      }
+     },
+     "forwards": [
+      {
+       "port": 4030,
+       "protocol": "tcp",
+       "description": "HTTPS"
+      }
+     ],
+     "template": "linux",
+     "wait_for": [
+      "db"
+     ],
+     "memory_mb": 2048,
+     "entrypoint": ""
+    },
+    {
+     "cmd": "",
+     "cpu": "1",
+     "env": {
+      "POSTGRES_DB": "collector",
+      "POSTGRES_USER": "prelude",
+      "POSTGRES_PASSWORD": "${secret:db_password}"
+     },
+     "key": "db",
+     "exec": [],
+     "icon": "database",
+     "mgmt": true,
+     "files": [],
+     "image": "postgres:18-alpine",
+     "volumes": [
+      {
+       "name": "pgdata",
+       "path": "/var/lib/postgresql"
+      }
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "pg_isready -U prelude -d collector"
+       ],
+       "retries": 10,
+       "timeout": 5,
+       "interval": 5
+      }
+     },
+     "forwards": [],
+     "template": "linux",
+     "wait_for": [],
+     "memory_mb": 1024,
+     "entrypoint": ""
+    }
+   ],
+   "steps": [
+    {
+     "name": "Collector is healthy",
+     "type": "wait",
+     "timeout": 180,
+     "container": "${node:collector}"
+    },
+    {
+     "cmd": [
+      "/app/prelude-collector",
+      "user",
+      "create",
+      "-u",
+      "${account:user}",
+      "-e",
+      "${account:email}",
+      "-p",
+      "${account:password}",
+      "--keep-password"
+     ],
+     "name": "Create the netstudio account",
+     "type": "exec",
+     "container": "${node:collector}",
+     "skip_if_kept": "token",
+     "allow_failure": true
+    },
+    {
+     "cmd": [
+      "/app/prelude-collector",
+      "user",
+      "token",
+      "-u",
+      "${account:user}",
+      "-d",
+      "netstudio"
+     ],
+     "keep": [
+      {
+       "from": "stdout",
+       "name": "token",
+       "secret": true
+      }
+     ],
+     "name": "Get the API token of the account",
+     "type": "exec",
+     "container": "${node:collector}",
+     "skip_if_kept": "token"
+    },
+    {
+     "each": "routers",
+     "name": "Routers",
+     "type": "foreach",
+     "steps": [
+      {
+       "body": "{\"name\": \"${router:name}\", \"username\": \"${router:username}\", \"password\": \"${router:password}\"}",
+       "name": "Credential set of the router (login of the node)",
+       "path": "/api/v1/credential-sets",
+       "type": "http",
+       "accept": [
+        422
+       ],
+       "method": "POST"
+      },
+      {
+       "keep": [
+        {
+         "from": "$[?name=${router:name}].id",
+         "name": "cs"
+        }
+       ],
+       "name": "Find the credential set",
+       "path": "/api/v1/credential-sets",
+       "type": "http",
+       "method": "GET"
+      },
+      {
+       "body": "{\"hostname\": \"${router:name}\", \"management-ip\": \"${router:mgmt_ip}\", \"credential-set-id\": ${capture:cs}, \"protocols\": [{\"type\": \"cli\"}]}",
+       "name": "Device",
+       "path": "/api/v1/devices",
+       "type": "http",
+       "accept": [
+        422
+       ],
+       "method": "POST"
+      },
+      {
+       "keep": [
+        {
+         "from": "$.items[?hostname=${router:name}].id",
+         "name": "device"
+        }
+       ],
+       "name": "Check the device is there",
+       "path": "/api/v1/devices?hostname=${router:name}&item_numbers=200",
+       "type": "http",
+       "method": "GET"
+      }
+     ]
+    }
+   ],
+   "instance_settings": [],
+   "api": {
+    "url": "https://${ip:collector}:4030",
+    "auth": "Bearer ${capture:token}",
+    "insecure_tls": true
+   },
+   "updated_by": null
+  },
+  {
+   "name": "Prelude Maestro",
+   "slug": "prelude-maestro",
+   "description": "Service orchestration over SSH CLI, with its Postgres.",
+   "logo": "prelude",
+   "vendor": "Arolo",
+   "instance_name": "maestro",
+   "enabled": true,
+   "definition": "# Prelude Maestro and its Postgres.\nweb: maestro\nlogin: {username: admin, password: \"@rolo!Pass246\"}\nsecrets: [db_password]\nmembers:\n  maestro:\n    template: linux\n    image: registry.arolo-solutions.com/prelude/prelude-maestro:latest\n    env:\n      MAESTRO_DB_HOST: \"${node:db}\"\n      MAESTRO_DB_PORT: \"5432\"\n      MAESTRO_DB_USER: prelude\n      MAESTRO_DB_PASSWORD: \"${secret:db_password}\"\n      MAESTRO_DB_NAME: maestro\n      MAESTRO_PORT: \"4060\"\n      MAESTRO_STORAGE: /app/storage\n      MAESTRO_TIMEZONE: Europe/Paris\n      MAESTRO_LOG_STDOUT_MODULES: \"*\"\n    volumes: {data: /app/storage}\n    forwards: [\"4060/tcp HTTPS\"]\n    wait_for: [db]\n    cpu: 2\n    memory_mb: 2048\n    advanced:\n      healthcheck:\n        test: [\"CMD\", \"bash\", \"-c\", \"exec 3<>/dev/tcp/127.0.0.1/4060\"]\n        start-period: 30\n        interval: 10\n        timeout: 5\n        retries: 30\n  db:\n    template: linux\n    icon: database\n    image: postgres:18-alpine\n    env:\n      POSTGRES_DB: maestro\n      POSTGRES_USER: prelude\n      POSTGRES_PASSWORD: \"${secret:db_password}\"\n    # PGDATA of the 18 image is /var/lib/postgresql/18/docker: mount the parent.\n    volumes: {pgdata: /var/lib/postgresql}\n    cpu: 1\n    memory_mb: 1024\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"pg_isready -U prelude -d maestro\"]\n        interval: 5\n        timeout: 5\n        retries: 10\n",
+   "web": "maestro",
+   "login": {
+    "password": "@rolo!Pass246",
+    "username": "admin"
+   },
+   "secrets": [
+    "db_password"
+   ],
+   "members": [
+    {
+     "cmd": "",
+     "cpu": "2",
+     "env": {
+      "MAESTRO_PORT": "4060",
+      "MAESTRO_DB_HOST": "${node:db}",
+      "MAESTRO_DB_NAME": "maestro",
+      "MAESTRO_DB_PORT": "5432",
+      "MAESTRO_DB_USER": "prelude",
+      "MAESTRO_STORAGE": "/app/storage",
+      "MAESTRO_TIMEZONE": "Europe/Paris",
+      "MAESTRO_DB_PASSWORD": "${secret:db_password}",
+      "MAESTRO_LOG_STDOUT_MODULES": "*"
+     },
+     "key": "maestro",
+     "exec": [],
+     "icon": "",
+     "mgmt": true,
+     "files": [],
+     "image": "registry.arolo-solutions.com/prelude/prelude-maestro:latest",
+     "volumes": [
+      {
+       "name": "data",
+       "path": "/app/storage"
+      }
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD",
+        "bash",
+        "-c",
+        "exec 3<>/dev/tcp/127.0.0.1/4060"
+       ],
+       "retries": 30,
+       "timeout": 5,
+       "interval": 10,
+       "start-period": 30
+      }
+     },
+     "forwards": [
+      {
+       "port": 4060,
+       "protocol": "tcp",
+       "description": "HTTPS"
+      }
+     ],
+     "template": "linux",
+     "wait_for": [
+      "db"
+     ],
+     "memory_mb": 2048,
+     "entrypoint": ""
+    },
+    {
+     "cmd": "",
+     "cpu": "1",
+     "env": {
+      "POSTGRES_DB": "maestro",
+      "POSTGRES_USER": "prelude",
+      "POSTGRES_PASSWORD": "${secret:db_password}"
+     },
+     "key": "db",
+     "exec": [],
+     "icon": "database",
+     "mgmt": true,
+     "files": [],
+     "image": "postgres:18-alpine",
+     "volumes": [
+      {
+       "name": "pgdata",
+       "path": "/var/lib/postgresql"
+      }
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "pg_isready -U prelude -d maestro"
+       ],
+       "retries": 10,
+       "timeout": 5,
+       "interval": 5
+      }
+     },
+     "forwards": [],
+     "template": "linux",
+     "wait_for": [],
+     "memory_mb": 1024,
+     "entrypoint": ""
+    }
+   ],
+   "steps": [
+    {
+     "name": "Tool is healthy",
+     "type": "wait",
+     "timeout": 180,
+     "container": "${node:maestro}"
+    },
+    {
+     "cmd": [
+      "/app/prelude-maestro",
+      "user",
+      "create",
+      "-u",
+      "${account:user}",
+      "-e",
+      "${account:email}",
+      "-p",
+      "${account:password}",
+      "--keep-password"
+     ],
+     "name": "Create the netstudio account",
+     "type": "exec",
+     "container": "${node:maestro}",
+     "skip_if_kept": "token",
+     "allow_failure": true
+    },
+    {
+     "cmd": [
+      "/app/prelude-maestro",
+      "user",
+      "token",
+      "-u",
+      "${account:user}",
+      "-d",
+      "netstudio"
+     ],
+     "keep": [
+      {
+       "from": "stdout",
+       "name": "token",
+       "secret": true
+      }
+     ],
+     "name": "Get the API token of the account",
+     "type": "exec",
+     "container": "${node:maestro}",
+     "skip_if_kept": "token"
+    },
+    {
+     "each": "routers",
+     "name": "Routers",
+     "type": "foreach",
+     "steps": [
+      {
+       "keep": [
+        {
+         "from": "$[?name=${router:name}].id",
+         "name": "cs"
+        }
+       ],
+       "name": "Look for the credential set",
+       "path": "/api/credential-sets",
+       "type": "http",
+       "method": "GET",
+       "allow_failure": true
+      },
+      {
+       "body": "{\"name\": \"${router:name}\", \"username\": \"${router:username}\", \"password\": \"${router:password}\"}",
+       "name": "Credential set of the router (login of the node)",
+       "path": "/api/credential-sets",
+       "type": "http",
+       "method": "POST",
+       "skip_if_kept": "cs"
+      },
+      {
+       "keep": [
+        {
+         "from": "$[?name=${router:name}].id",
+         "name": "cs"
+        }
+       ],
+       "name": "Find the credential set",
+       "path": "/api/credential-sets",
+       "type": "http",
+       "method": "GET"
+      },
+      {
+       "keep": [
+        {
+         "from": "$[?hostname=${router:name}].id",
+         "name": "device"
+        }
+       ],
+       "name": "Look for the device",
+       "path": "/api/devices",
+       "type": "http",
+       "method": "GET",
+       "allow_failure": true
+      },
+      {
+       "body": "{\"credential-set-id\": ${capture:cs}, \"hostname\": \"${router:name}\", \"management-ip\": \"${router:mgmt_ip}\", \"netos\": \"${router:netos}\", \"host-key-insecure\": true}",
+       "name": "Device",
+       "path": "/api/devices",
+       "type": "http",
+       "method": "POST",
+       "skip_if_kept": "device"
+      },
+      {
+       "keep": [
+        {
+         "from": "$[?hostname=${router:name}].id",
+         "name": "device"
+        }
+       ],
+       "name": "Check the device is there",
+       "path": "/api/devices",
+       "type": "http",
+       "method": "GET"
+      }
+     ]
+    }
+   ],
+   "instance_settings": [],
+   "api": {
+    "url": "https://${ip:maestro}:4060",
+    "auth": "Bearer ${capture:token}",
+    "insecure_tls": true
+   },
+   "updated_by": null
+  },
+  {
+   "name": "Prelude Topology Engine",
+   "slug": "prelude-topology-engine",
+   "description": "Topology from BGP-LS, alone (SQLite).",
+   "logo": "prelude",
+   "vendor": "Arolo",
+   "instance_name": "te",
+   "enabled": true,
+   "definition": "# Prelude Topology Engine, alone (SQLite in /app/storage). Routers peer with it in BGP-LS.\nweb: te\nlogin: {username: admin, password: \"@rolo!Pass246\"}\nmembers:\n  te:\n    template: linux\n    image: registry.arolo-solutions.com/prelude/prelude-te:latest\n    env:\n      TE_PORT: \"4040\"\n      TE_STORAGE: /app/storage\n      TE_TIMEZONE: Europe/Paris\n      TE_LOG_STDOUT_MODULES: \"*\"\n    volumes: {data: /app/storage}\n    forwards: [\"4040/tcp HTTPS\"]\n    cpu: 2\n    memory_mb: 2048\n    advanced:\n      healthcheck:\n        test: [\"CMD\", \"bash\", \"-c\", \"exec 3<>/dev/tcp/127.0.0.1/4040\"]\n        start-period: 30\n        interval: 10\n        timeout: 5\n        retries: 30\n",
+   "web": "te",
+   "login": {
+    "password": "@rolo!Pass246",
+    "username": "admin"
+   },
+   "secrets": [],
+   "members": [
+    {
+     "cmd": "",
+     "cpu": "2",
+     "env": {
+      "TE_PORT": "4040",
+      "TE_STORAGE": "/app/storage",
+      "TE_TIMEZONE": "Europe/Paris",
+      "TE_LOG_STDOUT_MODULES": "*"
+     },
+     "key": "te",
+     "exec": [],
+     "mgmt": true,
+     "files": [],
+     "image": "registry.arolo-solutions.com/prelude/prelude-te:latest",
+     "volumes": [
+      {
+       "name": "data",
+       "path": "/app/storage"
+      }
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD",
+        "bash",
+        "-c",
+        "exec 3<>/dev/tcp/127.0.0.1/4040"
+       ],
+       "retries": 30,
+       "timeout": 5,
+       "interval": 10,
+       "start-period": 30
+      }
+     },
+     "forwards": [
+      {
+       "port": 4040,
+       "protocol": "tcp",
+       "description": "HTTPS"
+      }
+     ],
+     "template": "linux",
+     "wait_for": [],
+     "memory_mb": 2048,
+     "entrypoint": "",
+     "icon": ""
+    }
+   ],
+   "steps": [
+    {
+     "name": "Tool is healthy",
+     "type": "wait",
+     "timeout": 180,
+     "container": "${node:te}"
+    },
+    {
+     "cmd": [
+      "/app/prelude-te",
+      "user",
+      "create",
+      "-u",
+      "${account:user}",
+      "-e",
+      "${account:email}",
+      "-p",
+      "${account:password}",
+      "--keep-password"
+     ],
+     "name": "Create the netstudio account",
+     "type": "exec",
+     "container": "${node:te}",
+     "skip_if_kept": "token",
+     "allow_failure": true
+    },
+    {
+     "cmd": [
+      "/app/prelude-te",
+      "user",
+      "token",
+      "-u",
+      "${account:user}",
+      "-d",
+      "netstudio"
+     ],
+     "keep": [
+      {
+       "from": "stdout",
+       "name": "token",
+       "secret": true
+      }
+     ],
+     "name": "Get the API token of the account",
+     "type": "exec",
+     "container": "${node:te}",
+     "skip_if_kept": "token"
+    },
+    {
+     "each": "routers",
+     "name": "BGP-LS peers",
+     "type": "foreach",
+     "steps": [
+      {
+       "body": "{\"name\": \"${router:name}\", \"peer-address\": \"${router:mgmt_ip}\", \"user-peer-as\": \"${setting:bgp_as}\", \"enabled\": true}",
+       "name": "BGP peer for the router",
+       "path": "/api/bgp/peers",
+       "type": "http",
+       "accept": [
+        400
+       ],
+       "method": "POST"
+      },
+      {
+       "keep": [
+        {
+         "from": "$[?name=${router:name}].id",
+         "name": "peer"
+        }
+       ],
+       "name": "Check the peer is there",
+       "path": "/api/bgp/peers",
+       "type": "http",
+       "method": "GET"
+      }
+     ]
+    }
+   ],
+   "instance_settings": [
+    {
+     "name": "bgp_as",
+     "label": "AS number of the BGP peers",
+     "default": "65000"
+    }
+   ],
+   "api": {
+    "url": "https://${ip:te}:4040",
+    "auth": "Bearer ${capture:token}",
+    "insecure_tls": true
+   },
+   "updated_by": null
+  },
+  {
+   "name": "NetBox",
+   "slug": "netbox",
+   "description": "Source of truth for the network: sites, devices, IP addresses.",
+   "logo": "netbox",
+   "vendor": "NetBox Labs",
+   "instance_name": "netbox",
+   "enabled": true,
+   "definition": "# NetBox (netbox-docker, no worker) with its Postgres and Redis. The first start migrates the\n# database: allow a few minutes. The netstudio account and its API token come from provisioning.\nweb: netbox\nsecrets: [db_password, key_a, key_b, key_c]\nmembers:\n  netbox:\n    template: linux\n    image: netboxcommunity/netbox:v4.3\n    env:\n      DB_HOST: \"${node:db}\"\n      DB_NAME: netbox\n      DB_USER: netbox\n      DB_PASSWORD: \"${secret:db_password}\"\n      REDIS_HOST: \"${node:redis}\"\n      REDIS_CACHE_HOST: \"${node:redis}\"\n      SECRET_KEY: \"${secret:key_a}${secret:key_b}${secret:key_c}\"\n      SKIP_SUPERUSER: \"true\"\n      ALLOWED_HOSTS: \"*\"\n    volumes: {media: /opt/netbox/netbox/media}\n    forwards: [\"8080/tcp HTTP\"]\n    wait_for: [db, redis]\n    cpu: 2\n    memory_mb: 3072\n    advanced:\n      healthcheck:\n        test: [\"CMD\", \"bash\", \"-c\", \"exec 3<>/dev/tcp/127.0.0.1/8080\"]\n        start-period: 240\n        interval: 10\n        timeout: 5\n        retries: 60\n  db:\n    template: linux\n    image: postgres:17-alpine\n    env:\n      POSTGRES_DB: netbox\n      POSTGRES_USER: netbox\n      POSTGRES_PASSWORD: \"${secret:db_password}\"\n    volumes: {pgdata: /var/lib/postgresql/data}\n    cpu: 1\n    memory_mb: 1024\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"pg_isready -U netbox -d netbox\"]\n        interval: 5\n        timeout: 5\n        retries: 10\n  redis:\n    template: linux\n    image: redis:7-alpine\n    cpu: 0.5\n    memory_mb: 256\n    advanced:\n      healthcheck:\n        test: [\"CMD\", \"redis-cli\", \"ping\"]\n        interval: 5\n        timeout: 5\n        retries: 10\n",
+   "web": "netbox",
+   "login": null,
+   "secrets": [
+    "db_password",
+    "key_a",
+    "key_b",
+    "key_c"
+   ],
+   "members": [
+    {
+     "key": "netbox",
+     "template": "linux",
+     "icon": "",
+     "image": "netboxcommunity/netbox:v4.3",
+     "env": {
+      "DB_HOST": "${node:db}",
+      "DB_NAME": "netbox",
+      "DB_USER": "netbox",
+      "DB_PASSWORD": "${secret:db_password}",
+      "REDIS_HOST": "${node:redis}",
+      "REDIS_CACHE_HOST": "${node:redis}",
+      "SECRET_KEY": "${secret:key_a}${secret:key_b}${secret:key_c}",
+      "SKIP_SUPERUSER": "true",
+      "ALLOWED_HOSTS": "*"
+     },
+     "volumes": [
+      {
+       "name": "media",
+       "path": "/opt/netbox/netbox/media"
+      }
+     ],
+     "forwards": [
+      {
+       "port": 8080,
+       "protocol": "tcp",
+       "description": "HTTP"
+      }
+     ],
+     "files": [],
+     "wait_for": [
+      "db",
+      "redis"
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD",
+        "bash",
+        "-c",
+        "exec 3<>/dev/tcp/127.0.0.1/8080"
+       ],
+       "start-period": 240,
+       "interval": 10,
+       "timeout": 5,
+       "retries": 60
+      }
+     },
+     "cpu": "2",
+     "memory_mb": 3072,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "db",
+     "template": "linux",
+     "icon": "",
+     "image": "postgres:17-alpine",
+     "env": {
+      "POSTGRES_DB": "netbox",
+      "POSTGRES_USER": "netbox",
+      "POSTGRES_PASSWORD": "${secret:db_password}"
+     },
+     "volumes": [
+      {
+       "name": "pgdata",
+       "path": "/var/lib/postgresql/data"
+      }
+     ],
+     "forwards": [],
+     "files": [],
+     "wait_for": [],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "pg_isready -U netbox -d netbox"
+       ],
+       "interval": 5,
+       "timeout": 5,
+       "retries": 10
+      }
+     },
+     "cpu": "1",
+     "memory_mb": 1024,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "redis",
+     "template": "linux",
+     "icon": "",
+     "image": "redis:7-alpine",
+     "env": {},
+     "volumes": [],
+     "forwards": [],
+     "files": [],
+     "wait_for": [],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD",
+        "redis-cli",
+        "ping"
+       ],
+       "interval": 5,
+       "timeout": 5,
+       "retries": 10
+      }
+     },
+     "cpu": "0.5",
+     "memory_mb": 256,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    }
+   ],
+   "steps": [
+    {
+     "name": "NetBox answers",
+     "type": "wait",
+     "timeout": 600,
+     "container": "${node:netbox}"
+    },
+    {
+     "cmd": [
+      "sh",
+      "-c",
+      "DJANGO_SUPERUSER_PASSWORD='${account:password}' /opt/netbox/venv/bin/python /opt/netbox/netbox/manage.py createsuperuser --noinput --username ${account:user} --email ${account:email}"
+     ],
+     "name": "Create the netstudio superuser",
+     "type": "exec",
+     "container": "${node:netbox}",
+     "skip_if_kept": "token",
+     "allow_failure": true
+    },
+    {
+     "auth": "none",
+     "body": "{\"username\": \"${account:user}\", \"password\": \"${account:password}\"}",
+     "keep": [
+      {
+       "from": "$.key",
+       "name": "token",
+       "secret": true
+      }
+     ],
+     "name": "Get the API token of the account",
+     "path": "/api/users/tokens/provision/",
+     "type": "http",
+     "method": "POST",
+     "skip_if_kept": "token"
+    },
+    {
+     "body": "{\"name\": \"${lab}\", \"slug\": \"${lab}\"}",
+     "name": "Create the site of the lab",
+     "path": "/api/dcim/sites/",
+     "type": "http",
+     "accept": [
+      400
+     ],
+     "method": "POST"
+    },
+    {
+     "keep": [
+      {
+       "from": "$.results[0].id",
+       "name": "site"
+      }
+     ],
+     "name": "Find the site of the lab",
+     "path": "/api/dcim/sites/?slug=${lab}",
+     "type": "http",
+     "method": "GET"
+    },
+    {
+     "body": "{\"name\": \"NetStudio\", \"slug\": \"netstudio\"}",
+     "name": "Create the manufacturer",
+     "path": "/api/dcim/manufacturers/",
+     "type": "http",
+     "accept": [
+      400
+     ],
+     "method": "POST"
+    },
+    {
+     "keep": [
+      {
+       "from": "$.results[0].id",
+       "name": "manufacturer"
+      }
+     ],
+     "name": "Find the manufacturer",
+     "path": "/api/dcim/manufacturers/?slug=netstudio",
+     "type": "http",
+     "method": "GET"
+    },
+    {
+     "body": "{\"name\": \"Router\", \"slug\": \"router\", \"color\": \"9e9e9e\"}",
+     "name": "Create the router role",
+     "path": "/api/dcim/device-roles/",
+     "type": "http",
+     "accept": [
+      400
+     ],
+     "method": "POST"
+    },
+    {
+     "keep": [
+      {
+       "from": "$.results[0].id",
+       "name": "role"
+      }
+     ],
+     "name": "Find the router role",
+     "path": "/api/dcim/device-roles/?slug=router",
+     "type": "http",
+     "method": "GET"
+    },
+    {
+     "each": "routers",
+     "name": "Routers",
+     "type": "foreach",
+     "steps": [
+      {
+       "body": "{\"manufacturer\": ${capture:manufacturer}, \"model\": \"${router:kind}\", \"slug\": \"${router:kind}\"}",
+       "name": "Create the device type of the router",
+       "path": "/api/dcim/device-types/",
+       "type": "http",
+       "accept": [
+        400
+       ],
+       "method": "POST"
+      },
+      {
+       "keep": [
+        {
+         "from": "$.results[0].id",
+         "name": "device_type"
+        }
+       ],
+       "name": "Find the device type of the router",
+       "path": "/api/dcim/device-types/?slug=${router:kind}",
+       "type": "http",
+       "method": "GET"
+      },
+      {
+       "body": "{\"name\": \"${router:name}\", \"device_type\": ${capture:device_type}, \"role\": ${capture:role}, \"site\": ${capture:site}, \"status\": \"active\"}",
+       "name": "Create the device",
+       "path": "/api/dcim/devices/",
+       "type": "http",
+       "accept": [
+        400
+       ],
+       "method": "POST"
+      },
+      {
+       "keep": [
+        {
+         "from": "$.results[0].id",
+         "name": "device"
+        }
+       ],
+       "name": "Find the device",
+       "path": "/api/dcim/devices/?name=${router:name}",
+       "type": "http",
+       "method": "GET"
+      }
+     ]
+    }
+   ],
+   "instance_settings": [],
+   "api": {
+    "url": "http://${ip:netbox}:8080",
+    "auth": "Token ${capture:token}",
+    "insecure_tls": false
+   },
+   "updated_by": null
+  },
+  {
+   "name": "Infrahub",
+   "slug": "infrahub",
+   "description": "Infrastructure data management: schema, versioned graph, Git integration.",
+   "logo": "infrahub",
+   "vendor": "OpsMill",
+   "instance_name": "infrahub",
+   "enabled": true,
+   "definition": "# Infrahub 1.12.5, after the docker-compose.yml of the opsmill/infrahub release: the server, one\n# task worker, the task manager (Prefect) and its Postgres, Neo4j, RabbitMQ and Redis. The first\n# start creates the schema: allow a few minutes. The UI and the API answer on port 8000.\nweb: server\nlogin: {username: admin, password: infrahub}\nsecrets: [db_password, broker_password, task_db_password, secret_key, admin_token, agent_token]\nmembers:\n  server:\n    template: linux\n    image: opsmill/infrahub:1.12.5\n    cmd: gunicorn --config backend/infrahub/serve/gunicorn_config.py -w 4 --logger-class infrahub.serve.log.GunicornLogger infrahub.server:app\n    env:\n      INFRAHUB_PRODUCTION: \"false\"\n      INFRAHUB_LOG_LEVEL: INFO\n      INFRAHUB_DB_TYPE: neo4j\n      INFRAHUB_DB_ADDRESS: \"${node:database}\"\n      INFRAHUB_DB_PORT: \"7687\"\n      INFRAHUB_DB_PROTOCOL: bolt\n      INFRAHUB_DB_USERNAME: neo4j\n      INFRAHUB_DB_PASSWORD: \"${secret:db_password}\"\n      INFRAHUB_BROKER_DRIVER: rabbitmq\n      INFRAHUB_BROKER_ADDRESS: \"${node:message-queue}\"\n      INFRAHUB_BROKER_USERNAME: infrahub\n      INFRAHUB_BROKER_PASSWORD: \"${secret:broker_password}\"\n      INFRAHUB_CACHE_DRIVER: redis\n      INFRAHUB_CACHE_ADDRESS: \"${node:cache}\"\n      INFRAHUB_WORKFLOW_ADDRESS: \"${node:task-manager}\"\n      INFRAHUB_WORKFLOW_PORT: \"4200\"\n      PREFECT_API_URL: \"http://${node:task-manager}:4200/api\"\n      INFRAHUB_INITIAL_ADMIN_PASSWORD: infrahub\n      INFRAHUB_INITIAL_ADMIN_TOKEN: \"${secret:admin_token}\"\n      INFRAHUB_INITIAL_AGENT_TOKEN: \"${secret:agent_token}\"\n      INFRAHUB_SECURITY_SECRET_KEY: \"${secret:secret_key}\"\n      INFRAHUB_STORAGE_LOCAL_PATH: /opt/infrahub/storage\n    volumes: {storage: /opt/infrahub/storage, workflow: /opt/infrahub/workflow}\n    forwards: [\"8000/tcp HTTP\"]\n    wait_for: [database, message-queue, cache, task-manager]\n    cpu: 2\n    memory_mb: 2048\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"curl -s -f -o /dev/null http://localhost:8000/api/config || exit 1\"]\n        start-period: 60\n        interval: 5\n        timeout: 5\n        retries: 60\n  task-worker:\n    template: linux\n    image: opsmill/infrahub:1.12.5\n    cmd: prefect worker start --type infrahubasync --pool infrahub-worker --with-healthcheck\n    env:\n      INFRAHUB_PRODUCTION: \"false\"\n      INFRAHUB_LOG_LEVEL: INFO\n      INFRAHUB_ADDRESS: \"http://${node:server}:8000\"\n      INFRAHUB_INTERNAL_ADDRESS: \"http://${node:server}:8000\"\n      INFRAHUB_API_TOKEN: \"${secret:agent_token}\"\n      INFRAHUB_TIMEOUT: \"60\"\n      INFRAHUB_GIT_REPOSITORIES_DIRECTORY: /opt/infrahub/git\n      INFRAHUB_DB_TYPE: neo4j\n      INFRAHUB_DB_ADDRESS: \"${node:database}\"\n      INFRAHUB_DB_PORT: \"7687\"\n      INFRAHUB_DB_PROTOCOL: bolt\n      INFRAHUB_DB_USERNAME: neo4j\n      INFRAHUB_DB_PASSWORD: \"${secret:db_password}\"\n      INFRAHUB_BROKER_DRIVER: rabbitmq\n      INFRAHUB_BROKER_ADDRESS: \"${node:message-queue}\"\n      INFRAHUB_BROKER_USERNAME: infrahub\n      INFRAHUB_BROKER_PASSWORD: \"${secret:broker_password}\"\n      INFRAHUB_CACHE_DRIVER: redis\n      INFRAHUB_CACHE_ADDRESS: \"${node:cache}\"\n      INFRAHUB_WORKFLOW_ADDRESS: \"${node:task-manager}\"\n      INFRAHUB_WORKFLOW_PORT: \"4200\"\n      PREFECT_API_URL: \"http://${node:task-manager}:4200/api\"\n      INFRAHUB_SECURITY_SECRET_KEY: \"${secret:secret_key}\"\n    wait_for: [server]\n    cpu: 1\n    memory_mb: 2048\n  task-manager:\n    template: linux\n    image: opsmill/infrahub:1.12.5\n    cmd: uvicorn --host 0.0.0.0 --port 4200 --factory infrahub.prefect_server.app:create_infrahub_prefect\n    env:\n      PREFECT_API_DATABASE_CONNECTION_URL: \"postgresql+asyncpg://prefect:${secret:task_db_password}@${node:task-manager-db}:5432/prefect\"\n    wait_for: [task-manager-db]\n    cpu: 1\n    memory_mb: 1024\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"curl -s -f -o /dev/null http://localhost:4200/api/health || exit 1\"]\n        start-period: 10\n        interval: 5\n        timeout: 5\n        retries: 30\n  task-manager-db:\n    template: linux\n    icon: database\n    image: postgres:18-alpine\n    env:\n      POSTGRES_DB: prefect\n      POSTGRES_USER: prefect\n      POSTGRES_PASSWORD: \"${secret:task_db_password}\"\n    # PGDATA of the 18 image is /var/lib/postgresql/18/docker: mount the parent.\n    volumes: {pgdata: /var/lib/postgresql}\n    cpu: 1\n    memory_mb: 512\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"pg_isready -q -d prefect -U prefect\"]\n        interval: 10\n        timeout: 5\n        retries: 10\n  database:\n    template: linux\n    icon: database\n    image: neo4j:2026.05.0-community\n    env:\n      NEO4J_AUTH: \"neo4j/${secret:db_password}\"\n      NEO4J_dbms_security_procedures_unrestricted: \"apoc.*\"\n      NEO4J_dbms_security_auth__minimum__password__length: \"4\"\n      # From the release compose: works around CVE-2026-114938 (x86-64 CPUs with AVX-512 VBMI).\n      NEO4J_server_jvm_additional: \"-XX:-UseBASE64Intrinsics\"\n    volumes: {data: /data, logs: /logs}\n    cpu: 2\n    memory_mb: 2048\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"wget -O /dev/null http://localhost:7474 || exit 1\"]\n        start-period: 10\n        interval: 5\n        timeout: 10\n        retries: 30\n  message-queue:\n    template: linux\n    image: rabbitmq:4.2.1-management\n    env:\n      RABBITMQ_DEFAULT_USER: infrahub\n      RABBITMQ_DEFAULT_PASS: \"${secret:broker_password}\"\n    cpu: 1\n    memory_mb: 512\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"rabbitmq-diagnostics -q check_port_connectivity\"]\n        start-period: 10\n        interval: 5\n        timeout: 30\n        retries: 20\n  cache:\n    template: linux\n    image: redis:8.4.0\n    cpu: 0.5\n    memory_mb: 256\n    advanced:\n      healthcheck:\n        test: [\"CMD-SHELL\", \"redis-cli ping | grep PONG\"]\n        interval: 5\n        timeout: 5\n        retries: 10\n",
+   "web": "server",
+   "login": {
+    "username": "admin",
+    "password": "infrahub"
+   },
+   "secrets": [
+    "db_password",
+    "broker_password",
+    "task_db_password",
+    "secret_key",
+    "admin_token",
+    "agent_token"
+   ],
+   "members": [
+    {
+     "key": "server",
+     "template": "linux",
+     "icon": "",
+     "image": "opsmill/infrahub:1.12.5",
+     "env": {
+      "INFRAHUB_PRODUCTION": "false",
+      "INFRAHUB_LOG_LEVEL": "INFO",
+      "INFRAHUB_DB_TYPE": "neo4j",
+      "INFRAHUB_DB_ADDRESS": "${node:database}",
+      "INFRAHUB_DB_PORT": "7687",
+      "INFRAHUB_DB_PROTOCOL": "bolt",
+      "INFRAHUB_DB_USERNAME": "neo4j",
+      "INFRAHUB_DB_PASSWORD": "${secret:db_password}",
+      "INFRAHUB_BROKER_DRIVER": "rabbitmq",
+      "INFRAHUB_BROKER_ADDRESS": "${node:message-queue}",
+      "INFRAHUB_BROKER_USERNAME": "infrahub",
+      "INFRAHUB_BROKER_PASSWORD": "${secret:broker_password}",
+      "INFRAHUB_CACHE_DRIVER": "redis",
+      "INFRAHUB_CACHE_ADDRESS": "${node:cache}",
+      "INFRAHUB_WORKFLOW_ADDRESS": "${node:task-manager}",
+      "INFRAHUB_WORKFLOW_PORT": "4200",
+      "PREFECT_API_URL": "http://${node:task-manager}:4200/api",
+      "INFRAHUB_INITIAL_ADMIN_PASSWORD": "infrahub",
+      "INFRAHUB_INITIAL_ADMIN_TOKEN": "${secret:admin_token}",
+      "INFRAHUB_INITIAL_AGENT_TOKEN": "${secret:agent_token}",
+      "INFRAHUB_SECURITY_SECRET_KEY": "${secret:secret_key}",
+      "INFRAHUB_STORAGE_LOCAL_PATH": "/opt/infrahub/storage"
+     },
+     "volumes": [
+      {
+       "name": "storage",
+       "path": "/opt/infrahub/storage"
+      },
+      {
+       "name": "workflow",
+       "path": "/opt/infrahub/workflow"
+      }
+     ],
+     "forwards": [
+      {
+       "port": 8000,
+       "protocol": "tcp",
+       "description": "HTTP"
+      }
+     ],
+     "files": [],
+     "wait_for": [
+      "database",
+      "message-queue",
+      "cache",
+      "task-manager"
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "curl -s -f -o /dev/null http://localhost:8000/api/config || exit 1"
+       ],
+       "start-period": 60,
+       "interval": 5,
+       "timeout": 5,
+       "retries": 60
+      }
+     },
+     "cpu": "2",
+     "memory_mb": 2048,
+     "entrypoint": "",
+     "cmd": "gunicorn --config backend/infrahub/serve/gunicorn_config.py -w 4 --logger-class infrahub.serve.log.GunicornLogger infrahub.server:app",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "task-worker",
+     "template": "linux",
+     "icon": "",
+     "image": "opsmill/infrahub:1.12.5",
+     "env": {
+      "INFRAHUB_PRODUCTION": "false",
+      "INFRAHUB_LOG_LEVEL": "INFO",
+      "INFRAHUB_ADDRESS": "http://${node:server}:8000",
+      "INFRAHUB_INTERNAL_ADDRESS": "http://${node:server}:8000",
+      "INFRAHUB_API_TOKEN": "${secret:agent_token}",
+      "INFRAHUB_TIMEOUT": "60",
+      "INFRAHUB_GIT_REPOSITORIES_DIRECTORY": "/opt/infrahub/git",
+      "INFRAHUB_DB_TYPE": "neo4j",
+      "INFRAHUB_DB_ADDRESS": "${node:database}",
+      "INFRAHUB_DB_PORT": "7687",
+      "INFRAHUB_DB_PROTOCOL": "bolt",
+      "INFRAHUB_DB_USERNAME": "neo4j",
+      "INFRAHUB_DB_PASSWORD": "${secret:db_password}",
+      "INFRAHUB_BROKER_DRIVER": "rabbitmq",
+      "INFRAHUB_BROKER_ADDRESS": "${node:message-queue}",
+      "INFRAHUB_BROKER_USERNAME": "infrahub",
+      "INFRAHUB_BROKER_PASSWORD": "${secret:broker_password}",
+      "INFRAHUB_CACHE_DRIVER": "redis",
+      "INFRAHUB_CACHE_ADDRESS": "${node:cache}",
+      "INFRAHUB_WORKFLOW_ADDRESS": "${node:task-manager}",
+      "INFRAHUB_WORKFLOW_PORT": "4200",
+      "PREFECT_API_URL": "http://${node:task-manager}:4200/api",
+      "INFRAHUB_SECURITY_SECRET_KEY": "${secret:secret_key}"
+     },
+     "volumes": [],
+     "forwards": [],
+     "files": [],
+     "wait_for": [
+      "server"
+     ],
+     "advanced": {},
+     "cpu": "1",
+     "memory_mb": 2048,
+     "entrypoint": "",
+     "cmd": "prefect worker start --type infrahubasync --pool infrahub-worker --with-healthcheck",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "task-manager",
+     "template": "linux",
+     "icon": "",
+     "image": "opsmill/infrahub:1.12.5",
+     "env": {
+      "PREFECT_API_DATABASE_CONNECTION_URL": "postgresql+asyncpg://prefect:${secret:task_db_password}@${node:task-manager-db}:5432/prefect"
+     },
+     "volumes": [],
+     "forwards": [],
+     "files": [],
+     "wait_for": [
+      "task-manager-db"
+     ],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "curl -s -f -o /dev/null http://localhost:4200/api/health || exit 1"
+       ],
+       "start-period": 10,
+       "interval": 5,
+       "timeout": 5,
+       "retries": 30
+      }
+     },
+     "cpu": "1",
+     "memory_mb": 1024,
+     "entrypoint": "",
+     "cmd": "uvicorn --host 0.0.0.0 --port 4200 --factory infrahub.prefect_server.app:create_infrahub_prefect",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "task-manager-db",
+     "template": "linux",
+     "icon": "database",
+     "image": "postgres:18-alpine",
+     "env": {
+      "POSTGRES_DB": "prefect",
+      "POSTGRES_USER": "prefect",
+      "POSTGRES_PASSWORD": "${secret:task_db_password}"
+     },
+     "volumes": [
+      {
+       "name": "pgdata",
+       "path": "/var/lib/postgresql"
+      }
+     ],
+     "forwards": [],
+     "files": [],
+     "wait_for": [],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "pg_isready -q -d prefect -U prefect"
+       ],
+       "interval": 10,
+       "timeout": 5,
+       "retries": 10
+      }
+     },
+     "cpu": "1",
+     "memory_mb": 512,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "database",
+     "template": "linux",
+     "icon": "database",
+     "image": "neo4j:2026.05.0-community",
+     "env": {
+      "NEO4J_AUTH": "neo4j/${secret:db_password}",
+      "NEO4J_dbms_security_procedures_unrestricted": "apoc.*",
+      "NEO4J_dbms_security_auth__minimum__password__length": "4",
+      "NEO4J_server_jvm_additional": "-XX:-UseBASE64Intrinsics"
+     },
+     "volumes": [
+      {
+       "name": "data",
+       "path": "/data"
+      },
+      {
+       "name": "logs",
+       "path": "/logs"
+      }
+     ],
+     "forwards": [],
+     "files": [],
+     "wait_for": [],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "wget -O /dev/null http://localhost:7474 || exit 1"
+       ],
+       "start-period": 10,
+       "interval": 5,
+       "timeout": 10,
+       "retries": 30
+      }
+     },
+     "cpu": "2",
+     "memory_mb": 2048,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "message-queue",
+     "template": "linux",
+     "icon": "",
+     "image": "rabbitmq:4.2.1-management",
+     "env": {
+      "RABBITMQ_DEFAULT_USER": "infrahub",
+      "RABBITMQ_DEFAULT_PASS": "${secret:broker_password}"
+     },
+     "volumes": [],
+     "forwards": [],
+     "files": [],
+     "wait_for": [],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "rabbitmq-diagnostics -q check_port_connectivity"
+       ],
+       "start-period": 10,
+       "interval": 5,
+       "timeout": 30,
+       "retries": 20
+      }
+     },
+     "cpu": "1",
+     "memory_mb": 512,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    },
+    {
+     "key": "cache",
+     "template": "linux",
+     "icon": "",
+     "image": "redis:8.4.0",
+     "env": {},
+     "volumes": [],
+     "forwards": [],
+     "files": [],
+     "wait_for": [],
+     "advanced": {
+      "healthcheck": {
+       "test": [
+        "CMD-SHELL",
+        "redis-cli ping | grep PONG"
+       ],
+       "interval": 5,
+       "timeout": 5,
+       "retries": 10
+      }
+     },
+     "cpu": "0.5",
+     "memory_mb": 256,
+     "entrypoint": "",
+     "cmd": "",
+     "exec": [],
+     "mgmt": true
+    }
+   ],
+   "steps": [],
+   "instance_settings": [],
+   "api": {},
+   "updated_by": null
+  }
+ ],
+ "registries": [
+  {
+   "name": "Docker Hub",
+   "url": "registry-1.docker.io",
+   "auth": "anonymous",
+   "username": "",
+   "secret_encrypted": "",
+   "is_default": false,
+   "last_test_ok": null,
+   "last_test_at": null,
+   "last_test_message": ""
+  },
+  {
+   "name": "GitHub Container Registry",
+   "url": "ghcr.io",
+   "auth": "anonymous",
+   "username": "",
+   "secret_encrypted": "",
+   "is_default": false,
+   "last_test_ok": null,
+   "last_test_at": null,
+   "last_test_message": ""
+  },
+  {
+   "name": "Arolo registry",
+   "url": "registry.arolo-solutions.com",
+   "auth": "anonymous",
+   "username": "",
+   "secret_encrypted": "",
+   "is_default": true,
+   "last_test_ok": null,
+   "last_test_at": null,
+   "last_test_message": ""
+  }
+ ],
+ "pack_sources": [
+  {
+   "name": "NetStudio packs",
+   "url": "https://github.com/Arolo-Solutions/netstudio-packs.git",
+   "default_ref": "main",
+   "auth": "none",
+   "username": "",
+   "secret_encrypted": "",
+   "ssh_public_key": "",
+   "host_key": "",
+   "host_key_at": null,
+   "host_key_pending": "",
+   "refs": {},
+   "fetched_at": null,
+   "last_error": ""
+  }
+ ]
+}

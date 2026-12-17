@@ -1,0 +1,108 @@
+{% load ui catalog_ui %}{% comment %}The fields of the template form, in the page and in the answer of
+templates:refill. That answer is swapped out of band: only the blocks named in `swap`
+(fields filled from the kind or the category, forward rows, note, previous kind and category)
+replace theirs; file inputs are never swapped. `marks`: fields showing the "kind" mark.{% endcomment %}
+<div id="refill-state" hidden{% if "state" in swap %} hx-swap-oob="true"{% endif %}><input type="hidden" name="kind_before" value="{{ editor.kind }}"><input type="hidden" name="category_before" value="{{ editor.category }}"></div>
+{% if form.stale %}
+<div class="callout callout--warning" role="alert">{% ic "alert" %}<div><b>The template was not saved</b><p>{% if template.updated_by %}{{ template.updated_by.get_full_name|default:template.updated_by.get_username }}{% else %}Someone{% endif %} saved it on {{ template.updated_at|local_datetime }}, after this page opened. Save again to replace their version with yours, or <a href="{% url 'templates:detail' template.pk %}">reload the page</a> to see it.</p></div></div>
+{% endif %}
+{% if editor.error_count %}
+<div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The template was not saved</b><p>{% if editor.error_count == 1 %}One field needs a fix, shown below.{% else %}{{ editor.error_count }} fields need a fix, shown below.{% endif %}</p>{% for error in form.non_field_errors %}{% if not form.stale or forloop.counter > 1 %}<p>{{ error }}</p>{% endif %}{% endfor %}</div></div>
+{% endif %}
+
+{# Tabs: every panel stays in the one form, saved together; static/js/stack-tabs.js shows one tab at a time and opens the first one with an error, which the server marks (TemplateEditor.error_tabs). Without it every panel shows. #}
+{% with bad=editor.error_tabs %}<nav class="tabs ns-page-tabs" id="template-tabs" data-page-tabs role="tablist" aria-label="Parts of the template" data-first-tab="{{ bad.0|default:'' }}" hidden>
+  <button type="button" role="tab" class="tab{% if 'general' in bad %} has-error{% endif %}" data-tab-target="general">General</button>
+  <button type="button" role="tab" class="tab{% if 'image' in bad %} has-error{% endif %}" data-tab-target="image">Image and resources</button>
+  <button type="button" role="tab" class="tab{% if 'access' in bad %} has-error{% endif %}" data-tab-target="access">Access and services <span class="cnt">{{ editor.services.rows|length }}</span></button>
+  <button type="button" role="tab" class="tab{% if 'config' in bad %} has-error{% endif %}" data-tab-target="config">Configuration</button>
+</nav>{% endwith %}
+
+<div class="panel" data-tab="general"><div class="phead"><h2>Identity</h2></div>
+  <div class="ct-form">
+    {% include "template/partials/field.html" with field=form.name %}
+    {% include "template/partials/field.html" with field=form.vendor %}
+    {% include "template/partials/field.html" with field=form.category help="Groups the template in the studio palette." %}
+    {% include "template/partials/field.html" with field=form.netmap_type %}
+    {% include "template/partials/field.html" with field=form.kind full=True help="Picking a kind fills what containerlab says of it, marked <span class='ct-kind-mark'>kind</span>. A value you change is kept." %}
+    <div class="ct-full" id="kind-note" aria-live="polite"{% if "note" in swap %} hx-swap-oob="innerHTML"{% endif %}>{% if kind_note %}<p class="callout callout--info ct-kind-note">{{ kind_note }}</p>{% endif %}</div>
+    <div class="ct-full">
+      <label class="form-label" for="{{ form.icon_file.id_for_label }}">Custom icon <span class="ns-opt">(optional)</span></label>
+      {% if template.icon_svg %}<div class="ct-icon-current ct-gap-sm"><img class="ct-icon-img" src="{{ template.icon_url }}" alt="Custom icon of {{ template.name }}" width="40" height="40"><span class="ns-muted">Drawn instead of the {{ template.netmap_type }} icon</span></div>{% endif %}
+      {{ form.icon_file }}{% for error in form.icon_file.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+      {% if template.icon_svg %}<div class="ct-gap-sm">{% include "template/partials/switch.html" with field=form.icon_remove %}</div>{% endif %}
+      <div class="form-text">SVG, PNG, JPEG, GIF or WebP, 256 KB at most, drawn 40 &times; 40 on the lab map and in the studio instead of the icon above. A square SVG reads best; scripts, links and <code>&lt;style&gt;</code> are removed from an SVG.{% if template.icon_svg %} Upload a file to replace it.{% endif %}</div>
+    </div>
+  </div></div>
+
+<div class="panel" data-tab="image"><div class="phead"><h2>Image and resources</h2></div>
+  {% if form.library_empty %}<div class="callout callout--warning ct-gap">{% ic "info" %}<div><b>The image library is empty</b><p>Pull or upload an image on the <a href="{% url 'images:list' %}">Images</a> page first.</p></div></div>
+  {% elif template and not template.default_image %}<div class="callout callout--warning ct-gap" id="template-no-image">{% ic "info" %}<div><b>This template has no image</b><p>{% if template.kind == "generic_vm" %}Its image is built from a Linux cloud image, a free download, so NetStudio ships none. Build it, upload it or pull it from your registry on the{% else %}Its image needs an account with the vendor, so NetStudio ships none. Upload the image or pull it from your registry on the{% endif %} <a href="{% url 'images:list' %}">Images</a> page, then choose it here as the default image. Until then a lab with a node of this template cannot start.</p></div></div>{% endif %}
+  <div class="ct-form">
+    {% include "template/partials/field.html" with field=form.default_image help="From the image library. Type to filter by reference, vendor or OS. Empty: the template has no image yet." %}
+    {% include "template/partials/field.html" with field=form.allowed_images help="Other versions a user can pick on a node. Type to filter, Enter to add or remove." %}
+    {% include "template/partials/field.html" with field=form.if_pattern help="<code>{n}</code> is the interface number: <code>e1-{n}</code>, <code>eth{n}</code>." %}
+    {% include "template/partials/field.html" with field=form.if_max unit="max" %}
+    {% include "template/partials/field.html" with field=form.if_start help="<code>{n}</code> of the first data interface: 0 for <code>Gi0-0-0-0</code> (XRd), 1 for <code>e1-1</code>." %}
+    {% include "template/partials/field.html" with field=form.cpu unit="vCPU" %}
+    {% include "template/partials/field.html" with field=form.memory_gb unit="GB" %}
+    <div class="ct-full">{% include "template/partials/switch.html" with field=form.allow_any_image note="(for apps)" %}</div>
+  </div></div>
+
+<div class="panel" data-tab="access"><div class="phead"><h2>Login and console</h2></div>
+  <div class="ct-form">
+    {% include "template/partials/field.html" with field=form.credentials_username help="Rendered as containerlab <code>credentials:</code> and shown to users. A node can override it." %}
+    {% include "template/partials/field.html" with field=form.credentials_password help="Stored encrypted. Not a secret for users: shown with the login, as lab images ship with known logins." %}
+    {% include "template/partials/field.html" with field=form.credentials_hint help="Shown to users when no default username is set." %}
+    <div class="ct-not-app">{% include "template/partials/field.html" with field=form.console_command help="What the Console runs in the container of cEOS, SR Linux, XRd or cRPD (<code>docker exec</code>, no shell). Empty: <code>Cli -p 15</code>, <code>sr_cli</code>, <code>/pkg/bin/xr_cli.sh</code>, <code>cli</code>. FortiGate, PAN-OS, N9Kv, C8000V, OcNOS, RouterOS and generic VM use their serial console." %}</div>
+  </div>
+</div>
+
+<div class="panel" data-tab="access"><div class="phead"><h2>Management services</h2></div>
+  <input type="hidden" name="svc_present" value="1">
+  <div id="svc-rows"{% if "services" in swap %} hx-swap-oob="true"{% endif %}>{% for row in editor.services.rows %}{% include "template/partials/svc_row.html" with protocols=protocols service_choices=service_choices %}{% endfor %}</div>
+  <template id="tpl-svc">{% include "template/partials/svc_row.html" with row=None %}</template>
+  <button type="button" class="btn btn-ghost btn-sm mb-3" data-row-add="tpl-svc" data-row-into="#svc-rows">{% ic "plus" %}Add a service</button>
+  <div class="form-text mb-3">The ports management tools talk to (SSH, NETCONF, gNMI, SNMP...). A service on new nodes is ticked when a node is added: its port is forwarded. SSH on 22/tcp is the default for routers and firewalls, nothing for apps.</div>
+
+  <span class="form-label d-block">Other port forwards</span>
+  <div class="ct-fwd ct-fwd-head" aria-hidden="true"><span>Port</span><span>Protocol</span><span>Description</span><span>Web app</span><span></span></div>
+  <div id="fwd-rows">{% for row in editor.port_forwards.rows %}{% include "template/partials/fwd_row.html" with protocols=protocols webs=webs %}{% endfor %}</div>
+  <template id="tpl-fwd">{% include "template/partials/fwd_row.html" with row=None %}</template>
+  <button type="button" class="btn btn-ghost btn-sm mb-3" data-row-add="tpl-fwd" data-row-into="#fwd-rows">{% ic "plus" %}Add a port</button>
+  <div class="form-text mb-3">Proposed when a node is added, with the services ticked; the user keeps or removes them. For the ports that are not a management service (BGP, a web UI). Web app: the forward of a new node is published on the lab gateway; existing nodes keep their setting.</div>
+</div>
+
+<div class="panel" data-tab="config"><div class="phead"><h2>Boot configuration</h2></div>
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.startup_config.id_for_label }}">Startup configuration <span class="ns-opt">(optional)</span></label>{{ form.startup_config }}{% for error in form.startup_config.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    <div class="form-text">Used when the node has no saved configuration. <code>{% templatetag openvariable %} node_name {% templatetag closevariable %}</code> is replaced by the node name.</div>
+    <div class="ct-file">{{ form.startup_file }}{% for error in form.startup_file.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}<div class="form-text">Or upload a text file: it replaces the text above.</div></div>
+  </div>
+
+  <div class="mb-3">
+    <label class="form-label" for="{{ form.license_file.id_for_label }}">License file <span class="ns-muted">(for the kinds that need one)</span></label>
+    {% if template.has_license %}<div class="ns-cmd ct-gap-sm">{% ic "key" %}<code>{{ template.license_filename|default:"license" }} · stored encrypted</code></div>{% endif %}
+    {{ form.license_file }}{% for error in form.license_file.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    {% if template.has_license %}<div class="ct-gap-sm">{% include "template/partials/switch.html" with field=form.license_remove %}</div>{% endif %}
+    <div class="form-text">Never shown back. Written in the lab folder at each start and passed as containerlab <code>license:</code>; a node can have its own.{% if template.has_license %} Upload a file to replace it.{% endif %}</div>
+  </div>
+  <div class="ct-form mb-3">
+    <div id="f-config_extraction"{% if "config_extraction" in swap %} hx-swap-oob="true"{% endif %}><span class="form-label d-block">Configuration extraction</span>{% include "template/partials/switch.html" with field=form.config_extraction %}<div class="form-text">Off for apps and for the linux and generic_vm kinds. Routers and firewalls keep saved configurations either way (upload, Import, Git).</div></div>
+    {% include "template/partials/field.html" with field=form.clab_type help="containerlab <code>type:</code> (<code>ixr-d2l</code>, <code>autonomous</code>...). Empty: the kind default. A node can override it." %}
+  </div>
+
+  <span class="form-label d-block">Environment variables</span>
+  {% if editor.env.error %}<div class="invalid-feedback d-block">{{ editor.env.error }}</div>{% endif %}
+  <div id="env-rows">{% for row in editor.env.rows %}{% include "template/partials/env_row.html" %}{% endfor %}</div>
+  <template id="tpl-env">{% include "template/partials/env_row.html" with row=None %}</template>
+  <button type="button" class="btn btn-ghost btn-sm mb-3" data-row-add="tpl-env" data-row-into="#env-rows">{% ic "plus" %}Add a variable</button>
+</div>
+
+<div class="panel" data-tab="config"><div class="phead"><h2>Volumes <span class="ns-muted">(apps only)</span></h2></div>
+  {% if editor.volumes.error %}<div class="callout callout--danger ct-gap-sm">{% ic "alert" %}<div><p>{{ editor.volumes.error }}</p></div></div>{% endif %}
+  <div id="vol-rows">{% for row in editor.volumes.rows %}{% include "template/partials/vol_row.html" %}{% endfor %}</div>
+  <template id="tpl-vol">{% include "template/partials/vol_row.html" with row=None %}</template>
+  <button type="button" class="btn btn-ghost btn-sm mb-3 ct-app-only" data-row-add="tpl-vol" data-row-into="#vol-rows">{% ic "plus" %}Add a volume</button>
+  <div class="form-text mb-3">Name and mount path of the Docker volumes proposed when an app is added. Their data is kept on the lab host from one run to the next.<span class="ct-not-app"> Routers and firewalls keep their state through saved configurations: not available for this category.</span></div>
+</div>

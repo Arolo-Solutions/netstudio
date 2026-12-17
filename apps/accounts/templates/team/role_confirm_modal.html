@@ -1,0 +1,11 @@
+{% load ui %}{% modal "role-confirm-modal" %}
+  {% url 'accounts:user_role' u.pk as role_url %}<form method="post" action="{{ role_url }}" hx-post="{{ role_url }}" hx-target="#user-{{ u.pk }}" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}
+    <input type="hidden" name="role" value="{{ new_role }}"><input type="hidden" name="confirm" value="1">
+    {% modal_header "alert" tone="amber" %}Make {{ u.get_full_name|default:u.get_username }} {% if new_role == "administrator" %}an{% else %}a{% endif %} {{ new_role.label }}?{% endmodal_header %}
+    <div class="modal-body">{% include "team/partials/role_confirm_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary">Make {{ new_role.label }}</button></div>
+  </form>
+{% endmodal %}
+{# The row with the role still in force: Cancel leaves a select that tells the truth. #}
+<template>{% include "team/partials/user_row.html" with oob=True %}</template>

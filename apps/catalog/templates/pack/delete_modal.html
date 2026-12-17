@@ -1,0 +1,8 @@
+{% load ui %}{% modal "pack-delete-modal" %}
+  <form method="post" action="{% url 'packs:delete' pack.pk %}" hx-post="{% url 'packs:delete' pack.pk %}" hx-swap="none" hx-disabled-elt="find button">
+    {% csrf_token %}{% if from_page %}<input type="hidden" name="from" value="page">{% elif from_source %}<input type="hidden" name="from" value="source">{% endif %}
+    {% modal_header "trash" tone="rose" %}{% if usage.in_use %}{{ pack.name }} cannot be {% if pack.source_id %}removed{% else %}deleted{% endif %} yet{% else %}{% if pack.source_id %}Remove{% else %}Delete{% endif %} {{ pack.name }}?{% endif %}{% modal_sub %}{% if usage.in_use %}Used by {{ usage.text }}.{% else %}No lab uses it.{% endif %}{% endmodal_header %}
+    <div class="modal-body">{% include "pack/partials/delete_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>{% if not usage.in_use %}<button type="submit" class="btn btn-danger">{% if pack.source_id %}Remove the pack{% else %}Delete pack{% endif %}</button>{% endif %}</div>
+  </form>
+{% endmodal %}

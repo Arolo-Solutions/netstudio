@@ -1,0 +1,11 @@
+{% load ui %}{# The install command of a fresh token (shown once), or how to get a new one. #}
+{% include "host/partials/loopback_warning.html" %}
+{% if fresh_token %}
+<p>It installs the daemon as a system service, starts it and registers the host. The token works once and expires on <b>{{ active_token.expires_at|local_datetime }}</b>.</p>
+{% include "host/partials/cmd.html" with command=install_command %}
+<p class="ns-muted hs-section">Copy it now: the token is shown only once. Lost it or it expired? <a href="{% url 'hosts:token' host.pk %}" hx-get="{% url 'hosts:token' host.pk %}" hx-target="#modal-container">Generate a new one</a>. The previous token stops working.</p>
+{% elif active_token %}
+<div class="callout callout--info">{% ic "key" %}<div><b>The command was shown when its token was generated</b><p>The token stays valid until {{ active_token.expires_at|local_datetime }}, but NetStudio keeps only its hash. Generate a new token to see a command again; the previous token stops working.</p></div><div class="callout__actions"><a class="btn btn-sm btn-navy" href="{% url 'hosts:token' host.pk %}" hx-get="{% url 'hosts:token' host.pk %}" hx-target="#modal-container">Generate a new token</a></div></div>
+{% else %}
+<div class="callout callout--warning">{% ic "key" %}<div><b>No valid enrollment token</b><p>The last token was used, revoked or has expired. Generate a new one to get the install command.</p></div><div class="callout__actions"><a class="btn btn-sm btn-navy" href="{% url 'hosts:token' host.pk %}" hx-get="{% url 'hosts:token' host.pk %}" hx-target="#modal-container">Generate a token</a></div></div>
+{% endif %}

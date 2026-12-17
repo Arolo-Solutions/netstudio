@@ -1,0 +1,28 @@
+{% load ui %}{# Import into this lab, from the menu of the lab: pick a file, see what it changes (nodes, links, port forwards, configurations), then import. A running lab takes port forwards and configurations only: anything else asks to stop it. #}{% url 'labs:import-into' lab.pk as import_url %}{% modal "m-import-into" %}
+  {% modal_header "upload" %}Import into {{ lab.name }}{% modal_sub %}{% if token %}{{ file_name }}: what the import changes in the lab.{% else %}A <code>.clab.yml</code>, or a zip as Export writes it. You see what it changes before anything is saved.{% endif %}{% endmodal_header %}
+  <form novalidate method="post" enctype="multipart/form-data" action="{{ import_url }}" hx-post="{{ import_url }}" hx-encoding="multipart/form-data" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {% if blocker %}<div class="callout callout--warning" id="import-into-blocker" role="alert">{% ic "alert" %}<div><b>Nothing can be imported now</b><p>{{ blocker }}</p></div></div>
+      {% elif token %}<input type="hidden" name="token" value="{{ token }}">
+      {% if preview.empty %}<div class="callout callout--info" id="import-into-same">{% ic "info" %}<div><b>Nothing changes</b><p>The file holds the same nodes, links, port forwards and configurations as the lab.</p></div></div>
+      {% else %}
+      {% if preview.needs_stop %}<div class="callout callout--warning" id="import-into-stop" role="alert">{% ic "alert" %}<div><b>Stop the lab first</b><p>{{ lab.name }} is running: nodes, links and node settings change only on a stopped lab. Stop it (a pause is not enough), then import the file again. Port forwards and configurations alone are imported while it runs.</p></div></div>{% endif %}
+      {% if preview.changes %}<div class="mb-3"><span class="form-label d-block">Topology</span><ul class="lab-import-changes" id="import-into-changes">{% for line in preview.changes %}<li>{{ line }}</li>{% endfor %}</ul>{% if running and not preview.needs_stop %}<div class="form-text">The port forwards wait for the next start, or for Apply now on the Access tab.</div>{% endif %}</div>{% endif %}
+      {% if preview.configs %}<div class="mb-3"><span class="form-label d-block">Configurations</span><ul class="lab-import-changes" id="import-into-configs">{% for name in preview.configs %}<li>{{ name }}: new saved version from the file</li>{% endfor %}</ul><div class="form-text">{% if running %}Used at the next boot of the node: the running node is not changed.{% else %}Used at the next start.{% endif %}</div></div>{% endif %}
+      {% endif %}
+      {% for notice in preview.warnings %}<div class="callout callout--warning mt-3">{% ic "info" %}<div><b>{{ notice.title }}</b>{% if notice.detail %}<p>{{ notice.detail }}</p>{% endif %}</div></div>{% endfor %}
+      {% else %}
+      <div class="mb-3"><label class="form-label" for="{{ form.file.id_for_label }}">Topology file</label>{{ form.file }}{% for error in form.file.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% empty %}<div class="form-text">Nodes are matched by name: they keep their saved versions, volumes and host ports. Nodes the file does not have are removed.{% if running %} {{ lab.name }} is running: only port forwards and configurations change while it runs.{% endif %}</div>{% endfor %}</div>
+      {% if expired %}<div class="callout callout--warning" role="alert">{% ic "alert" %}<div><b>Pick the file again</b><p>{{ expired }}</p></div></div>{% endif %}
+      {% for notice in preview.errors %}<div class="callout callout--danger mt-3" role="alert">{% ic "alert" %}<div><b>{{ notice.title }}</b>{% if notice.detail %}<p>{{ notice.detail }}</p>{% endif %}</div></div>{% endfor %}
+      {% endif %}
+    </div>
+    <div class="modal-footer">
+      {% if token and preview.needs_stop %}<button class="btn btn-outline-secondary" type="button" data-close>Close</button><a class="btn btn-primary" href="{% url 'labs:stop' lab.pk %}" hx-get="{% url 'labs:stop' lab.pk %}" hx-target="#modal-container" data-action="import-into-stop">{% ic "stop" %}Stop the lab…</a>
+      {% elif token and preview.empty %}<button class="btn btn-primary" type="button" data-close>Close</button>
+      {% elif token %}<button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit" data-action="import-into-confirm">Import</button>
+      {% else %}<button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if blocker %} disabled{% endif %} data-action="import-into-preview">Show the changes</button>{% endif %}
+    </div>
+  </form>
+{% endmodal %}

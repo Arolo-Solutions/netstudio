@@ -1,0 +1,2 @@
+{% load ui %}{% if refused %}<div class="callout callout--warning" role="alert">{% ic "alert" %}<div><b>Cannot be deleted</b><p>{{ refused }}</p></div></div>
+{% else %}<p>The image is removed from the library{% if plan.copies|length > 1 %}, with {{ plan.copies|length|add:"-1" }} older cop{{ plan.copies|length|add:"-1"|pluralize:"y,ies" }} of it{% endif %}. {{ plan.freed_bytes|filesizeformat }} freed. To use it again, {% if image.source == "registry" and image.registry %}pull it again from {{ image.registry.name }}{% else %}upload it again{% endif %}.</p>{% endif %}

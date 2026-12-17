@@ -1,0 +1,71 @@
+{% load ui %}<div id="builds-pane"{% if oob %} hx-swap-oob="true"{% endif %}>{% url 'images:list' as list_url %}{% if has_active_build %}<div hidden hx-get="{{ list_url }}?tab=builds" hx-select="#builds-pane" hx-target="#builds-pane" hx-ext="morph" hx-swap="morph:outerHTML" hx-trigger="every 3s"></div>{% endif %}
+  <div class="ar-toolbar"><span class="spacer"></span>{% url 'images:build_source_new' as new_url %}<a class="btn btn-outline-secondary btn-sm" href="{{ new_url }}" hx-get="{{ new_url }}" hx-target="#modal-container">{% ic "plus" %}Add build source</a></div>
+  {% if sources %}
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Build source</th><th>Repository</th><th>Commit</th><th>Recipes</th><th></th></tr></thead>
+    <tbody>
+    {% for source in sources %}
+      <tr class="p2-spacer"><td colspan="5"></td></tr>
+      <tr class="p2-row" id="build-source-{{ source.pk }}">
+        <td><span class="p2-model">{{ source.name }}</span><div class="ns-sub">{{ source.get_auth_display }}</div></td>
+        <td class="p2-mono">{{ source.url }}<div class="ns-sub ns-mono">{{ source.ref }}</div></td>
+        <td>{% if source.commit %}<span class="ns-mono">{{ source.short_commit }}</span><div class="ns-sub">scanned {{ source.scanned_at|local_datetime }}</div>{% else %}<span class="badge--gray">Not scanned</span>{% endif %}{% if source.last_error %}<div class="ns-sub ns-danger-text">{{ source.last_error }}</div>{% endif %}{% if source.is_ssh and source.ssh_public_key and not source.commit %}<div class="ns-sub">Add the public key on the repository, then scan.</div>{% endif %}</td>
+        <td>{% if source.recipes %}<div class="ns-hosts">{% for path in source.recipes %}<span class="chip ns-mono">{{ path }}</span>{% endfor %}</div>{% else %}<span class="ns-muted">none</span>{% endif %}</td>
+        <td><div class="p2-actions">
+          {% url 'images:build_source_scan' source.pk as scan_url %}<form method="post" action="{{ scan_url }}" hx-post="{{ scan_url }}" hx-target="#builds-pane" hx-swap="outerHTML" hx-disabled-elt="find button">{% csrf_token %}<button class="iconbtn" type="submit" data-tip="Scan the recipes again" aria-label="Scan {{ source.name }}">{% ic "refresh" %}</button></form>
+          {% if source.recipes %}{% url 'images:build' as build_url %}<a class="iconbtn" href="{{ build_url }}?source={{ source.pk }}" hx-get="{{ build_url }}?source={{ source.pk }}" hx-target="#modal-container" data-tip="Build an image" aria-label="Build an image from {{ source.name }}">{% ic "box" %}</a>{% endif %}
+          {% url 'images:build_source_edit' source.pk as edit_url %}<a class="iconbtn" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container" data-tip="Edit" aria-label="Edit {{ source.name }}">{% ic "edit" %}</a>
+          {% url 'images:build_source_delete' source.pk as delete_url %}<a class="iconbtn danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container" data-tip="Delete: built images stay in the library" aria-label="Delete {{ source.name }}">{% ic "trash" %}</a>
+        </div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel"><div class="empty">{% ic "git" %}<h3>No build sources</h3><p>Declare a vrnetlab repository (the upstream project by default, or your fork) to build FortiGate, PAN-OS, Nexus 9000v or Catalyst 8000V images from their vendor disk image.</p></div></div>
+  {% endif %}
+
+  <h3 class="ns-section-title">Builds</h3>
+  {% if builds %}
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Image</th><th>Recipe</th><th>Vendor file</th><th>Build host</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    {% for build in builds %}
+      <tr class="p2-spacer"><td colspan="6"></td></tr>
+      <tr class="p2-row" id="build-{{ build.pk }}">
+        <td><span class="p2-model ns-mono">{{ build.target_reference }}</span><div class="ns-sub">{{ build.created_at|local_datetime }}{% if build.created_by %} by {{ build.created_by.get_full_name|default:build.created_by.get_username }}{% endif %}</div></td>
+        <td><span class="ns-mono">{{ build.recipe }}</span><div class="ns-sub ns-mono">@ {{ build.short_commit }}</div></td>
+        <td><span class="ns-mono" data-tip="{{ build.vendor_filename }}">{{ build.vendor_filename|truncatechars:32 }}</span><div class="ns-sub ns-mono">{{ build.short_sha256 }} · {{ build.vendor_size_bytes|filesizeformat }}</div></td>
+        <td class="ns-mono">{{ build.host.name|default:"deleted host" }}</td>
+        <td>{% if build.status == "succeeded" %}<span class="badge--green">Built</span>{% elif build.status == "failed" %}<span class="badge--rose">Failed</span>{% else %}<span class="badge--blue">{{ build.get_status_display }}</span>{% endif %}{% if build.is_active and build.steps %}{% include "operation/partials/steps.html" with steps=build.steps %}{% endif %}{% if build.status_message and build.status == "failed" %}<div class="ns-sub">{{ build.status_message }}</div>{% endif %}{% if build.pushed_at %}<div class="ns-sub ns-mono">pushed to {{ build.pushed_to }}</div>{% endif %}{% if build.template %}<div class="ns-sub">template {{ build.template.name }}</div>{% endif %}</td>
+        <td><div class="p2-actions">{% if build.status == "preparing" or build.status == "building" %}{% url 'images:build_cancel' build.pk as cancel_url %}<form method="post" action="{{ cancel_url }}" hx-post="{{ cancel_url }}" hx-target="#builds-pane" hx-swap="outerHTML" hx-disabled-elt="find button" hx-confirm="Cancel the build of {{ build.target_reference }}? make is stopped on the host.">{% csrf_token %}<button class="iconbtn danger" type="submit" data-tip="Cancel the build" aria-label="Cancel the build of {{ build.target_reference }}">{% ic "x" %}</button></form>{% endif %}{% if build.operation_id %}<button class="iconbtn" type="button" data-tip="Steps and log" aria-label="Log of the build of {{ build.target_reference }}" aria-controls="build-log-{{ build.pk }}" aria-expanded="false" data-build-log="build-log-{{ build.pk }}">{% ic "list" %}</button>{% endif %}</div></td>
+      </tr>
+      {% if build.operation_id %}<tr class="ns-build-log" id="build-log-{{ build.pk }}" hidden><td colspan="6">{% include "operation/partials/steps.html" with steps=build.steps %}{% include "operation/partials/log.html" with lines=build.log_lines %}</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel"><div class="empty">{% ic "box" %}<h3>No builds yet</h3><p>"Build an image" runs make on a build host with the vendor disk image, then adds the image to the library.</p></div></div>
+  {% endif %}
+
+  <h3 class="ns-section-title">Vendor files</h3>
+  {% if vendor_files %}
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Vendor file</th><th>Size</th><th>Uploaded</th><th>Kept by</th><th></th></tr></thead>
+    <tbody>
+    {% for upload in vendor_files %}
+      <tr class="p2-spacer"><td colspan="5"></td></tr>
+      <tr class="p2-row" id="vendor-file-{{ upload.pk }}">
+        <td><span class="p2-model ns-mono">{{ upload.filename }}</span><div class="ns-sub ns-mono">sha256:{{ upload.sha256|slice:":16" }}</div></td>
+        <td class="ns-mono">{{ upload.size_bytes|filesizeformat }}</td>
+        <td>{{ upload.created_at|local_datetime }}{% if upload.uploaded_by %}<div class="ns-sub">by {{ upload.uploaded_by.get_full_name|default:upload.uploaded_by.get_username }}</div>{% endif %}</td>
+        <td>{% if upload.in_use %}<span class="badge--blue">Build running</span>{% elif upload.kept_by %}{% for build in upload.kept_by %}<div class="ns-mono">{{ build.target_reference }}</div>{% endfor %}{% else %}<span class="ns-muted">Removed within 24 h</span>{% endif %}</td>
+        <td><div class="p2-actions">{% if upload.in_use %}<button class="iconbtn danger" type="button" disabled data-tip="A running build uses it" aria-label="Delete {{ upload.filename }}">{% ic "trash" %}</button>{% else %}{% url 'images:vendor_file_delete' upload.pk as delete_url %}<form method="post" action="{{ delete_url }}" hx-post="{{ delete_url }}" hx-target="#builds-pane" hx-swap="outerHTML" hx-disabled-elt="find button" hx-confirm="Delete the vendor file {{ upload.filename }}? The builds keep its name and SHA-256; a new build needs it uploaded again.">{% csrf_token %}<button class="iconbtn danger" type="submit" data-tip="Delete: the builds keep its name and SHA-256" aria-label="Delete {{ upload.filename }}">{% ic "trash" %}</button></form>{% endif %}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="panel"><div class="empty">{% ic "upload" %}<h3>No vendor files</h3><p>A vendor disk image uploaded in "Build an image" stays here while a build needs it, or when a build keeps it.</p></div></div>
+  {% endif %}
+</div>

@@ -1,0 +1,425 @@
+/* NetStudio glue on top of arolo-ui.css and arolo-shell.css. Tokens only, no hex.
+   Keep it short: anything reusable goes into the design book first. */
+
+/* Amber pair: the book's --amber-ink #DC8A00 on --amber-bg
+   #FEF3C7, and #FEF3C7 on #DC8A00 in dark mode, give 2.5:1, under WCAG AA (4.5:1) for the
+   text of warning callouts, amber badges and chips. Both are re-derived from the brand tokens:
+   light ink = 35 % --amber in --ink (6.7:1 on --amber-bg, 7.5:1 on --card); dark surface =
+   35 % --amber in --canvas (6.7:1 under --amber-ink). Every rule of the book that uses the
+   pair follows. To move into the design book, then delete here. */
+:root:not([data-bs-theme="dark"]) { --amber-ink: color-mix(in srgb, var(--amber) 35%, var(--ink)); }
+:root[data-bs-theme="dark"] { --amber-bg: color-mix(in srgb, var(--amber) 35%, var(--canvas)); }
+/* The book dims the text of a callout to 85 %: kept at full strength on the warning one. */
+.callout--warning p { opacity: 1; }
+/* --blue on the amber surface is 3.2:1 (light) and 2.1:1 (dark): links take the callout ink,
+   the underline tells them apart. */
+.callout--warning a:not(.btn):not(.iconbtn) { color: inherit; text-decoration: underline; }
+
+/* Components that set `display` would otherwise ignore the hidden attribute. */
+[hidden] { display: none !important; }
+
+/* The icon sprites inlined once per page ({% icon_sprites %}). */
+.ns-sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* Theme toggle: the moon in light mode, the sun in dark mode, without waiting for JS. */
+[data-bs-theme="dark"] .ns-if-light, [data-bs-theme="light"] .ns-if-dark { display: none; }
+
+/* Page title: Bootstrap's h1 line-height of 1.2 made the descenders of the title touch the
+   subtitle pulled up by .page-sub (-.4rem). The book's normal line height gives a gap of
+   about 6px. */
+.page-head h1, .dev-head h1 { line-height: normal; }
+/* The subtitle inside the head, as on the book's dashboard and detail pages (their inline
+   margin: 2px 0 0). The title block shrinks before the actions do, so a long subtitle wraps
+   under the title and the actions stay on its right. */
+.page-head .page-sub { margin: 2px 0 0; }
+.page-head > div:not(.actions) { flex: 1 1 20rem; min-width: 0; }
+
+/* Rail entries whose page does not exist yet. */
+.ar-rail__link.is-disabled { opacity: .45; cursor: default; pointer-events: none; }
+
+/* Toasts: the failure variant of the book's check badge. A toast only informs: clicks go
+   through it to the row actions it may cover at the bottom right (a link in it stays live). */
+.ar-toast .ok.bad { background: var(--rose); }
+/* Above the modal overlay (.ar-overlay, z-index 1200): a toast is the only feedback of a request
+   sent from a dialog that failed, so it must not sit under the blurred backdrop. */
+.ar-toast-stack { z-index: 1300; max-width: min(480px, calc(100vw - 40px)); }
+/* A long word (a team name without spaces) wraps instead of widening the toast over the rail. */
+.ns-toast__text { min-width: 0; overflow-wrap: anywhere; }
+.ar-toast-stack, .ar-toast-stack .ar-toast { pointer-events: none; }
+.ar-toast-stack .ar-toast a { pointer-events: auto; }
+/* The close button of a toast (main.js): errors, warnings and the end of an operation stay
+   until it is clicked. */
+.ns-toast__close { flex: none; margin-left: auto; display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: rgba(239, 246, 255, .7); cursor: pointer; pointer-events: auto; }
+.ns-toast__close:hover, .ns-toast__close:focus-visible { background: rgba(239, 246, 255, .14); color: #fff; }
+.ns-toast__close .ic { width: 14px; height: 14px; }
+
+/* Small text at 4.5:1 or more in both themes (the book's muted Gray 400 and Blue are about
+   2.5:1 and 3.4:1 at this size): the tab counters in Gray 500 / Gray 400, the counter of the
+   active tab on its light blue tint, a link inside a chip (the host of a lab) in the ink of
+   that tint, underlined in blue. */
+.tabs .tab .cnt { color: var(--muted); }
+.tabs .tab.active .cnt { color: var(--blue-ink); background: var(--blue-bg); border-radius: 4px; padding: 0 .3rem; }
+.chip .p2-link { color: var(--blue-ink); text-decoration: underline; text-decoration-color: var(--blue); text-underline-offset: 2px; }
+
+/* Skip link (base.html): the first stop of Tab, shown only while it has the focus. */
+.ns-skip:focus { position: fixed; top: 8px; left: 8px; z-index: 2000; padding: .5rem .9rem; border-radius: var(--ctl-radius); background: var(--navy); color: #fff; font-weight: 500; text-decoration: none; outline: 2px solid var(--blue); outline-offset: 2px; }
+.ar-main:focus { outline: none; }
+
+/* Icon buttons show their tooltip on keyboard focus too (the book shows it on hover only). */
+.iconbtn[data-tip]:focus-visible::after { opacity: 1; transform: translateY(-50%) translateX(0); }
+.iconbtn[data-tip]:focus-visible::before { opacity: 1; }
+.iconbtn[data-tip].tip-below:focus-visible::after { transform: translateX(-50%) translateY(0); }
+
+/* Modals: htmx loads `.ar-overlay.ns-modal > .modal-content` into #modal-container. */
+.ns-modal { overflow-y: auto; padding: 12vh 24px 24px; }
+.ns-modal > .modal-content { width: 100%; max-width: 560px; }
+.ns-modal > .modal-content.ns-wide { max-width: 860px; }
+body.ns-modal-open { overflow: hidden; }
+/* A long name without spaces (a team, a lab) wraps in the dialog title instead of widening it. */
+.ns-modal .modal-titles { min-width: 0; }
+.ns-modal .modal-title { overflow-wrap: anywhere; }
+
+/* Error pages (base_error.html): no rail, a centred card. */
+.ns-error { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.ns-error__card { max-width: 460px; text-align: center; }
+.ns-error__logo { height: 36px; margin-bottom: 28px; }
+.ns-error__code { font-family: var(--mono); font-size: .85rem; color: var(--muted); margin-bottom: .4rem; }
+.ns-error__card h1 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.02em; margin: 0 0 .6rem; }
+.ns-error__card p { color: var(--muted); margin: 0 0 1.4rem; }
+
+/* Small text helpers used by the app pages. */
+.ns-muted { color: var(--muted); }
+.ns-mono { font-family: var(--mono); font-size: .86em; }
+.form-control.ns-mono { font-size: .86rem; }
+.ns-gap { margin-top: 18px; }
+.is-invalid ~ .invalid-feedback { display: block; }
+
+/* A command to copy (host install, uninstall). */
+.ns-cmd { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12.5px; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; padding: 8px 8px 8px 12px; }
+.ns-cmd code { flex: 1 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; background: none; padding: 0; color: var(--ink); }
+/* The new API token and its Claude Code command: the commands scroll inside the callout. */
+.ns-token-created > div { flex: 1 1 auto; min-width: 0; }
+
+/* Use meters (host CPU, memory, disk; studio memory) are the book's .bar. The width of its <i>
+   is a class in steps of 5 % (no inline style): `ns-w-<n>`, set by the `Usage.step` of
+   apps/hosts/facts.py. */
+.bar > i.ns-w-5 { width: 5%; } .bar > i.ns-w-10 { width: 10%; } .bar > i.ns-w-15 { width: 15%; } .bar > i.ns-w-20 { width: 20%; }
+.bar > i.ns-w-25 { width: 25%; } .bar > i.ns-w-30 { width: 30%; } .bar > i.ns-w-35 { width: 35%; } .bar > i.ns-w-40 { width: 40%; }
+.bar > i.ns-w-45 { width: 45%; } .bar > i.ns-w-50 { width: 50%; } .bar > i.ns-w-55 { width: 55%; } .bar > i.ns-w-60 { width: 60%; }
+.bar > i.ns-w-65 { width: 65%; } .bar > i.ns-w-70 { width: 70%; } .bar > i.ns-w-75 { width: 75%; } .bar > i.ns-w-80 { width: 80%; }
+.bar > i.ns-w-85 { width: 85%; } .bar > i.ns-w-90 { width: 90%; } .bar > i.ns-w-95 { width: 95%; } .bar > i.ns-w-100 { width: 100%; }
+
+/* Tabs of a form page (the book's .tabs, static/js/stack-tabs.js): they stay at the top while
+   the panels scroll; a tab whose panel holds an error has a red dot. */
+.ns-page-tabs { position: sticky; top: 0; z-index: 5; background: var(--canvas); }
+.tab.has-error::after { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); margin-left: 6px; vertical-align: 2px; }
+
+/* Danger zone: the last panel of a settings page, as the book's (pages/internal/settings),
+   with its .rows: one row per irreversible action, the button on the right. */
+.ns-danger { border-color: var(--rose-bg); }
+.ns-danger .phead h2 { color: var(--rose-ink); }
+.ns-danger .row-item .row-main b { white-space: normal; }
+
+/* Dropdown menu on a button (details/summary): the book's .menu, placed under the button. An
+   entry that cannot run yet is aria-disabled: muted, without hover (no href, its title says why). */
+details.ns-menu { position: relative; display: inline-block; }
+details.ns-menu > summary { list-style: none; }
+details.ns-menu > summary::-webkit-details-marker { display: none; }
+details.ns-menu > .menu { position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; z-index: 30; }
+.menu a { cursor: pointer; }
+/* A menu in the flow of a form: the results of a search under its field. */
+.ns-results { position: static; margin-top: 4px; min-width: 0; max-height: 14rem; overflow-y: auto; }
+.menu a[aria-disabled="true"], .menu a[aria-disabled="true"]:hover { color: var(--muted2); background: none; cursor: default; }
+
+/* Inline code in the ink colour, as in the design book (Bootstrap would make it pink). */
+code { color: var(--ink); }
+
+/* Helpers of the admin pages. */
+.ns-sub { font-size: .75rem; color: var(--muted); margin-top: .15rem; }
+.ns-nowrap { white-space: nowrap; }
+/* A cell of the book's .ar-grid-2 shrinks below its content (a long reference scrolls in its box
+   instead of widening the column). */
+.ar-grid-2 > * { min-width: 0; }
+.ns-form-panel { max-width: 640px; padding: 1.25rem; }
+/* "(optional)" after a field label, as the book's form page. */
+.ns-opt { color: var(--muted); font-weight: 400; }
+/* Footer of a form page, as the book's (pages/internal/form): Cancel is a ghost link. */
+.ns-form-actions { display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: 18px; }
+
+/* Progress of a transfer or of a KPI tile, on a native <progress> (the book's .bar has no
+   progress element), full width. */
+progress.ns-meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; display: block; appearance: none; width: 100%; margin-top: 6px; border: 0; }
+.ns-meter::-webkit-progress-bar { background: var(--line); }
+.ns-meter::-webkit-progress-value { background: var(--blue); }
+.ns-meter::-moz-progress-bar { background: var(--blue); }
+
+/* Segmented control over radio buttons (the book's .seg styles links and buttons). */
+.ns-seg__opt { display: inline-flex; align-items: center; padding: .3rem .7rem; border-radius: calc(var(--ctl-radius) - 2px); font-size: .8rem; font-weight: 500; color: var(--muted); cursor: pointer; }
+.ns-seg__opt input { position: absolute; opacity: 0; pointer-events: none; }
+.ns-seg__opt:has(input:checked) { background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(23, 39, 84, .08); }
+.ns-seg__opt:has(input:focus-visible) { outline: 2px solid var(--blue); }
+
+/* Registry form: credentials only without "Anonymous", label after the chosen kind. */
+form:has(input[name="auth"][value="anonymous"]:checked) .ns-creds { display: none; }
+form:has(input[name="auth"][value="token"]:checked) .ns-if-basic,
+form:not(:has(input[name="auth"][value="token"]:checked)) .ns-if-token { display: none; }
+.ar-toolbar .ns-muted { font-size: .85rem; }
+
+/* Pull dialog of the images library: repository list of the registry, scrolled. */
+.ns-form-panel--wide { max-width: 900px; }
+.ns-repos { border: 1px solid var(--line); border-radius: 8px; padding: 0 10px; max-height: 240px; overflow-y: auto; margin-bottom: 1rem; }
+.ns-repos .row-item { cursor: pointer; }
+.ns-repos .row-item.is-active b { color: var(--blue); }
+.ns-repos .row-main small { display: block; color: var(--muted); }
+/* Advanced select (js/advanced-select.js, and the repository combobox of js/pull-dialog.js).
+   Taken from the Prelude widget of the design book: a trigger that looks like a select, a panel
+   with a search box on top and the options below, the list capped and scrolled. To move into the
+   Arolo design book, then delete here. */
+.advanced-select { position: relative; }
+/* The server renders the whole widget (core/widgets/advanced_select.html): with JavaScript the
+   native select is hidden (it keeps the value); without it, only the native select shows. */
+html.js .advanced-select[data-as] > select { position: absolute; opacity: 0; pointer-events: none; width: 1px; min-width: 0; height: 1px; overflow: hidden; }
+html:not(.js) .advanced-select[data-as] > :not(select) { display: none; }
+.as-trigger { min-height: 2.4rem; display: flex; align-items: center; width: 100%; text-align: left; cursor: pointer; padding-right: 2.25rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; background-repeat: no-repeat; background-position: right .6rem center; background-size: 16px 12px; background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%2371717A' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e"); }
+.as-trigger:disabled { opacity: .6; cursor: not-allowed; }
+/* the trigger is a flex box: the chosen label ends with an ellipsis before the arrow */
+.as-trigger > .as-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.advanced-select.is-open > .as-trigger { border-color: var(--blue); box-shadow: var(--focus); }
+.as-menu { display: none; position: absolute; left: 0; right: 0; top: calc(100% + 2px); z-index: 30; background: var(--card); border: 1px solid var(--line); border-radius: 8px; box-shadow: var(--shadow-pop); overflow: hidden; }
+.advanced-select.is-open > .as-menu { display: block; }
+.as-search { padding: .5rem; border-bottom: 1px solid var(--line); background: var(--blue-bg); }
+.as-options { list-style: none; margin: 0; padding: 0; max-height: min(20rem, 50vh); overflow-y: auto; overscroll-behavior: contain; }
+.as-item { display: block; padding: .5rem .85rem; font-size: .85rem; cursor: pointer; color: var(--ink); }
+.as-item:hover, .as-item.is-kbd, .as-item.active { background: var(--blue-bg); color: var(--blue); }
+.as-item.is-disabled { color: var(--muted); cursor: not-allowed; background: none; }
+.as-item { display: flex; flex-direction: row; align-items: center; gap: 0; text-align: left; }
+.as-body { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
+/* State dot of an option (design book: green usable, rose failing, grey unavailable). */
+.as-dot { display: inline-block; flex: none; width: .5rem; height: .5rem; border-radius: 50%; margin-right: .6rem; }
+.as-label { overflow-wrap: anywhere; }
+.as-meta { font-size: .72rem; color: var(--muted); font-family: var(--font, inherit); }
+.as-item:hover .as-meta, .as-item.is-kbd .as-meta, .as-item.active .as-meta { color: inherit; opacity: .8; }
+.as-group { padding: .45rem .85rem .2rem; font-size: .7rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.as-none { padding: .5rem .85rem; font-size: .85rem; color: var(--muted); }
+.as-trigger.as-placeholder { color: var(--muted); }
+/* A multiple select is typed into in place: the field is the search box, with the chevron. */
+.as-input { cursor: text; }
+.as-input::placeholder { color: var(--muted); opacity: 1; }
+.as-input::-webkit-search-cancel-button { display: none; }
+.advanced-select.is-invalid + .invalid-feedback, .advanced-select.is-invalid ~ .invalid-feedback { display: block; }
+/* Multiple: the chosen options as the removable tags of the design book
+   (.tag .x, components "Chips, points, tags") above the trigger; a check box on each row. */
+.as-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.as-chips:not(:has(.as-chip:not([hidden]))) { display: none; }
+.as-chip[hidden] { display: none; }
+.as-chip { max-width: 100%; min-width: 0; }
+.as-chip-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag button.x { border: 0; background: none; padding: 0; flex: none; }
+.as-chip-remove:focus-visible { box-shadow: var(--focus); outline: 0; opacity: 1; }
+.as-check { flex: none; width: 16px; height: 16px; margin-right: .6rem; border: 1.5px solid var(--line); border-radius: 4px; display: grid; place-items: center; background: var(--card); color: transparent; }
+.as-check .ic { width: 12px; height: 12px; stroke-width: 2.4; color: #fff; visibility: hidden; }
+.as-item[aria-selected="true"] .as-check { background: var(--blue); border-color: var(--blue); }
+.as-item[aria-selected="true"] .as-check .ic { visibility: visible; }
+.as-multiple .as-body { flex: 1; }
+.as-body > * { max-width: 100%; white-space: normal; }
+.as-multiple .as-options { overflow-x: hidden; }
+/* The repository combobox: its search box is the field that is submitted, inside the panel. */
+.ns-repo-combo .as-search { position: relative; }
+.ns-repo-combo .as-search input { width: 100%; }
+.ns-repo-combo:not(.js-combo) .as-trigger { display: none; }
+.ns-repo-combo:not(.js-combo) .as-menu { display: block; position: static; box-shadow: none; }
+.ns-repos { margin: 0; }
+.as-menu .ns-repos { border: 0; border-radius: 0; padding: 0 10px; max-height: min(20rem, 50vh); }
+.ns-repos .row-item.is-kbd { background: var(--blue-bg); }
+.ns-repos .row-item--folder { border-bottom: 1px solid var(--line); }
+/* The folder panel (netos/): one box per image; its own Pull button replaces the dialog's. */
+.ns-folder { border: 1px solid var(--line); border-radius: 8px; padding: .25rem .6rem; max-height: 220px; overflow-y: auto; }
+.ns-folder__row, .ns-folder__all { display: flex; align-items: center; gap: .5rem; padding: .2rem 0; cursor: pointer; font-size: .85rem; }
+.ns-folder__all { margin-bottom: .25rem; }
+#pull-modal:has(#pull-folder) .modal-footer button[type="submit"], .ns-pull-page:has(#pull-folder) .pull-single-submit { display: none; }
+.ns-repos__empty { padding: .75rem 0; font-size: .85rem; color: var(--muted); }
+/* A pull in progress: skopeo gives no byte count, the meter runs without a value. */
+progress.ns-meter:indeterminate { background: linear-gradient(90deg, var(--line) 0%, var(--blue) 50%, var(--line) 100%) 0 0 / 200% 100%; animation: ns-meter-run 1.4s linear infinite; }
+progress.ns-meter:indeterminate::-webkit-progress-bar { background: transparent; }
+@keyframes ns-meter-run { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+/* Upload dialog: the book's .drop on a <label> around the file input, full width. */
+label.drop { display: block; cursor: pointer; }
+
+/* Operation log and steps: the live panel of
+   the lab page and the expanded rows of the activity. Dark Blue box, light text, one colour per
+   level of line. */
+/* The dark boxes (operation logs, the step terminal, the stop logs): Dark Blue with Light Blue
+   text in the light theme; in the dark theme --blue-bg turns Dark Blue too, so the box takes the
+   canvas and the ink (as the web terminal, terminals.css). */
+:root { --ns-dark-bg: var(--navy); --ns-dark-ink: var(--blue-bg); --ns-dark-line: color-mix(in srgb, var(--ns-dark-ink) 18%, var(--ns-dark-bg)); }
+[data-bs-theme="dark"] { --ns-dark-bg: var(--canvas); --ns-dark-ink: var(--ink); }
+.ns-log { font-family: var(--mono); font-size: 12px; line-height: 1.6; background: var(--ns-dark-bg); color: var(--ns-dark-ink); border-radius: 8px; padding: 12px 14px; max-height: 340px; overflow-y: auto; white-space: pre-wrap; word-break: break-word; margin: 0; }
+.ns-log .ok { color: var(--green); }
+.ns-log .warn { color: var(--amber); }
+.ns-log .err { color: var(--rose); }
+.ns-steps { flex-wrap: wrap; margin-bottom: 14px; }
+.steps .step.ns-failed { color: var(--rose-ink); font-weight: 500; }
+.steps .step.ns-failed i { background: var(--rose-bg); color: var(--rose-ink); border-color: transparent; }
+.steps .step.ns-failed i .ic { width: 12px; height: 12px; stroke-width: 2.5; }
+.ns-oplog__summary { margin-bottom: 12px; }
+.ns-choice { display: flex; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; cursor: pointer; margin-bottom: 8px; }
+.ns-choice:has(input:checked) { border-color: var(--blue); background: var(--blue-bg); }
+.ns-choice b { display: block; }
+.ns-choice small { color: var(--muted); }
+.ns-choice .form-check-input { flex: none; margin-top: 3px; }
+/* A radio group with none checked matches :indeterminate, which arolo-ui draws as the checkbox
+   dash: a radio stays a clean unchecked circle (Git pull dialog back with a missing choice). */
+.form-check-input[type="radio"]:indeterminate { background-color: var(--card); border-color: var(--muted2); background-image: none; }
+.form-check-input[type="radio"][aria-invalid="true"] { border-color: var(--rose-ink); }
+/* Bootstrap's .btn:disabled clears the background of a custom button: keep the navy one navy. */
+.btn-navy:disabled { background: var(--navy); border-color: var(--navy); color: #fff; }
+[data-bs-theme="dark"] .btn-navy:disabled { background: var(--blue-bg); border-color: var(--line); color: var(--ink); }
+/* Images library: Present on chips, Push to hosts rows, refused delete. */
+.ns-hosts { display: flex; gap: 4px; flex-wrap: wrap; }
+/* With the Vendor and OS columns the table is wider: a host name stays whole, and the
+   reference wraps after / and : (image_ref) instead of pushing the actions out. */
+.ns-hosts .chip { white-space: nowrap; }
+.p2-model.ns-ref { white-space: normal; }
+/* Tags of one repository: the repository row opens them with its chevron button; each
+   tag row is indented under it. The Activity tables use the same button for the log. */
+.ns-chev-btn { display: inline-grid; place-items: center; padding: 2px; border: 0; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
+.ns-chev-btn:hover { background: var(--line-soft); }
+.ns-chev-btn:focus-visible { box-shadow: var(--focus); outline: 0; }
+.ns-tag-row > td:nth-child(2) { padding-left: 1.75rem; }
+/* The tags are rows of their own, not a detail panel: the open row keeps its rounded card. */
+.ns-repo-row.open > td { border-bottom-color: var(--line); }
+.ns-repo-row.open > td:first-child { border-bottom-left-radius: var(--card-radius); }
+.ns-repo-row.open > td:last-child { border-bottom-right-radius: var(--card-radius); }
+.ns-choice.is-off { opacity: .65; cursor: default; }
+.ns-choice .ns-grow { flex: 1; min-width: 0; }
+.iconbtn.ns-disabled { opacity: .45; cursor: not-allowed; }
+
+/* Activity table: date, user and duration on one line; a long target
+   (a lab name of 63 characters, an image reference with its host) is cut with an ellipsis,
+   its full text in the tooltip. */
+.ns-target { max-width: 22rem; min-width: 0; }
+.ns-target > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Under 1200 px the Operation column needs that width more: a "Topology saved: ..." summary
+   wrapped onto up to 5 lines at 1024 px beside a 22rem target. */
+@media (max-width: 1199.98px) { .ns-target { max-width: 10rem; } }
+
+/* Medium window (992 to 1279 px, main.js collapses the rail): tighter page and cell padding,
+   so the Hosts, Images, Templates and Activity tables fit a 1024 px window with their actions. */
+@media (min-width: 992px) and (max-width: 1279.98px) {
+  .ar-content { padding: 20px 20px 36px; }
+  .p2-table td, .p2-table thead th { padding-left: .5rem; padding-right: .5rem; }
+  .tab { padding-left: .6rem; padding-right: .6rem; }
+  /* Image library: the vendor goes under the OS / model and the Added column is left out, so
+     the four row actions stay in view (the Vendor and OS columns made it 1072 px). */
+  #image-table [data-platform="vendor"], #image-table .ns-col-vendor, #image-table [data-col="added"], #image-table .ns-col-added { display: none; }
+  #image-table .ns-vendor-under { display: block; }
+}
+.ns-vendor-under { display: none; }
+/* Image library up to 1600 px: the vendor goes under the OS / model too, so that the
+   reference gets the width (it wrapped over 4 to 5 lines at 1440 px); a long registry name
+   is cut, its full name in the tooltip. */
+@media (max-width: 1599.98px) {
+  #image-table [data-platform="vendor"], #image-table .ns-col-vendor { display: none; }
+  #image-table .ns-vendor-under { display: block; }
+}
+/* At 1280 to 1366 px the rail is open: the Added column goes too, so the actions stay in view. */
+@media (max-width: 1366.98px) { #image-table [data-col="added"], #image-table .ns-col-added { display: none; } }
+.ns-sub.ns-cut { max-width: 9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Top bar: a long breadcrumb (template or lab name) is cut with an ellipsis; the burger and the
+   theme button keep their size, so the page never gets wider than a 400 px screen (the tooltip
+   of a squeezed theme button stuck out by 1-2 px). */
+.ar-topbar .iconbtn { flex-shrink: 0; }
+.ar-topbar .crumb { min-width: 0; }
+.ar-topbar .crumb > * { flex-shrink: 0; }
+.ar-topbar .crumb > .cur { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Resource charts: host Overview tab and lab Nodes tab. ApexCharts draws inside
+   .ns-chart (static/js/usage-charts.js), with the colours of arolo-charts.js. */
+.ns-charts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.ns-charts--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ns-chart-box { min-width: 0; }
+.ns-chart-box h3 { font-size: 13px; font-weight: 600; margin: 0 0 4px; }
+.ns-chart-empty { display: grid; place-items: center; min-height: 160px; color: var(--muted); font-size: 13px; }
+.ns-chart-note { font-size: 12px; margin: 10px 0 0; }
+.ns-small { font-size: 12px; }
+.ns-chart { min-height: 220px; }
+/* Period picker: the fixed ranges, then Custom with its from / to. */
+.ns-range { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.ns-range-custom { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+.ns-range-custom[hidden] { display: none; }
+.ns-range-custom label { display: inline-flex; align-items: center; gap: 6px; }
+.ns-range-custom .form-control { width: auto; }
+/* Host Overview, Use by lab: the charts of each lab. */
+.ns-lab-usage + .ns-lab-usage { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+.ns-lab-usage__head { display: flex; align-items: baseline; gap: 8px; font-size: 14px; font-weight: 600; margin: 0 0 8px; }
+@media (max-width: 1100px) { .ns-charts, .ns-charts--2 { grid-template-columns: 1fr; } }
+
+/* A list of checkboxes in a scrolling box: team members, users and teams of the lab dialog.
+   Plain inputs, no JavaScript. */
+.ns-checklist { max-height: 11rem; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; }
+.ns-checklist.is-invalid { border-color: var(--rose); }
+.ns-checklist .form-check { margin: 4px 0; }
+.ns-checklist__group { font-size: 12px; color: var(--muted); margin: 8px 0 2px; }
+/* Builds tab and build dialog. */
+.ns-section-title { font-size: 14px; font-weight: 600; margin: 22px 0 10px; }
+.ns-danger-text { color: var(--rose-ink); }
+.ns-checks { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; }
+.ns-checks li { display: flex; gap: 8px; align-items: baseline; font-size: .8125rem; }
+.ns-checks li b { min-width: 6.5rem; font-weight: 500; }
+.ns-checks .ns-check-fail { color: var(--rose-ink); }
+.ns-checks .ns-check-warn { color: var(--amber-ink); }
+.ns-checks .ns-check-ok { color: var(--green-ink); }
+.ns-break { word-break: break-all; display: block; }
+.ns-diffstat { font-family: var(--mono); font-size: 11.5px; max-height: 10rem; overflow: auto; margin: 6px 0 0; white-space: pre; }
+
+/* Filterable tables (apps/core/tables.py). The column filter of the design book
+   (prelude tables: filter-component), shared by every table; a long list of choices scrolls. */
+.table-filter { position: relative; display: inline-block; margin-left: .15rem; vertical-align: middle; }
+.table-filter__toggle { border: 0; background: none; padding: 2px; border-radius: 5px; color: var(--muted2); cursor: pointer; display: inline-flex; line-height: 1; }
+.table-filter__toggle .ic { width: 13px; height: 13px; }
+.table-filter__toggle:hover, .table-filter__toggle[aria-expanded="true"] { color: var(--ink); background: var(--line-soft); }
+.table-filter__toggle.text-primary { color: var(--blue); }
+.table-filter .dropdown-menu { display: none; position: absolute; top: calc(100% + 4px); left: 0; z-index: 30; margin: 0; list-style: none; min-width: 190px;
+  text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--ink); white-space: nowrap; }
+.table-filter .dropdown-menu.show { display: block; max-height: 18rem; overflow-y: auto; }
+.table-filter .dropdown-item { display: flex; align-items: center; gap: .45rem; width: 100%; border: 0; background: none; text-align: left; border-radius: 6px; font-size: .82rem; padding: .4rem .6rem; color: var(--ink); cursor: pointer; }
+.table-filter .dropdown-item:hover, .table-filter .dropdown-item:focus { background: var(--blue-bg); color: var(--blue); outline: none; }
+.table-filter .form-check-input-custom { margin: 0; pointer-events: none; }
+.table-filter .dropdown-divider { margin: .3rem 0; border-color: var(--line); }
+.p2-scroll-x:has(.dropdown-menu.show) { overflow: visible; }
+/* A header cell with a sort link and a column filter on one line; the book's .sort has no
+   descending icon: its ascending one turned over. */
+.ns-th { display: inline-flex; align-items: center; gap: 4px; }
+.p2-table thead th .sort { color: inherit; text-decoration: none; }
+.p2-table thead th .sort .ic.ns-sort-desc { transform: rotate(180deg); }
+.p2-table thead th.p2-num .ns-th { justify-content: flex-end; }
+
+/* Settings page: the same columns in every group; long values wrap. */
+.ns-settings { table-layout: fixed; min-width: 760px; }
+.ns-settings td { overflow-wrap: anywhere; }
+
+/* Shares: one row per user or team, then the add form. Rows wrap in a narrow panel
+   (two-column Settings at 1024px): the name keeps its line, the access and remove go under. */
+.lab-share-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.lab-share-row > .p2-entity { flex: 1 1 200px; min-width: 0; }
+.lab-share-row form { margin: 0; }
+.lab-share-row form:has(select) { margin-left: auto; }
+.lab-share-row select { width: 160px; }
+.lab-share-add { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lab-share-add select[name="target"] { flex: 1 1 220px; width: auto; min-width: 0; }
+.lab-share-add select[name="access"] { flex: 0 0 160px; width: auto; }
+.lab-share-add .lab-share-error { flex-basis: 100%; display: block; }
+.lab-share-mode .form-select { width: 160px; }
+.lab-share-mode { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; margin: 0 0 12px; }
+.lab-share-mode .form-check { margin: 0; }
+
+/* Meters of a resource: used of total (hosts, teams). */
+.hs-meter { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.hs-meter .bar { flex: 1 1 auto; min-width: 80px; }
+.hs-meter span { font-family: var(--mono); min-width: 74px; text-align: right; white-space: nowrap; }
+.hs-res { display: grid; gap: 6px; min-width: 200px; }
+.hs-res .k { width: 44px; }
+/* The limits of a team, in its dialog. */
+.ns-limits { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 600px) { .ns-limits { grid-template-columns: minmax(0, 1fr); } }

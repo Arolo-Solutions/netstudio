@@ -1,0 +1,38 @@
+{% extends "base_auth.html" %}
+{% load static %}
+{% block content %}
+<form method="post" action="{% url 'accounts:login' %}" novalidate>
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  <h1>Sign in</h1>
+  <p class="lead-sub">to NetStudio</p>
+
+  {% if request.GET.expired %}
+  <div class="callout callout--info"><svg class="ic"><use href="{% static 'img/arolo-sprite.svg' %}#i-info"/></svg><div><b>Your session expired</b><p>Sign in again to go back to the page you were on.</p></div></div>
+  {% endif %}
+  {% if request.GET.sso == "failed" %}
+  <div class="callout callout--danger"><svg class="ic"><use href="{% static 'img/arolo-sprite.svg' %}#i-alert"/></svg><div><b>SSO sign-in failed</b><p>Try again, or contact an administrator.</p></div></div>
+  {% endif %}
+  {% for error in form.non_field_errors %}
+  <div class="callout callout--danger"><svg class="ic"><use href="{% static 'img/arolo-sprite.svg' %}#i-alert"/></svg><div><p>{{ error }}</p></div></div>
+  {% endfor %}
+
+  {% if links %}
+  {% for name, url in links %}<a class="btn btn-primary" href="{{ url }}">Sign in with {{ name }}</a>
+  {% endfor %}<div class="login-or">or with a local account</div>
+  {% endif %}
+
+  <div>
+    <label class="form-label" for="{{ form.username.id_for_label }}">Username</label>
+    {{ form.username }}
+    {% if form.username.errors %}<div class="invalid-feedback" id="{{ form.username.auto_id }}_error">{{ form.username.errors|join:" " }}</div>{% endif %}
+  </div>
+  <div>
+    <label class="form-label" for="{{ form.password.id_for_label }}">Password</label>
+    {{ form.password }}
+    {% if form.password.errors %}<div class="invalid-feedback" id="{{ form.password.auto_id }}_error">{{ form.password.errors|join:" " }}</div>{% endif %}
+  </div>
+  <button type="submit" class="btn {% if links %}btn-outline-secondary{% else %}btn-primary{% endif %}">Sign in</button>
+  {% if links %}<p class="foot">Accounts come from {{ sso_source }}: yours is created at your first sign-in. For a local account, ask an administrator.</p>{% else %}<p class="foot">Ask an administrator for an account.</p>{% endif %}
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Build an image{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}?tab=builds">Images</a><span class="sep">/</span><span class="cur">Build an image</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Build an image</h1></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="{% url 'images:build' %}" novalidate>
+    {% include "image_build/partials/build_form_body.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=builds">Cancel</a><button type="submit" class="btn btn-primary"{% if not source %} disabled{% endif %}>Build</button></div>
+  </form>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/upload.js' %}" defer></script>{% endblock %}

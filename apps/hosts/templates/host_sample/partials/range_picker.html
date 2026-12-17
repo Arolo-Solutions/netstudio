@@ -1,0 +1,9 @@
+{# Period of the resource charts: 1 hour, 24 hours, 7 days, or a custom from / to (static/js/usage-charts.js, checked by the server). #}
+<div class="ns-range">
+  <div class="seg ns-seg" role="radiogroup" aria-label="Period shown">{% for range in ranges %}<button type="button" role="radio" class="{% if range.key == default_range %}active{% endif %}" aria-checked="{% if range.key == default_range %}true{% else %}false{% endif %}" data-range="{{ range.key }}">{{ range.label }}</button>{% endfor %}<button type="button" role="radio" aria-checked="false" data-range="custom" title="Any period of the last 7 days">Custom</button></div>
+  <form class="ns-range-custom" data-usage-custom hidden novalidate>
+    <label>From <input class="form-control form-control-sm" type="datetime-local" name="from" autocomplete="off"></label>
+    <label>To <input class="form-control form-control-sm" type="datetime-local" name="to" autocomplete="off"></label>
+    <button class="btn btn-sm btn-outline-secondary" type="submit">Show</button>
+  </form>
+</div>

@@ -1,0 +1,5 @@
+{% load ui %}{% modal "pack-howto-modal" wide=True %}
+  {% modal_header "info" %}How to write a pack{% modal_sub %}One demo: one folder of a Git repository.{% endmodal_header %}
+  <div class="modal-body">{% include "pack/partials/howto.html" %}</div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Close</button></div>
+{% endmodal %}

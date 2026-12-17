@@ -1,0 +1,100 @@
+# CI of the public repository: the checks of `make check`. Copied to .github/workflows/ci.yml
+# by publish/publish.sh. The image is built and published by the internal CI, not here.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  DEBUG: "true"
+  SECRET_KEY: ci-only-insecure-secret-key
+  FIELD_ENCRYPTION_KEY: AiCkSu5PseZeo9mE48FxItSjwXRDPPs9OvF8tQSIKLk=
+  ALLOWED_HOSTS: 127.0.0.1,localhost
+  DISPLAY_TIME_ZONE: Europe/Paris
+  DAEMON_MIN_VERSION: 0.1.0
+  DAEMON_LATEST_VERSION: 0.1.0
+  DB_NAME: netstudio
+  DB_USER: netstudio
+  DB_PASSWORD: netstudio
+  DB_HOST: 127.0.0.1
+  DB_PORT: "5432"
+  CELERY_BROKER_URL: redis://127.0.0.1:6379/0
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - name: No NetMap internals in static/js
+        run: |
+          if grep -Rn "view\.\(zoomPan\|deviceRenderer\|linkRenderer\)" static/js; then
+            echo "static/js reaches NetMap internals: use the public NetMap API" >&2; exit 1
+          fi
+
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck daemon/install/daemon.sh
+      - run: shellcheck -x -S warning tests/ui/*.sh tests/deploy/*.sh deploy/entrypoint.sh
+
+  django:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: netstudio
+          POSTGRES_USER: netstudio
+          POSTGRES_PASSWORD: netstudio
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U netstudio" --health-interval 5s --health-timeout 3s
+          --health-retries 30
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run python manage.py makemigrations --check --dry-run
+      - run: uv run python manage.py test --noinput --parallel auto --exclude-tag e2e
+      - run: uv run python manage.py test --noinput apps.daemonapi.tests.test_contract
+
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node --test tests/js/*.test.mjs
+
+  daemon:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: daemon
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: daemon/go.mod
+          cache-dependency-path: daemon/go.sum
+      - name: gofmt
+        run: |
+          unformatted="$(gofmt -l .)"
+          if [ -n "$unformatted" ]; then echo "gofmt needed: $unformatted" >&2; exit 1; fi
+      - run: go vet ./...
+      - run: go test -race -count=1 ./...
+      - run: go test -count=1 -run '^TestContract$' -v ./internal/api

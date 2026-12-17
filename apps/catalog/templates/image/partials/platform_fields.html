@@ -1,0 +1,8 @@
+{% csrf_token %}
+<div class="ar-grid-2 mb-3">
+  {% for field in form %}<div>
+    <label class="form-label" for="{{ field.id_for_label }}">{{ field.label }} <span class="ns-opt">(optional)</span></label>
+    {{ field }}{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>{% endfor %}
+</div>
+<div class="form-text">Left empty, the field shows what NetStudio derives: <b>{{ derived.vendor }}</b> · <b>{{ derived.os }}</b> ({{ derived.source_label|lower }}). A value set here also applies to the other tags of <span class="ns-mono">{{ image.repository }}</span> that have none, and follows the image when it is pulled again.</div>

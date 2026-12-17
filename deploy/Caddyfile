@@ -1,0 +1,126 @@
+# NetStudio front server.
+#
+# NETSTUDIO_SITE_ADDRESS is the site address: one domain name or IP address, or ":80" (the
+# default) for plain HTTP behind another proxy. A public domain name gets its certificate from
+# a public authority (Let's Encrypt). An IP address gets one from Caddy's internal authority.
+# NETSTUDIO_TLS=internal makes a private name (no public DNS) use the internal authority too;
+# its root certificate is /data/caddy/pki/authorities/local/root.crt (the caddy_data volume).
+# Volumes: the image store at /srv/images (read only) and the collected static files at
+# /srv/static; `web` is the gunicorn service. No media is served: the saved node configurations
+# and the pcaps are private, read by Django with the lab access.
+{
+	# A client that connects to an IP address sends no server name (SNI). Inside the container
+	# Caddy sees its own address, not the one of the site: without a default it finds no
+	# certificate and the TLS handshake fails.
+	default_sni {$NETSTUDIO_SITE_ADDRESS::80}
+	# The lab gateway: the worker loads the routes through the admin API. Inside the
+	# compose network only: port 2019 is never published.
+	admin :2019
+}
+
+# TLS of the site, chosen by NETSTUDIO_TLS: "auto" (automatic HTTPS) or "internal".
+(tls-auto) {
+}
+
+(tls-internal) {
+	tls internal
+}
+
+{$NETSTUDIO_SITE_ADDRESS::80} {
+	import tls-{$NETSTUDIO_TLS:auto}
+
+	encode {
+		gzip
+		match {
+			header Content-Type text/*
+			header Content-Type application/json*
+			header Content-Type application/javascript*
+			header Content-Type image/svg+xml*
+		}
+	}
+
+	# The internal path is never reachable from outside: only an X-Accel-Redirect answer of
+	# Django leads to it (handle_response below does not go through these blocks). Inside a
+	# `handle` so that it comes before the proxy: a bare `respond` is ordered after `handle`.
+	@protected path /_protected/*
+	handle @protected {
+		respond 404
+	}
+
+	handle_path /static/* {
+		root * /srv/static
+		# A name with the hash of its content (collectstatic, apps/core/staticstorage.py)
+		# never changes: kept for a year, never asked again. Any other file is checked at
+		# each use.
+		@hashed path_regexp \.[0-9a-f]{12}\.[a-z0-9]+$
+		header @hashed Cache-Control "public, max-age=31536000, immutable"
+		@plain not path_regexp \.[0-9a-f]{12}\.[a-z0-9]+$
+		header @plain Cache-Control "no-cache"
+		file_server
+	}
+
+	# Upload chunks: Caddy reads the whole chunk before passing it on, so a slow
+	# client never holds a gunicorn worker past its timeout. Memory: one chunk per upload in
+	# flight (chunks are 64 MiB at most). The archive a build host sends back
+	# comes in the same chunks, and the pcap of a packet capture (at most
+	# CAPTURE_MAX_MB; a larger one is buffered up to the limit, the rest streamed). The old
+	# prefix /agent/v1/ (daemons not upgraded since the 2026-11-03 rename) is matched the same,
+	# and the chunks a script sends through the REST API (/api/v1/images/uploads/<id>/chunk).
+	@chunk path_regexp ^/((api/v1/)?images/uploads/[^/]+/chunk|(daemon|agent)/v1/builds/[0-9]+/archive|(daemon|agent)/v1/terminals/[0-9]+/pcap)$
+	handle @chunk {
+		reverse_proxy web:8000 {
+			request_buffers 65MiB
+		}
+	}
+	# The chunks of the tar of a volume during a lab move, PUT only: the GET of the same
+	# path is a download answered with X-Accel-Redirect, handled below.
+	@volume_chunk {
+		path_regexp ^/daemon/v1/volume-archives/[0-9]+$
+		method PUT
+	}
+	handle @volume_chunk {
+		reverse_proxy web:8000 {
+			request_buffers 65MiB
+		}
+	}
+
+	# Everything else goes to Django. An answer carrying X-Accel-Redirect (image archives for
+	# the daemons, after Django checked the credential) is replaced by the file of the store,
+	# with Range support (206, ETag).
+	handle {
+		reverse_proxy web:8000 {
+			@accel header X-Accel-Redirect *
+			handle_response @accel {
+				root * /srv/images
+				rewrite * {rp.header.X-Accel-Redirect}
+				uri strip_prefix /_protected/images
+				file_server
+			}
+		}
+	}
+}
+
+# Lab gateway: https://<node>-<lab id>.<GATEWAY_DOMAIN> to the web forwards
+# of the running labs, no access check (decision D-G6). NetStudio's worker writes one site per
+# route into /etc/caddy/gateway/routes.caddy (the gateway volume) and loads it through the admin
+# API. Each generated site imports gateway_site. GATEWAY_TLS picks the certificate of the
+# wildcard: "internal" (Caddy's authority, the default) or "files" (/certs/gateway.pem and
+# /certs/gateway.key, mounted by an override, like the certificate of the main site).
+(gateway-tls-internal) {
+	tls internal
+}
+
+(gateway-tls-files) {
+	tls /certs/gateway.pem /certs/gateway.key
+}
+
+(gateway_site) {
+	import gateway-tls-{$GATEWAY_TLS:internal}
+}
+
+# No catch-all *.<GATEWAY_DOMAIN> site: Caddy would manage one wildcard certificate and serve
+# it for every lab name instead of a certificate per name, and clients refuse a wildcard right
+# under a one-label domain (*.lab, production 2026-11-25). A name with no route fails the TLS
+# handshake: the Access tab says whether a forward is published.
+
+import /etc/caddy/gateway/*.caddy

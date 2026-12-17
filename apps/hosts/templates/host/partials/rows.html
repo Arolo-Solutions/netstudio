@@ -1,0 +1,13 @@
+{% load ui %}{% for host in hosts %}{% with facts=host.host_facts %}
+<tr class="p2-spacer"><td colspan="8"></td></tr><tr class="p2-row">
+  <td><a class="p2-model ns-mono" href="{% url 'hosts:detail' host.pk %}">{{ host.name }}</a><div class="p2-desc ns-mono hs-nowrap hs-addr" title="{{ host.address }}">{{ host.address }}</div></td>
+  <td>{% badge host.status %}</td>
+  <td class="p2-mono">{% if host.daemon_version %}{{ host.daemon_version }}{% if host.daemon_upgrade_state == "updating" %} <span class="badge--blue">Updating</span>{% elif host.daemon_upgrade_state == "queued" %} <span class="badge--amber">Update queued</span>{% elif host.daemon_upgrade_state == "failed" and host.daemon_version != host.daemon_upgrade_target %} <span class="badge--rose" title="{{ host.daemon_upgrade_error }}">Update failed</span>{% elif host.daemon_update_available or host.daemon_build_differs %} <span class="badge--amber">Update</span>{% endif %}{% else %}<span class="p2-muted">–</span>{% endif %}</td>
+  <td class="p2-mono">{{ host.clab_version|default:"–" }}</td>
+  <td class="p2-num hs-nowrap">{{ host.deployed_lab_count }}</td>
+  <td>{% if facts.has_resources %}<div class="hs-res">{% include "host/partials/meter.html" with label="CPU" usage=facts.cpu %}{% include "host/partials/meter.html" with label="Memory" usage=facts.memory %}{% include "host/partials/meter.html" with label="Disk" usage=facts.disk %}</div>{% else %}<span class="p2-muted">No data yet</span>{% endif %}</td>
+  <td class="p2-muted hs-nowrap">{{ host.last_seen_at|ago }}</td>
+  <td><div class="p2-actions"><a class="iconbtn" data-tip="Open" aria-label="Open {{ host.name }}" href="{% url 'hosts:detail' host.pk %}">{% ic "chev" %}</a></div></td>
+</tr>{% endwith %}{% empty %}
+<tr><td colspan="8">{% if table.filtered %}{% include "shell/partials/no_match.html" with what="host" clear_url=table.clear_url %}{% else %}<div class="empty">{% ic "server" %}<h3>No host yet</h3><p>Add a host, then install the NetStudio daemon on it. Labs run on hosts.</p><a class="btn btn-primary" href="{% url 'hosts:new' %}" hx-get="{% url 'hosts:new' %}" hx-target="#modal-container">{% ic "plus" %}Add host</a></div>{% endif %}</td></tr>
+{% endfor %}

@@ -1,0 +1,9 @@
+{% load ui %}{% modal "m-revoke" %}
+  {% modal_header "lock" tone="rose" %}Revoke the daemon?{% modal_sub %}Use it when the host is lost or reinstalled.{% endmodal_header %}
+  <form novalidate method="post" action="{% url 'hosts:revoke' host.pk %}" hx-post="{% url 'hosts:revoke' host.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}{% if return_tab %}<input type="hidden" name="tab" value="{{ return_tab }}">{% endif %}
+    <div class="modal-body"><p>The daemon is cut off at once. The host goes offline and its labs show as unknown until a new daemon is installed with a new token. Containers on the host are not touched.</p>
+      <label class="form-label" for="{{ form.confirm.id_for_label }}">Type the host name to confirm: <b class="ns-mono">{{ host.name }}</b></label>{{ form.confirm }}{% for error in form.confirm.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">Revoke daemon</button></div>
+  </form>
+{% endmodal %}

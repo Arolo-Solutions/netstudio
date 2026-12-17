@@ -1,0 +1,1 @@
+{% if usage.locked %}<p>{{ template.name }} is used by {{ usage.reason }}: it cannot be deleted, only disabled.</p>{% elif template.default_image %}<p>The template is deleted. The image <code>{{ template.default_image }}</code> stays in the image library.</p>{% else %}<p>The template is deleted.</p>{% endif %}

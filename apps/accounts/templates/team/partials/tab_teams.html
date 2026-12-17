@@ -1,0 +1,27 @@
+{% load ui %}<div id="teams-pane"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% if teams %}
+  <div class="tm-layout">
+    <div class="p2-scroll-x"><table class="p2-table">
+      <thead><tr><th>Team</th>{% if has_sources %}<th>Members from</th>{% endif %}<th class="p2-num">Members</th><th>Labs shared with the team</th>{% if usage_template %}<th>Running labs and limits</th>{% endif %}<th></th></tr></thead>
+      <tbody>
+      {% for team in teams %}
+        <tr class="p2-spacer"><td colspan="{% if has_sources and usage_template %}6{% elif has_sources or usage_template %}5{% else %}4{% endif %}"></td></tr>
+        <tr class="p2-row" id="team-{{ team.pk }}">
+          {% url 'accounts:team_edit' team.pk as edit_url %}<td><a class="p2-model" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container">{{ team.name }}</a>{% if team.description %}<div class="p2-desc">{{ team.description }}</div>{% endif %}</td>
+          {% if has_sources %}<td>{% for name in team.source.names %}<span class="chip ns-mono" title="{{ name }}">{{ name }}</span> {% empty %}<span class="p2-muted">NetStudio</span>{% endfor %}</td>{% endif %}
+          <td class="p2-num" title="{% for member in team.members.all %}{{ member.get_full_name|default:member.get_username }}{% if not forloop.last %}, {% endif %}{% endfor %}">{{ team.member_count }}</td>
+          <td>{% for share in team.lab_shares.all %}<span class="chip ns-mono" title="{{ share.get_access_display }}">{{ share.lab.name }}</span> {% empty %}<span class="p2-muted">–</span>{% endfor %}</td>
+          {% if usage_template %}<td>{% include usage_template with usage=team.usage %}</td>{% endif %}
+          <td><div class="p2-actions">
+            <a class="iconbtn" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container" data-tip="Edit" aria-label="Edit {{ team.name }}">{% ic "edit" %}</a>
+            {% url 'accounts:team_delete' team.pk as delete_url %}<a class="iconbtn danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container" data-tip="Delete" aria-label="Delete {{ team.name }}">{% ic "trash" %}</a>
+          </div></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  </div>
+  {% else %}
+  <div class="panel"><div class="empty">{% ic "team" %}<h3>No teams</h3><p>Create a team and tick its members, then share labs with it from the lab dialog or Settings tab.</p></div></div>
+  {% endif %}
+</div>

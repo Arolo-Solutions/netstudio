@@ -1,0 +1,17 @@
+{% load ui labs %}<div class="p2-scroll-x"><table class="p2-table">
+  <thead><tr><th>Lab</th><th>State</th><th>Owner</th><th class="p2-num">Nodes</th><th>Management subnet</th><th>Last start</th></tr></thead>
+  <tbody>
+  {% for lab in labs %}
+  <tr class="p2-spacer"><td colspan="6"></td></tr><tr class="p2-row">
+    <td><a class="p2-model ns-mono" href="{% url 'labs:detail' lab.pk %}">{{ lab.name }}</a>{% if lab.description %}<div class="p2-desc">{{ lab.description }}</div>{% endif %}</td>
+    <td>{% lab_badge lab %}</td>
+    <td class="p2-muted">{{ lab.owner.get_full_name|default:lab.owner.get_username }}</td>
+    <td class="p2-num">{{ lab.node_count }}</td>
+    <td class="p2-mono">{% if lab.mgmt_subnet %}{{ lab.mgmt_subnet }}{% else %}<span class="p2-muted">at first start</span>{% endif %}</td>
+    <td class="p2-muted">{% if lab.last_started_at %}{{ lab.last_started_at|ago }}{% else %}never{% endif %}</td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="6"><div class="empty">{% ic "flask" %}<h3>No lab on this host</h3><p>A lab is bound to its host when it is created, and stays on it.</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

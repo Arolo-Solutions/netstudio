@@ -1,0 +1,20 @@
+{% load ui %}{# Git push dialog. #}{% modal "m-git-push" %}
+  <form novalidate method="post" action="{% url 'gitsync:push' lab.pk %}" hx-post="{% url 'gitsync:push' lab.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% with count=preview.commits|length %}
+    {% modal_header "up" %}Push to <span class="ns-mono">{{ git_remote.url }}</span>{% modal_sub %}{% if count %}{{ count }} commit{{ count|pluralize }} wait{{ count|pluralize:"s," }} in NetStudio.{% else %}No commit waits in NetStudio.{% endif %}{% endmodal_header %}
+    <div class="modal-body">
+      {% if git_op %}<div class="callout callout--warning mb-3" role="alert">{% ic "alert" %}<div><b>A Git operation is in progress</b><p>Wait for it to end before pushing.</p></div></div>{% endif %}
+      {% if count %}<ul class="lab-git-commits">{% for commit in preview.commits %}<li><code>{{ commit.short }}</code><div><b>{{ commit.subject }}</b><small class="ns-muted">{{ commit.author }} · {{ commit.date|local_datetime }}</small></div></li>{% endfor %}</ul>
+      {% else %}<p class="ns-muted">Nothing to push: commit configurations first.</p>{% endif %}
+      {% if git_remote.read_only %}<div class="callout callout--warning ns-gap" role="alert" id="git-read-only">{% ic "alert" %}<div><b>Read-only access</b><p>{{ read_only_push }}</p></div></div>
+      {% elif preview.moved %}<div class="callout callout--warning ns-gap" role="alert">{% ic "alert" %}<div><b>The branch moved in the repository</b><p>{{ git_remote.branch }} has new commits since your last pull. NetStudio never force-pushes: pull them first, then push.</p></div></div>{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button>
+      {% if git_remote.read_only %}<button class="btn btn-primary" type="button" disabled title="Read-only access">{% ic "up" %}Push</button>
+      {% elif preview.moved %}<button class="btn btn-outline-secondary" type="button" disabled>{% ic "up" %}Push</button><a class="btn btn-primary" href="{% url 'gitsync:pull' lab.pk %}" hx-get="{% url 'gitsync:pull' lab.pk %}" hx-target="#modal-container">{% ic "down" %}Pull first</a>
+      {% else %}<button class="btn btn-primary" type="submit"{% if not count or git_op %} disabled{% endif %}>{% ic "up" %}Push</button>{% endif %}
+    </div>
+    {% endwith %}
+  </form>
+{% endmodal %}

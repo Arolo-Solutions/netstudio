@@ -1,0 +1,33 @@
+{% load ui configs %}{# Git pull preview: nothing is written until the user confirms. #}{% modal "m-git-pull" wide=True %}
+  <form novalidate method="post" action="{% url 'gitsync:pull' lab.pk %}" hx-post="{% url 'gitsync:pull' lab.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <input type="hidden" name="expected_remote_head" value="{{ preview.remote_head }}">
+    {% with count=preview.commits|length %}
+    {% modal_header "down" %}{% if count %}Pull {{ count }} commit{{ count|pluralize }} from <span class="ns-mono">{{ git_remote.url }}</span>{% elif preview.moved %}Bring the branch up to date{% elif preview.can_pull %}Pull the configurations missing in NetStudio{% else %}Nothing to pull{% endif %}{% modal_sub %}Nothing is written until you confirm. Pulled configurations are used at the next start: running nodes are not touched.{% endmodal_header %}
+    <div class="modal-body">
+      {% if git_op %}<div class="callout callout--warning mb-3" role="alert">{% ic "alert" %}<div><b>A Git operation is in progress</b><p>Wait for it to end before pulling.</p></div></div>{% endif %}
+      {% if not preview.can_pull %}<p class="ns-muted">NetStudio has every commit of <span class="ns-mono">{{ git_remote.branch }}</span>.</p>
+      {% else %}
+      {% if not preview.moved %}<p class="ns-muted">No new commit on <span class="ns-mono">{{ git_remote.branch }}</span>, but these nodes have no saved configuration in NetStudio: their file in the repository becomes a saved version.</p>
+      {% elif count %}<div class="lab-side-sec">New commits</div>
+      <ul class="lab-git-commits">{% for commit in preview.commits %}<li><code>{{ commit.short }}</code><div><b>{{ commit.subject }}</b><small class="ns-muted">{{ commit.author }} · {{ commit.date|local_datetime }}</small></div></li>{% endfor %}</ul>
+      {% else %}<p class="ns-muted">The new commits of <span class="ns-mono">{{ git_remote.branch }}</span> do not touch the folder of this lab.</p>{% endif %}
+      {% if preview.nodes %}<div class="lab-side-sec">Nodes</div>
+      {% for item in preview.nodes %}<div class="panel lab-git-node{% if item.conflict %} lab-git-conflict{% endif %}" data-node="{{ item.node.name }}">
+        <div class="phead"><h2 class="ns-mono">{{ item.node.name }}</h2><span class="{{ item.badge.0 }}">{{ item.badge.1 }}</span><span class="spacer"></span>{% if item.conflict %}<span class="ns-muted">{% if item.local_commit %}Your commit <code>{{ item.local_commit }}</code>{% else %}NetStudio{% endif %} and <code>{{ item.remote_commit }}</code> change the same file</span>{% elif item.refused %}<span class="ns-muted">Ignored by the pull: {{ item.refused }}</span>{% else %}<span class="ns-muted">Becomes <b>v{{ item.next_version }}</b>, origin Git, comment "{{ item.comment|truncatechars:40 }}"</span>{% endif %}</div>
+        {% if item.warning %}<div class="callout callout--warning ns-gap" role="alert">{% ic "alert" %}<div><b>Non-ASCII characters</b><p>{{ item.warning }}</p></div></div>{% endif %}
+        {{ item.diff|diff_markup }}
+        {% if item.latest_version %}<div class="ar-choice lab-git-choice" role="radiogroup" aria-label="Version of {{ item.node.name }}"{% if item.errors %} _="on change remove @aria-invalid from <input/> in me then remove <.invalid-feedback/> in closest .lab-git-node"{% endif %}>
+          <label><input type="radio" name="resolution_{{ item.node.name }}" value="{{ REPOSITORY }}"{% if item.choice == REPOSITORY %} checked{% endif %}{% if item.errors %} aria-invalid="true"{% endif %}><div><b>Take the repository version</b><small>{% if item.refused %}No new version, the pull ignores the file: {{ item.refused }}{% else %}Becomes v{{ item.next_version }}, origin Git.{% endif %}{% if item.local_commit %} Your commit is dropped for this file.{% endif %}</small></div></label>
+          <label><input type="radio" name="resolution_{{ item.node.name }}" value="{{ NETSTUDIO }}"{% if item.choice == NETSTUDIO %} checked{% endif %}{% if item.errors %} aria-invalid="true"{% endif %}><div><b>Keep the NetStudio version</b><small>No new version, v{{ item.latest_version }} stays; {% if item.local_commit %}your commit is pushed on top of the repository{% else %}the next commit pushes it{% endif %}.</small></div></label>
+        </div>{% for error in item.errors %}<div class="invalid-feedback d-block" role="alert">{{ error }}</div>{% endfor %}
+        {% if item.conflict %}<p class="form-text">For a finer merge, merge the two in the repository, then pull again.</p>{% endif %}{% endif %}
+      </div>{% endfor %}
+      {% elif preview.moved %}<p class="ns-muted">No configuration changes: the saved versions already match the repository. The pull records the lab at <code>{{ preview.remote_head|slice:":7" }}</code>.</p>{% endif %}
+      <div class="callout callout--info ns-gap">{% ic "info" %}<div><b>{% if preview.ignored %}{{ preview.ignored|length }} file{{ preview.ignored|length|pluralize }} ignored{% else %}Topology not read back{% endif %}</b><p>{% for path in preview.ignored %}<code>{{ path }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}{% if preview.ignored %}: no router or firewall of this lab with that name. {% endif %}<code>{{ lab.name }}.clab.yml</code> is never read back: the topology changes in the studio.</p></div></div>
+      {% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if not preview.can_pull or git_op %} disabled{% endif %}>{% ic "down" %}{% if count %}Pull {{ count }} commit{{ count|pluralize }}{% else %}Pull{% endif %}</button></div>
+    {% endwith %}
+  </form>
+{% endmodal %}

@@ -1,0 +1,218 @@
+{
+  "name": "upgrade",
+  "description": "Update of the daemon from NetStudio. The heartbeat lists the job types of the daemon (job_types): NetStudio offers Update now only when daemon.upgrade is among them. The payload of daemon.upgrade holds the served version and the SHA-256 of each binary served, by file name: the daemon downloads /install/netstudio-daemon-linux-<its arch>, checks the SHA-256 and the version the binary reports, swaps it, posts the result, then execs it (same PID). The host stays updating until a heartbeat reports that version.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "heartbeat: the daemon lists its job types, daemon.upgrade among them",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/heartbeat",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          },
+          "job_types": [
+            "daemon.upgrade",
+            "host.facts",
+            "host.prune"
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "host_status": "online"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "an administrator clicks Update now (daemon.upgrade queued)",
+      "server": "queue_job",
+      "type": "daemon.upgrade",
+      "payload": {
+        "version": "0.2.0+9be11d0",
+        "files": {
+          "netstudio-daemon-linux-amd64": "5b1f8c0e2a7d4e9b3c6f1a8d0e2b4c6f8a1d3e5f7b9c0d2e4f6a8b0c1d3e5f7a",
+          "netstudio-daemon-linux-arm64": "9e7c5a3b1d0f2e4c6a8b0d2f4e6c8a0b2d4f6e8a0c2e4f6a8b0d2f4e6a8c0e2f"
+        }
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "daemon.upgrade: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "daemon.upgrade",
+          "payload": {
+            "version": "0.2.0+9be11d0",
+            "files": {
+              "netstudio-daemon-linux-amd64": "5b1f8c0e2a7d4e9b3c6f1a8d0e2b4c6f8a1d3e5f7b9c0d2e4f6a8b0c1d3e5f7a",
+              "netstudio-daemon-linux-arm64": "9e7c5a3b1d0f2e4c6a8b0d2f4e6c8a0b2d4f6e8a0c2e4f6a8b0d2f4e6a8c0e2f"
+            }
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "daemon.upgrade: result, then the daemon execs its new binary",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "version": "0.2.0+9be11d0",
+            "restart": true
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "daemon.upgrade",
+          "payload": {
+            "version": "0.2.0+9be11d0",
+            "files": {
+              "netstudio-daemon-linux-amd64": "5b1f8c0e2a7d4e9b3c6f1a8d0e2b4c6f8a1d3e5f7b9c0d2e4f6a8b0c1d3e5f7a",
+              "netstudio-daemon-linux-arm64": "9e7c5a3b1d0f2e4c6a8b0d2f4e6c8a0b2d4f6e8a0c2e4f6a8b0d2f4e6a8c0e2f"
+            }
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

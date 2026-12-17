@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Labs{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/labs.css' %}">{% if host_links and not total_hosts %}<link rel="stylesheet" href="{% static 'css/hosts.css' %}">{% endif %}{% endblock %}
+{% block crumb %}<span class="cur">Labs</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Labs</h1></div>
+  {% if can_create %}
+  <div class="actions">
+    <a class="btn btn-outline-secondary" href="{% url 'labs:import' %}" hx-get="{% url 'labs:import' %}" hx-target="#modal-container">{% ic "upload" %}Import .clab.yml</a>
+    <a class="btn btn-primary" href="{% url 'labs:new' %}" hx-get="{% url 'labs:new' %}" hx-target="#modal-container">{% ic "plus" %}New lab</a>
+  </div>
+  {% endif %}
+</div>
+
+{% include "lab/partials/kpis.html" %}
+
+<div class="tabs" role="tablist">
+  <a class="tab{% if filters.scope == 'all' %} active{% endif %}" aria-selected="{% if filters.scope == 'all' %}true{% else %}false{% endif %}" role="tab" href="?scope=all">All <span class="cnt" id="scope-count-all">{{ scopes.all }}</span></a>
+  <a class="tab{% if filters.scope == 'mine' %} active{% endif %}" aria-selected="{% if filters.scope == 'mine' %}true{% else %}false{% endif %}" role="tab" href="?scope=mine">Mine <span class="cnt" id="scope-count-mine">{{ scopes.mine }}</span></a>
+  <a class="tab{% if filters.scope == 'shared' %} active{% endif %}" aria-selected="{% if filters.scope == 'shared' %}true{% else %}false{% endif %}" role="tab" href="?scope=shared">Shared with me <span class="cnt" id="scope-count-shared">{{ scopes.shared }}</span></a>
+</div>
+{# The search and the team filter; host, state, owner and tag are column filters. #}
+<form class="ar-toolbar" id="{{ table.form }}" method="get" action="{{ table.page_url }}" hx-get="{{ table.url }}" hx-target="{{ table.target }}" hx-swap="{{ table.swap }}" hx-trigger="input changed delay:200ms from:input[name=q], change from:select, submit" novalidate>
+  <input type="hidden" name="scope" value="{{ filters.scope }}">
+  <div class="search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="Search labs" aria-label="Search labs" autocomplete="off" _="on keydown[key is '/'] from window if document.activeElement is not me halt the event then call me.focus()"><kbd>/</kbd></div>
+  {% if teams %}{% advanced_select %}<select class="form-select" name="team" data-search-placeholder="Search a team..." aria-label="Team">
+    <option value="">All teams</option>
+    {% for team in teams %}<option value="{{ team.pk }}"{% if filters.team == team.pk|stringformat:"d" %} selected{% endif %}>{{ team.name }}</option>{% endfor %}
+  </select>{% endadvanced_select %}{% endif %}
+  <a class="btn btn-ghost btn-sm" href="{{ table.clear_url }}">Clear</a>
+</form>
+
+{% include "lab/partials/table.html" %}
+{% endblock %}

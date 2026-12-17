@@ -1,0 +1,12 @@
+{% load ui %}{# The repository of the pull dialog: a combobox whose list the server searches in the registry (pull_repositories.html) as it is typed; pull-dialog.js opens it and moves in it. Drawn again empty when another registry is picked (PullRegistryView). #}
+<div class="mb-3 advanced-select ns-repo-combo" id="pull-combo">
+  <label class="form-label" for="pull-repository">Repository</label>
+  <button type="button" class="form-control as-trigger ns-mono{% if form.repository.errors %} is-invalid{% endif %}" id="pull-repository-text" aria-haspopup="listbox" aria-expanded="false" data-combo-toggle><span data-combo-label>{{ values.repository }}</span></button>
+  <input type="hidden" name="repository" id="pull-repository" value="{{ values.repository }}">
+  {% for error in form.repository.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  <div class="as-menu" id="pull-menu">
+    <div class="as-search search">{% ic "search" %}<input class="form-control ns-mono" type="text" id="pull-search" placeholder="Search or type a repository" autocomplete="off" maxlength="400" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="pull-repos" hx-get="{% url 'images:pull_repositories' %}" hx-include="closest form" hx-vals='js:{repository: document.getElementById("pull-search").value}' hx-target="#pull-repos" hx-swap="innerHTML" hx-trigger="input changed delay:300ms, refresh"></div>
+    <div id="pull-repos" class="ns-repos as-options" role="listbox" aria-label="Repositories">{% include "image/partials/pull_repositories.html" %}</div>
+  </div>
+  <div hidden hx-get="{% url 'images:pull_tags' %}" hx-include="#pull-registry, #pull-repository, #pull-tag, #pull-tag-for" hx-vals='{"typed": "1"}' hx-target="#pull-tag-panel" hx-swap="innerHTML" hx-trigger="input delay:400ms from:#pull-repository"></div>
+</div>

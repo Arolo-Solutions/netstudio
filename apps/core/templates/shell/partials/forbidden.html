@@ -1,0 +1,1 @@
+{% load ui %}<div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>{% if lab_admin_only %}Admin access needed{% elif lab_read_only %}Read-only access{% else %}Access denied{% endif %}</b><p>{% include "shell/partials/forbidden_text.html" %}</p></div></div>

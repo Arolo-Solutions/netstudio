@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}NetStudio, {{ u.get_username }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/teams.css' %}">{% endblock %}
+{% block crumb %}<span>Administration</span><span class="sep">/</span><a href="{% url 'accounts:teams' %}?tab=users">Teams</a><span class="sep">/</span><span class="cur">{{ u.get_username }}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{{ u.get_full_name|default:u.get_username }}</h1><p class="page-sub">{% include "user/partials/edit_sub.html" %}</p></div><div class="actions"><a class="btn btn-ghost" href="{% url 'accounts:teams' %}?tab=users">Back to the users</a></div></div>
+<div class="panel ns-form-panel">{% include "user/partials/edit_body.html" %}</div>
+{% endblock %}

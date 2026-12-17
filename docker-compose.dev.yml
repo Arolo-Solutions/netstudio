@@ -1,0 +1,67 @@
+# Local dev services: PostgreSQL and Redis, started by `make up`, and the Celery worker
+# with beat, profile worker, started by `make worker-up`. docker-compose.yml is the production
+# file. Every resource carries the project name netstudio-s<DEV_SLOT> and the ports
+# of the slot (one per clone), so clones on one machine never share anything.
+# Run it through the Makefile (`make up`, `make down`), which loads .env.
+name: netstudio-s${DEV_SLOT:?DEV_SLOT must be set, see .env.example}
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-netstudio}
+      POSTGRES_USER: ${DB_USER:-netstudio}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-netstudio}
+    ports:
+      - "127.0.0.1:${DB_PORT:-5432${DEV_SLOT}}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-6379${DEV_SLOT}}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  # Worker with beat on the working-tree code (dev/worker.Dockerfile): the clone is mounted on
+  # /app, so it shares var/ (image store, Git working copies) with `make run`. Not with the
+  # local `make worker`: two beats would run every periodic task twice.
+  celery:
+    profiles: [worker]
+    build:
+      context: .
+      dockerfile: dev/worker.Dockerfile
+    env_file: .env
+    environment:
+      DB_HOST: db
+      DB_PORT: "5432"
+      CELERY_BROKER_URL: redis://redis:6379/0
+      FIELD_ENCRYPTION_KEY: ${FIELD_ENCRYPTION_KEY:?FIELD_ENCRYPTION_KEY must be set}
+    command:
+      - sh
+      - -c
+      - uv sync --frozen --no-dev --no-install-project --quiet && exec celery -A config worker -B --loglevel=info
+    volumes:
+      - .:/app
+      - uvcache:/root/.cache/uv
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  redisdata:
+  uvcache:

@@ -1,0 +1,15 @@
+{% load ui %}{# SSH client file of a lab: ssh <node>-<lab> instead of a host and a port. Three shell commands to copy: the one-time setup, the file of this lab, the connection. Read access. #}{% modal "m-ssh-config" wide=True %}
+  {% modal_header "terminal" %}SSH config of {{ lab.name }}{% modal_sub %}Type <code>ssh &lt;node&gt;-{{ lab.pk }}</code> instead of a host and a port. SSH (port 22) and NETCONF (port 830) forwards.{% endmodal_header %}
+  <div class="modal-body lab-ssh">
+    {% if has_hosts %}
+    <section class="lab-ssh-step"><h6>1. Once on your computer</h6><p class="ns-muted">Creates <code>~/.ssh/netstudio/</code> and puts <code>{{ include_line }}</code> at the top of <code>~/.ssh/config</code> (nothing changes if it is there already).</p>
+      <div class="ns-cmd lab-ssh-cmd"><code>{{ setup_command }}</code><button class="iconbtn" type="button" data-tip="Copy" aria-label="Copy the setup command" data-copy="{{ setup_command }}">{% ic "copy" %}</button></div></section>
+    <section class="lab-ssh-step"><h6>2. Install the file of this lab</h6><p class="ns-muted">Paste in a terminal; run it again after a node or a forward changes.</p>
+      <div class="lab-ssh-install"><pre class="lab-ssh-file" id="ssh-config-text">{{ install_command }}</pre><button class="iconbtn" type="button" data-tip="Copy" aria-label="Copy the install command" data-copy="{{ install_command }}">{% ic "copy" %}</button></div></section>
+    <section class="lab-ssh-step"><h6>3. Connect</h6>
+      {% for command in connect_commands %}<div class="ns-cmd lab-ssh-cmd"><code>{{ command }}</code><button class="iconbtn" type="button" data-tip="Copy" aria-label="Copy {{ command }}" data-copy="{{ command }}">{% ic "copy" %}</button></div>{% endfor %}</section>
+    <p class="ns-muted lab-ssh-note">Host keys are not checked: a redeploy gives the nodes new keys. Every lab at once, kept up to date: <code>GET /api/v1/ssh-config</code> with an API token.</p>
+    {% else %}<p class="ns-muted" id="ssh-config-empty">No SSH (port 22) or NETCONF (port 830) forward in this lab yet: add one on the Access tab, then come back.</p>{% endif %}
+  </div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Close</button>{% if has_hosts %}<a class="btn btn-primary" href="{% url 'labs:ssh-config' lab.pk %}?download=1" download="{{ file_name }}">{% ic "down" %}Download {{ file_name }}</a>{% endif %}</div>
+{% endmodal %}

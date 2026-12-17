@@ -1,0 +1,26 @@
+{% load ui %}{# What it does: the tab a Git pack page opens on. By stack, the lines its steps fold into (pack_groups); beside, the labs, the files and the source. #}
+{% if not shown %}<p class="ns-muted ct-none">No version read yet: read one with the Version menu above.</p>{% endif %}
+<div class="ar-main-side pg-what">
+  <div class="ar-stack">
+    {% for section in sections %}<section class="panel pg-sec" id="pack-what-{{ section.slug }}">
+      <div class="pg-sec__head"><span class="pk-sec"><i class="pk-tone pk-tone--{{ section.tone }}" aria-hidden="true"></i>{{ section.name }}</span><h2>on each instance of the lab</h2><span class="ns-muted pg-hint">{{ section.steps }} step{{ section.steps|pluralize }}{% if section.after %}, after the {{ section.after }} of the stack{% endif %}</span></div>
+      {% for entry in section.entries %}<div class="pg-line"><span class="pg-line__n">{{ entry.count }}</span>
+        <span>{% if entry.kind == "loop" %}{{ entry.title|default:"Steps" }}, for each {{ entry.each|default:"routers"|slice:":-1" }}{% else %}{{ entry.title|default:"(no name)" }}{% endif %}
+          <small>{% if entry.kind == "loop" %}{{ entry.count }} step{{ entry.count|pluralize }} inside, run once per item{% elif entry.kind == "group" %}{{ entry.count }} requests to <span class="ns-mono">{{ entry.target }}</span>{% elif entry.rows.0.type == "http" %}<span class="ns-mono">{{ entry.verb }} {{ entry.target }}</span>{% else %}{{ entry.rows.0.type_label }}{% endif %}{% if entry.files %} · {{ entry.files|length }} file{{ entry.files|length|pluralize }}{% endif %}{% if entry.keeps %} · keeps {{ entry.keeps|join:", " }}{% endif %}</small></span>
+        <a class="p2-link" href="?tab=steps&amp;version={{ shown.commit }}&amp;stack={{ section.slug }}#step-{{ entry.key }}">{% if entry.kind == "group" %}steps {{ entry.numbers }}{% else %}step {{ entry.numbers }}{% endif %}</a></div>
+      {% empty %}<p class="ns-muted ct-none">No step in this section.</p>{% endfor %}
+    </section>{% empty %}{% if shown %}<p class="ns-muted ct-none">This version has no section.</p>{% endif %}{% endfor %}
+    <p class="form-text">This page is read only: a pack is written in its repository. The steps of a pack run after the steps of the stack, on each instance that receives it.</p>
+  </div>
+  <div class="ar-stack">
+    <section class="panel" id="pack-used"><div class="phead"><h2>Used by</h2><span class="ns-muted">{{ labs|length }} lab{{ labs|length|pluralize }}</span></div>
+      {% for lab in labs %}<p class="pg-aside-line"><a href="{% url 'labs:detail' lab.pk %}?tab=packs">{{ lab.name }}</a></p>{% empty %}<p class="ct-side-note">No lab yet.</p>{% endfor %}
+      <p class="ct-side-note">A lab pins the version it applies in its Packs tab.{% if usage.in_use %} A pack a lab applies cannot be removed.{% endif %}</p></section>
+    {% if shown %}<section class="panel" id="pack-files-sum"><div class="phead"><h2>Files</h2><span class="ns-muted">{{ files|length }}</span></div>
+      {% if unsent_files %}<p class="pg-aside-line"><span class="badge--amber">no step</span> {% for name in unsent_files %}<span class="ns-mono">{{ name }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% else %}<p class="ct-side-note">{% if files %}Every file is sent or read by a step.{% else %}No file in this version.{% endif %}</p>{% endif %}
+      <a class="p2-link" href="?tab=files&amp;version={{ shown.commit }}">All the files</a></section>{% endif %}
+    <section class="panel" id="pack-source"><div class="phead"><h2>Source</h2></div>
+      <div class="pg-meta">{% ic "git" %}<a href="{% url 'packs:source' pack.source_id %}">{{ pack.source.name }}</a><span class="ns-muted">/</span>{% if repo_folder %}<a class="ns-mono" href="{{ repo_folder }}" target="_blank" rel="noopener" title="Open the folder in the repository">{{ pack.folder|default:"/" }} {% ic "link" %}</a>{% else %}<span class="ns-mono">{{ pack.folder|default:"/" }}</span>{% endif %}</div>
+      <p class="ct-side-note">Branch <span class="ns-mono">{{ pack.source.default_ref }}</span>{% if pack.source.fetched_at %} · read {{ pack.source.fetched_at|local_date }}{% endif %}</p></section>
+  </div>
+</div>

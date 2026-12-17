@@ -1,0 +1,5 @@
+{% load ui %}{% url 'labs:logs' lab.pk as logs_url %}{% modal "m-logs" wide=True %}
+  {% modal_header "terminal" %}Logs of {{ node.name }}{% modal_sub %}The output of its container, read by the daemon of {{ lab.host.name }}. Secrets and tokens are shown as ***.{% endmodal_header %}
+  {# The toolbar and the lines come in #logs-body (logs_result.html); a live refresh waits in #logs-poll. The first read is a sibling of #logs-body: htmx merges the hx-vals of every ancestor, so values on #logs-body would replace the lines the toolbar posts. #}<div class="modal-body lab-log-body"><div hidden hx-post="{{ logs_url }}" hx-vals='{"node": "{{ node.pk }}", "lines": "{{ lines }}"}' hx-trigger="load" hx-target="#logs-body" hx-swap="innerHTML" data-logs-first-read></div><div id="logs-body"><p class="ns-muted">Reading…</p></div><div id="logs-poll" hidden></div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Close</button></div>
+{% endmodal %}

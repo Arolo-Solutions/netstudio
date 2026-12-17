@@ -1,0 +1,338 @@
+{
+  "expected_version": null,
+  "lab": {
+    "mgmt_outbound": true,
+    "update_images_at_start": false
+  },
+  "nodes": [
+    {
+      "id": "new-1",
+      "name": "spine1",
+      "template": "srl",
+      "image_reference": "ghcr.io/nokia/srlinux:25.7.1",
+      "label": "",
+      "cpu": 2.0,
+      "memory_mb": 4096,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 260.0,
+      "y": 80.0,
+      "forwards": [
+        {
+          "id": "new-2",
+          "node_port": 22,
+          "protocol": "tcp",
+          "host_port": 20022,
+          "description": "SSH"
+        },
+        {
+          "id": "new-3",
+          "node_port": 57400,
+          "protocol": "tcp",
+          "host_port": 20400,
+          "description": "gNMI"
+        }
+      ],
+      "volumes": []
+    },
+    {
+      "id": "new-4",
+      "name": "spine2",
+      "template": "srl",
+      "image_reference": "ghcr.io/nokia/srlinux:25.7.1",
+      "label": "",
+      "cpu": 2.0,
+      "memory_mb": 4096,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 540.0,
+      "y": 80.0,
+      "forwards": [
+        {
+          "id": "new-5",
+          "node_port": 22,
+          "protocol": "tcp",
+          "host_port": 20023,
+          "description": "SSH"
+        }
+      ],
+      "volumes": []
+    },
+    {
+      "id": "new-6",
+      "name": "leaf1",
+      "template": "arista-ceos",
+      "image_reference": "ceos:4.34.1F",
+      "label": "",
+      "cpu": 1.0,
+      "memory_mb": 2048,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 160.0,
+      "y": 260.0,
+      "forwards": [
+        {
+          "id": "new-7",
+          "node_port": 22,
+          "protocol": "tcp",
+          "host_port": 20024,
+          "description": "SSH"
+        }
+      ],
+      "volumes": []
+    },
+    {
+      "id": "new-8",
+      "name": "leaf2",
+      "template": "arista-ceos",
+      "image_reference": "ceos:4.34.1F",
+      "label": "",
+      "cpu": 1.0,
+      "memory_mb": 2048,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 640.0,
+      "y": 260.0,
+      "forwards": [
+        {
+          "id": "new-9",
+          "node_port": 22,
+          "protocol": "tcp",
+          "host_port": 20025,
+          "description": "SSH"
+        }
+      ],
+      "volumes": []
+    },
+    {
+      "id": "new-10",
+      "name": "fw1",
+      "template": "fortigate",
+      "image_reference": "vrnetlab/fortinet_fortigate:7.4.5",
+      "label": "",
+      "cpu": 2.0,
+      "memory_mb": 4096,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 400.0,
+      "y": 260.0,
+      "forwards": [
+        {
+          "id": "new-11",
+          "node_port": 22,
+          "protocol": "tcp",
+          "host_port": 20026,
+          "description": "SSH"
+        },
+        {
+          "id": "new-12",
+          "node_port": 443,
+          "protocol": "tcp",
+          "host_port": 20443,
+          "description": "Web UI"
+        }
+      ],
+      "volumes": []
+    },
+    {
+      "id": "new-13",
+      "name": "app1",
+      "template": "linux",
+      "image_reference": "ghcr.io/srl-labs/network-multitool:latest",
+      "label": "collector",
+      "cpu": 0.5,
+      "memory_mb": 512,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "fixed",
+      "mgmt_ipv4": "172.20.3.41",
+      "x": 80.0,
+      "y": 430.0,
+      "forwards": [
+        {
+          "id": "new-14",
+          "node_port": 9090,
+          "protocol": "tcp",
+          "host_port": 20090,
+          "description": "Collector UI"
+        }
+      ],
+      "volumes": [
+        {
+          "id": "new-15",
+          "name": "data",
+          "path": "/var/lib/collector"
+        },
+        {
+          "id": "new-16",
+          "name": "config",
+          "path": "/etc/collector"
+        }
+      ]
+    },
+    {
+      "id": "new-17",
+      "name": "app2",
+      "template": "web-server",
+      "image_reference": "nginx:1.29-alpine",
+      "label": "",
+      "cpu": 0.5,
+      "memory_mb": 256,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": true,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 260.0,
+      "y": 430.0,
+      "forwards": [
+        {
+          "id": "new-18",
+          "node_port": 80,
+          "protocol": "tcp",
+          "host_port": 20080,
+          "description": "Web"
+        }
+      ],
+      "volumes": [
+        {
+          "id": "new-19",
+          "name": "html",
+          "path": "/usr/share/nginx/html"
+        }
+      ]
+    },
+    {
+      "id": "new-20",
+      "name": "app3",
+      "template": "linux",
+      "image_reference": "ghcr.io/srl-labs/network-multitool:latest",
+      "label": "traffic generator",
+      "cpu": 0.5,
+      "memory_mb": 512,
+      "env": {},
+      "startup_choice": "latest",
+      "startup_version": null,
+      "mgmt_on": false,
+      "mgmt_mode": "auto",
+      "mgmt_ipv4": null,
+      "x": 720.0,
+      "y": 430.0,
+      "forwards": [],
+      "volumes": []
+    }
+  ],
+  "links": [
+    {
+      "id": "new-21",
+      "a_node": "new-1",
+      "a_interface": "e1-1",
+      "b_node": "new-6",
+      "b_interface": "eth1",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-22",
+      "a_node": "new-1",
+      "a_interface": "e1-2",
+      "b_node": "new-8",
+      "b_interface": "eth1",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-23",
+      "a_node": "new-4",
+      "a_interface": "e1-1",
+      "b_node": "new-6",
+      "b_interface": "eth2",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-24",
+      "a_node": "new-4",
+      "a_interface": "e1-2",
+      "b_node": "new-8",
+      "b_interface": "eth2",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-25",
+      "a_node": "new-1",
+      "a_interface": "e1-3",
+      "b_node": "new-10",
+      "b_interface": "port1",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-26",
+      "a_node": "new-4",
+      "a_interface": "e1-3",
+      "b_node": "new-10",
+      "b_interface": "port2",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-27",
+      "a_node": "new-6",
+      "a_interface": "eth3",
+      "b_node": "new-13",
+      "b_interface": "eth1",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-28",
+      "a_node": "new-6",
+      "a_interface": "eth4",
+      "b_node": "new-17",
+      "b_interface": "eth1",
+      "label": "",
+      "mtu": null
+    },
+    {
+      "id": "new-29",
+      "a_node": "new-8",
+      "a_interface": "eth3",
+      "b_node": "new-20",
+      "b_interface": "eth1",
+      "label": "",
+      "mtu": null
+    }
+  ],
+  "layout": {
+    "zoom": 1.0,
+    "pan": {
+      "x": 0,
+      "y": 0
+    }
+  }
+}

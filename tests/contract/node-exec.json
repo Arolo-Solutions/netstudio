@@ -1,0 +1,327 @@
+{
+  "name": "node-exec",
+  "description": "Run command: commands run in order on several nodes of a lab, routers and firewalls in their CLI over SSH with the node login (method ssh), apps in their container with docker exec sh -c (method exec). NetStudio seals the logins and the mask (payload_encrypted) and merges them back when the daemon takes the job: the daemon sees one flat payload, shown here. timeout_seconds bounds each node (clamped to 5..300). The job succeeds when the payload is valid; each node has ok, its output (at most 64 KB, the mask values replaced by ***), error, seconds and the host key it presented (SSH), in the order of the payload.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "NetStudio queues a command on two nodes",
+      "server": "queue_job",
+      "type": "node.exec",
+      "payload": {
+        "lab": "evpn-fabric",
+        "commands": [
+          "show version",
+          "show ip interface brief"
+        ],
+        "timeout_seconds": 60,
+        "nodes": [
+          {
+            "node": "r1",
+            "method": "ssh",
+            "kind": "cisco_c8000v",
+            "container": "clab-evpn-fabric-r1",
+            "container_id": "abc123",
+            "address": "172.20.20.3",
+            "port": 22,
+            "username": "admin",
+            "password": "Adm1n-pass",
+            "known_host_key": "SHA256:6t1Wq0nqV6m1zQ2b8m0mJ0x4Qk0rS7sJbVqk3Yc2Lz0"
+          },
+          {
+            "node": "app1",
+            "method": "exec",
+            "kind": "linux",
+            "container": "clab-evpn-fabric-app1",
+            "container_id": "def456"
+          }
+        ],
+        "mask": [
+          "s3cret-token-value"
+        ]
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "long-poll returns the job",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/jobs/next?wait=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.exec",
+          "payload": {
+            "lab": "evpn-fabric",
+            "commands": [
+              "show version",
+              "show ip interface brief"
+            ],
+            "timeout_seconds": 60,
+            "nodes": [
+              {
+                "node": "r1",
+                "method": "ssh",
+                "kind": "cisco_c8000v",
+                "container": "clab-evpn-fabric-r1",
+                "container_id": "abc123",
+                "address": "172.20.20.3",
+                "port": 22,
+                "username": "admin",
+                "password": "Adm1n-pass",
+                "known_host_key": "SHA256:6t1Wq0nqV6m1zQ2b8m0mJ0x4Qk0rS7sJbVqk3Yc2Lz0"
+              },
+              {
+                "node": "app1",
+                "method": "exec",
+                "kind": "linux",
+                "container": "clab-evpn-fabric-app1",
+                "container_id": "def456"
+              }
+            ],
+            "mask": [
+              "s3cret-token-value"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 0,
+          "status": "queued"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "claim the job",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.exec",
+          "payload": {
+            "lab": "evpn-fabric",
+            "commands": [
+              "show version",
+              "show ip interface brief"
+            ],
+            "timeout_seconds": 60,
+            "nodes": [
+              {
+                "node": "r1",
+                "method": "ssh",
+                "kind": "cisco_c8000v",
+                "container": "clab-evpn-fabric-r1",
+                "container_id": "abc123",
+                "address": "172.20.20.3",
+                "port": 22,
+                "username": "admin",
+                "password": "Adm1n-pass",
+                "known_host_key": "SHA256:6t1Wq0nqV6m1zQ2b8m0mJ0x4Qk0rS7sJbVqk3Yc2Lz0"
+              },
+              {
+                "node": "app1",
+                "method": "exec",
+                "kind": "linux",
+                "container": "clab-evpn-fabric-app1",
+                "container_id": "def456"
+              }
+            ],
+            "mask": [
+              "s3cret-token-value"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "post the result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "nodes": [
+              {
+                "node": "r1",
+                "ok": true,
+                "output": "# show version\nCisco IOS XE Software, Version 17.13.01a\n# show ip interface brief\nInterface    IP-Address   OK? Method Status Protocol\nGi1          172.20.20.3  YES DHCP   up     up\n",
+                "error": "",
+                "seconds": 2.4,
+                "host_key": "SHA256:6t1Wq0nqV6m1zQ2b8m0mJ0x4Qk0rS7sJbVqk3Yc2Lz0"
+              },
+              {
+                "node": "app1",
+                "ok": false,
+                "output": "sh: show: not found\nsh: show: not found\n",
+                "error": "exit status 127",
+                "seconds": 0.3,
+                "host_key": ""
+              }
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "node.exec",
+          "payload": {
+            "lab": "evpn-fabric",
+            "commands": [
+              "show version",
+              "show ip interface brief"
+            ],
+            "timeout_seconds": 60,
+            "nodes": [
+              {
+                "node": "r1",
+                "method": "ssh",
+                "kind": "cisco_c8000v",
+                "container": "clab-evpn-fabric-r1",
+                "container_id": "abc123",
+                "address": "172.20.20.3",
+                "port": 22,
+                "username": "admin",
+                "password": "Adm1n-pass",
+                "known_host_key": "SHA256:6t1Wq0nqV6m1zQ2b8m0mJ0x4Qk0rS7sJbVqk3Yc2Lz0"
+              },
+              {
+                "node": "app1",
+                "method": "exec",
+                "kind": "linux",
+                "container": "clab-evpn-fabric-app1",
+                "container_id": "def456"
+              }
+            ],
+            "mask": [
+              "s3cret-token-value"
+            ]
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

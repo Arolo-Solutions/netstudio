@@ -1,0 +1,30 @@
+{% load static ui %}<!doctype html>
+{# Error pages: no rail and no request context, so a 500 renders even when the request failed. #}
+<html lang="en" data-bs-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}Error{% endblock %} · NetStudio</title>
+<link rel="icon" href="{% static 'img/arolo-logo/arolo-brand-icon-color.svg' %}" type="image/svg+xml">
+<script src="{% static 'js/theme.js' %}"></script>
+<link rel="stylesheet" href="{% static 'css/arolo-fonts.css' %}">
+<link rel="stylesheet" href="{% static 'css/bootstrap.css' %}">
+<link rel="stylesheet" href="{% static 'css/arolo-ui.css' %}">
+<link rel="stylesheet" href="{% static 'css/arolo-shell.css' %}">
+<link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body class="ar-app">
+{% icon_sprites %}
+<main class="ns-error">
+  <div class="ns-error__card">
+    <img class="ns-error__logo ns-if-light" src="{% static 'img/arolo-logo/arolo-brand-full-horizontal-color-black.svg' %}" alt="Arolo">
+    <img class="ns-error__logo ns-if-dark" src="{% static 'img/arolo-logo/arolo-brand-full-horizontal-color-white.svg' %}" alt="Arolo">
+    <div class="ns-error__code">{% block code %}{% endblock %}</div>
+    <h1>{% block heading %}{% endblock %}</h1>
+    <p>{% block message %}{% endblock %}</p>
+    {% url 'core:home' as home_url %}
+    <a class="btn btn-primary" href="{{ home_url|default:'/' }}">{% ic "home" %}Back to labs</a>
+  </div>
+</main>
+</body>
+</html>

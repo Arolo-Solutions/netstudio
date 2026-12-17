@@ -1,0 +1,15 @@
+{% load ui %}{% modal "m-stack-login" %}
+  {% modal_header "edit" %}Login of {{ instance.name }}{% modal_sub %}Shown to the users of the lab. It does not change the tool: set the same password in {{ instance.stack.name }}.{% endmodal_header %}
+  {% url 'labs:stack-login' lab.pk instance.pk as action %}<form novalidate method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {% include "lab/partials/form_errors.html" %}
+      <div class="ar-grid-2">
+        <div class="mb-3"><label class="form-label" for="{{ form.username.id_for_label }}">Username</label>{{ form.username }}{% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+        <div class="mb-3"><label class="form-label" for="{{ form.password.id_for_label }}">Password</label>{{ form.password }}{% for error in form.password.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      </div>
+      <div class="form-text">Empty: the login of the stack ({% if instance.stack.login_hint %}<span class="ns-mono">{{ instance.stack.login_hint }}</span>{% else %}none{% endif %}). Not a secret: it is shown to the users of the lab.</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+{% endmodal %}

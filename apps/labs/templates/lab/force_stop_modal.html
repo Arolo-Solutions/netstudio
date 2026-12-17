@@ -1,0 +1,8 @@
+{% load ui %}{% url 'labs:force-stop' lab.pk as force_url %}{% modal "m-force" %}
+  {% modal_header "alert" tone="rose" %}Force stop{% modal_sub %}The lab is marked stopped in NetStudio right away.{% endmodal_header %}
+  <form novalidate method="post" action="{{ force_url }}" hx-post="{{ force_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body"><p>Whatever is left on {{ lab.host.name }} is cleaned up by the daemon as soon as it can. Use it when a stop failed, when the host is unreachable or when an operation never ends: the operation in progress is cancelled. The lab can start again once the cleanup is done.</p></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">Force stop</button></div>
+  </form>
+{% endmodal %}

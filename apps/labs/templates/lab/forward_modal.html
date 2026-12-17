@@ -1,0 +1,24 @@
+{% load ui %}{% modal "m-forward" %}
+  {% modal_header "plug" %}Add a port forward{% modal_sub %}{{ effect_text }}{% endmodal_header %}
+  <form novalidate method="post" action="{% url 'labs:forward-add' lab.pk %}" hx-post="{% url 'labs:forward-add' lab.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    <div class="modal-body">
+      {% include "lab/partials/form_errors.html" %}
+      <div class="ar-grid-2">
+        <div class="mb-3"><label class="form-label" for="{{ form.node.id_for_label }}">Node</label>{{ form.node }}{% for error in form.node.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">Nodes off the management network cannot have port forwards.</div>{% endfor %}</div>
+        <div class="mb-3"><label class="form-label" for="{{ form.protocol.id_for_label }}">Protocol</label>{{ form.protocol }}{% for error in form.protocol.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      </div>
+      <div class="mb-3"><span class="form-label d-block">Common services</span>
+        <div class="lab-svcs">{% for label, port, protocol, description in services %}<button class="chip lab-svc" type="button" _="on click set #{{ form.node_port.id_for_label }}.value to '{{ port }}' then set #{{ form.protocol.id_for_label }}.value to '{{ protocol }}' then set #{{ form.description.id_for_label }}.value to '{{ description }}' then send input to #{{ form.node_port.id_for_label }}">{{ label }}</button>{% endfor %}</div>
+      </div>
+      {% include "lab/partials/forward_bgp.html" with bgp=bgp %}
+      <div class="ar-grid-2">
+        {# The node port typed (or set by a common service) asks the server whether to warn about BGP (ForwardHintView). #}<div class="mb-3" hx-get="{% url 'labs:forward-hint' lab.pk %}" hx-trigger="input changed delay:200ms from:#{{ form.node_port.id_for_label }}" hx-include="#{{ form.node_port.id_for_label }}" hx-target="#fwd-bgp" hx-swap="outerHTML"><label class="form-label" for="{{ form.node_port.id_for_label }}">Node port</label>{{ form.node_port }}{% for error in form.node_port.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+        <div class="mb-3"><label class="form-label" for="{{ form.host_port.id_for_label }}">Host port</label>{{ form.host_port }}{% for error in form.host_port.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}<div class="form-text">Leave empty to allocate one from {{ lab.host.port_range }}.</div></div>
+      </div>
+      <div{% if gateway_on %} class="mb-3"{% endif %}><label class="form-label" for="{{ form.description.id_for_label }}">Description</label>{{ form.description }}{% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      {% if gateway_on %}<div><label class="form-label" for="{{ form.web.id_for_label }}">Web app</label>{{ form.web }}{% for error in form.web.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">A web app gets an address <code>https://&lt;node&gt;-{{ lab.pk }}.{{ gateway_domain }}</code>: anyone who reaches the gateway can open it, the app keeps its own login. "From the template" uses the setting of the node's template.</div>{% endfor %}</div>{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">Add</button></div>
+  </form>
+{% endmodal %}

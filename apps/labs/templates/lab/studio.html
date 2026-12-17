@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% load static ui labs catalog_ui %}
+{% block title %}NetStudio, {{ lab.name }} studio{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'libs/netmap-7de6e9d.css' %}">
+<link rel="stylesheet" href="{% static 'css/labs.css' %}">{# the Apply now dialog, as on the lab page #}
+<link rel="stylesheet" href="{% static 'css/studio.css' %}">{% endblock %}
+{% block crumb %}<a href="{% url 'core:home' %}">Labs</a><span class="sep">/</span><a href="{% url 'labs:detail' lab.pk %}">{{ lab.name }}</a><span class="sep">/</span><span class="cur">Studio</span>{% endblock %}
+{% block body_attrs %} data-rail-compact{% endblock %}
+{% block content_class %} st-content{% if locked %} st-is-locked{% endif %}{% endblock %}
+{% block content %}
+<div class="st-bar">
+  <div class="st-title">
+    <h1 class="ns-mono" title="{{ lab.name }}">{{ lab.name }}</h1>
+    {% lab_badge lab %}
+    <span class="chip st-host" title="{{ lab.host.name }}">{% ic "server" %}<span class="ns-mono">{{ lab.host.name }}</span></span>
+    {% if not can_write %}<span class="chip">{% ic "eye" %}Read-only access</span>{% endif %}
+    <span class="chip st-dirty" id="st-dirty" hidden><i class="dot-amber"></i>Unsaved changes</span>
+  </div>
+  <div class="st-actions">
+    {% if can_write %}<button class="btn btn-outline-secondary" type="button" id="st-undo" title="Undo (Ctrl+Z)" aria-label="Undo (Ctrl+Z)" disabled>{% ic "undo" %}</button>
+    <button class="btn btn-outline-secondary" type="button" id="st-redo" title="Redo (Ctrl+Y)" aria-label="Redo (Ctrl+Y)" disabled>{% ic "redo" %}</button>{% endif %}
+    <button class="btn btn-outline-secondary" type="button" id="st-mgmt" aria-pressed="false" title="Management network" aria-label="Management network">{% ic "topology" %}<span class="st-lbl">Management network</span></button>
+    <button class="btn btn-outline-secondary" type="button" id="st-validate" title="Validate" aria-label="Validate">{% ic "check" %}<span class="st-lbl">Validate</span></button>
+    <button class="btn btn-outline-secondary" type="button" id="st-yaml" title="YAML" aria-label="YAML">{% ic "code" %}<span class="st-lbl">YAML</span></button>
+    {% if can_write %}{% with state=lab.state %}
+    {% if state == "draft" or state == "stopped" or state == "failed" %}
+    <button class="btn btn-outline-secondary" type="button" id="st-start" data-action="start"{% if busy %} disabled data-busy title="Wait for the operation in progress to end"{% elif not lab.nodes.exists %} disabled title="Add nodes first: a lab without node cannot start"{% endif %}>{% if state == "failed" %}{% ic "refresh" %}Retry start{% else %}{% ic "play" %}Start{% endif %}</button>
+    {% elif lab.host_unreachable %}
+    <button class="btn btn-outline-secondary" type="button" id="st-stop" disabled title="Host {{ lab.host.name }} is offline: the lab state is unknown">{% ic "stop" %}Stop</button>
+    {% elif blocks_stop or state != "running" and state != "degraded" and state != "paused" %}
+    <button class="btn btn-outline-secondary" type="button" id="st-stop" disabled title="Wait for the operation in progress to end">{% ic "stop" %}Stop</button>
+    {% else %}
+    <a class="btn btn-outline-secondary" id="st-stop" data-action="stop" href="{% url 'labs:stop' lab.pk %}" hx-get="{% url 'labs:stop' lab.pk %}" hx-target="#modal-container">{% ic "stop" %}Stop</a>
+    {% endif %}
+    {% endwith %}{% endif %}
+    <button class="btn btn-primary" type="button" id="st-save"{% if locked %} disabled{% if can_write %} title="Only port forwards change on a deployed lab: Save turns on when one is added or removed"{% endif %}{% endif %}>{% ic "save" %}Save</button>
+  </div>
+</div>
+
+{% if locked %}
+<div class="callout callout--info st-locked" id="st-locked">
+  {% ic "lock" %}
+  {% if viewer %}
+  <div><b>Read-only access: the topology cannot change</b><p>Your role is Viewer: you can look at the topology, its YAML and its validation; labs are read-only for this role.</p></div>
+  {% elif not can_write %}
+  <div><b>Read-only access: the topology cannot change</b><p>You can look at the topology. Ask the owner of the lab for write access to edit it.</p></div>
+  {% elif lab.host_unreachable %}
+  <div><b>Host {{ lab.host.name }} is offline: the lab state is unknown, the topology is read-only</b>
+    <p>The lab was last seen {{ lab.get_state_display|lower }}. Port forwards can still be added and removed: they are saved as pending and apply at the next start. To change nodes or links, wait for the host to come back, or force stop the lab from its page.</p></div>
+  <div class="callout__actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'labs:detail' lab.pk %}">{% ic "flask" %}Open the lab page</a></div>
+  {% else %}
+  <div><b>The lab is {{ lab.get_state_display|lower }}: the topology is read-only</b>
+    <p>To change nodes, links or management network settings, stop the lab (a pause is not enough), edit it here, then start it again. Port forwards can still be added and removed: they are saved as pending and apply at the next start, or with Apply now once saved (it restarts every node).</p></div>
+  <div class="callout__actions">{% if can_apply %}<button class="btn btn-sm btn-outline-secondary" type="button" id="st-apply" hx-get="{% url 'labs:apply' lab.pk %}" hx-target="#modal-container" title="Redeploy the lab to apply the saved port forward changes"{% if not lab.pending_forward_changes %} hidden{% endif %}>{% ic "refresh" %}Apply now</button>{% endif %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'labs:detail' lab.pk %}">{% ic "stop" %}Stop the lab</a></div>
+  {% endif %}
+</div>
+{% endif %}
+
+{# A draft of unsaved changes kept in this tab came back after a reload (static/js/studio/editor.js). #}
+<div class="callout callout--warning st-draft" id="st-draft" hidden>
+  {% ic "alert" %}
+  <div><b id="st-draft-title"></b><p id="st-draft-text"></p></div>
+  <div class="callout__actions"><button class="btn btn-sm btn-outline-secondary" type="button" id="st-draft-apply" hidden></button><button class="btn btn-sm btn-outline-secondary" type="button" id="st-draft-discard">{% ic "x" %}Discard them</button></div>
+</div>
+
+<div class="st-grid">
+  <aside class="st-palette" id="st-palette" aria-label="Templates">
+    <div class="search st-search">{% ic "search" %}<input class="form-control" id="st-filter" type="search" placeholder="Search" aria-label="Search the templates" autocomplete="off"></div>
+    <div id="st-palette-list">
+      {% for group in groups %}
+      {% if group.category == "stack" %}
+      {# Stacks: one drop adds the instance and all its members. Before the apps. #}
+      <div class="st-pal-group" data-group="stack">
+        <div class="st-pal-title">Stacks</div>
+        {% for s in palette_stacks %}
+        <div class="st-pal-item st-pal--stack" draggable="{% if locked %}false{% else %}true{% endif %}" data-stack="{{ s.slug }}" data-search="{{ s.name|lower }} {% for m in s.members %}{{ m.key }} {% endfor %}stacks" data-tip="{{ s.name }} ({{ s.vendor }}): {% for m in s.members %}{{ m.key }}{% if not forloop.last %}, {% endif %}{% endfor %}">
+          <span class="st-pal-ic"><img class="st-pal-logo" src="{{ s.logo_url }}" alt=""></span>
+          <div class="st-pal-txt">{{ s.name }}</div>
+          <button class="iconbtn" type="button" data-add-stack="{{ s.slug }}" aria-label="Add {{ s.name }} to the canvas"{% if locked %} disabled{% endif %}>{% ic "plus" %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <div class="st-pal-group" data-group="{{ group.category }}">
+        <div class="st-pal-title">{{ group.title }}</div>
+        {% for t in group.items %}
+        {# A template without an image yet (licensed routers ship without one): a dot on the icon and a line under the name; the inspector says how to get the image. #}
+        <div class="st-pal-item st-pal--{{ t.category }}{% if not t.has_image %} st-pal--noimage{% endif %}" draggable="{% if locked %}false{% else %}true{% endif %}" data-template="{{ t.slug }}" data-search="{{ t.name|lower }} {{ t.vendor|lower }} {{ t.kind }} {{ group.title|lower }}" data-tip="{{ t.name }}{% if not t.has_image %}: no image yet{% endif %}">
+          <span class="st-pal-ic">{% if t.icon_url %}<img class="st-pal-logo" src="{{ t.icon_url }}" alt="">{% else %}{% ic group.icon %}{% endif %}</span>
+          <div class="st-pal-txt">{{ t.name }}{% if not t.has_image %}<small class="st-pal-sub">No image yet</small>{% endif %}</div>
+          <button class="iconbtn" type="button" data-add="{{ t.slug }}" aria-label="Add {{ t.name }} to the canvas"{% if locked %} disabled{% endif %}>{% ic "plus" %}</button>
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+      {% empty %}
+      <p class="st-note">No enabled template. An administrator adds them on the Templates page.</p>
+      {% endfor %}
+      <p class="st-note" id="st-pal-none" hidden>No template matches.</p>
+    </div>
+    {% if locked %}<p class="form-text">Read-only: no node can be added.</p>{% else %}<p class="form-text">Drag a template onto the canvas, or use <b>+</b> to drop it in the middle.</p>{% endif %}
+  </aside>
+
+  <div class="st-canvas" id="st-canvas" tabindex="-1">
+    <div class="st-hint" id="st-hint" hidden></div>
+    <section class="st-check" id="st-check" aria-label="Validation" aria-live="polite" hidden></section>
+  </div>
+
+  <aside class="st-props" id="st-props" aria-live="polite"></aside>
+  {# The Packs groups of the inspector, drawn by the server (StudioPacksView): the panel moves the one it shows into the inspector and keeps the others here, so they stay in the page and read themselves again after each change of the packs (lab-action) or save (packs-reload). #}
+  <div id="st-packs-park" hidden>{% url 'labs:studio-packs' lab.pk as studio_packs_url %}<section class="st-group" data-packs-box="lab" hx-get="{{ studio_packs_url }}" hx-trigger="lab-action from:body, packs-reload" hx-swap="innerHTML">{% include "lab/partials/studio_packs.html" with lab=lab can_write=packs.can_write mode=packs.mode rows=packs.rows addable=packs.addable tab_url=packs.tab_url instances=packs.instances can_apply=packs.can_apply %}</section></div>
+  {# The pulls started from the inspector: a box per image, filled every 2 s by the server (PullStatusView), shown in place of the Pull button by the panel and kept here while another panel shows. #}
+  <div id="st-pull-park" hidden></div>
+</div>
+
+<div class="ar-overlay st-modal" id="st-delete" hidden><div class="modal-content" role="dialog" aria-modal="true" aria-labelledby="st-del-title">
+  <div class="modal-header"><span class="modal-icon modal-icon--rose">{% ic "trash" %}</span><div class="modal-titles"><h5 class="modal-title" id="st-del-title">Delete node</h5><p class="sub" id="st-del-sub"></p></div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-st-close>Cancel</button><button class="btn btn-danger" type="button" id="st-del-ok">{% ic "trash" %}Delete</button></div>
+</div></div>
+
+<div class="ar-overlay st-modal" id="st-yaml-modal" hidden><div class="modal-content st-modal--wide" role="dialog" aria-modal="true" aria-labelledby="st-yaml-title">
+  <div class="modal-header"><span class="modal-icon">{% ic "code" %}</span><div class="modal-titles"><h5 class="modal-title" id="st-yaml-title">Topology file</h5><p class="sub" id="st-yaml-sub">The <code>.clab.yml</code> NetStudio will deploy, generated from the current topology. Read-only.</p></div></div>
+  <div class="modal-body"><pre class="st-yaml" id="st-yaml-body" tabindex="0"></pre></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-st-close>Close</button><button class="btn btn-primary" type="button" id="st-yaml-copy" disabled>{% ic "copy" %}Copy</button></div>
+</div></div>
+
+{{ studio_topology|json_script:"studio-topology" }}
+{{ studio_templates|json_script:"studio-templates" }}
+{{ studio_stacks|json_script:"studio-stacks" }}
+{{ studio_config|json_script:"studio-config" }}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'libs/d3-7.9.0.min.js' %}"></script>
+<script src="{% static 'libs/netmap-7de6e9d.js' %}"></script>
+{% template_icons %}<script src="{% static 'js/template-icons.js' %}"></script>
+<script src="{% static 'js/mapfit.js' %}"></script>
+<script type="module" src="{% static 'js/studio/main.js' %}"></script>
+{% endblock %}

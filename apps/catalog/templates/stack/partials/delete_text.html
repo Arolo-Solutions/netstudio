@@ -1,0 +1,1 @@
+{% if usage.lab_count %}<p>{{ stack.name }} has {{ usage.instances }} instance{{ usage.instances|pluralize }} in {% for lab in usage.labs %}<span class="ns-mono">{{ lab }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}: it cannot be deleted. Disable it to hide it from the studio palette.</p>{% else %}<p>The stack is deleted. No lab uses it.</p>{% endif %}

@@ -1,0 +1,8 @@
+{% load ui %}{% modal "registry-delete-modal" %}
+  <form method="post" action="{% url 'images:registry_delete' registry.pk %}" hx-post="{% url 'images:registry_delete' registry.pk %}" hx-target="#registry-delete-modal" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% modal_header "trash" tone="rose" sub_cls="ns-mono" %}Delete {{ registry.name }}?{% modal_sub %}{{ registry.url }}{% endmodal_header %}
+    <div class="modal-body">{% include "registry/partials/delete_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-danger">Delete registry</button></div>
+  </form>
+{% endmodal %}

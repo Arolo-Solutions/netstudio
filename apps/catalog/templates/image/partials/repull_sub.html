@@ -1,0 +1,1 @@
+{% if image.update_available %}The tag <code>{{ image.tag }}</code> points to a newer image in the registry.{% elif image.registry %}Pull the tag <code>{{ image.tag }}</code> from {{ image.registry.name }} again.{% else %}Pulled from a registry that was deleted.{% endif %}

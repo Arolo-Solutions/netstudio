@@ -1,0 +1,16 @@
+{# The fields of HostForm, in the two panels of the Settings tab; in the Add host dialog (`dialog`), two titled groups. #}
+{% if dialog %}<h3 class="ns-section-title hs-dialog-first">Host</h3><div>{% else %}<div class="panel"><div class="phead"><h2>Host</h2></div>{% endif %}
+  <div class="hs-form">
+    {% include "host/partials/field.html" with field=form.name full=True help="Unique. Lowercase letters, digits, hyphens and underscores. Shown in the lab and host lists." %}
+    {% include "host/partials/field.html" with field=form.description optional=True full=True %}
+    {% include "host/partials/field.html" with field=form.address help="FQDN or IP of the host, as the daemon reports it." %}
+    {% include "host/partials/field.html" with field=form.public_address optional=True help="Shown to users in port forward access strings, if different." %}
+  </div>
+</div>
+{% if dialog %}<h3 class="ns-section-title">Lab resources</h3><div>{% else %}<div class="panel"><div class="phead"><h2>Lab resources</h2></div>{% endif %}
+  <div class="hs-form">
+    {% include "host/partials/field.html" with field=form.port_range help="Host ports given to port forwards. Keep them open in the firewall of the host for the lab users." %}
+    {% include "host/partials/field.html" with field=form.mgmt_pool help="Each lab gets a <code>/24</code> of it. It must not overlap the networks the labs reach, nor the Docker networks of the host." %}
+    {% include "host/partials/field.html" with field=form.note optional=True full=True %}
+  </div>
+</div>

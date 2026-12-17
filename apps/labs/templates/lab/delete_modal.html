@@ -1,0 +1,14 @@
+{% load ui %}{% url 'labs:delete' lab.pk as delete_url %}{% modal "m-delete" %}
+  {% modal_header "trash" tone="rose" %}Delete {{ lab.name }}?{% modal_sub %}On {{ lab.host.name }}.{% if deletable %} This cannot be undone.{% endif %}{% endmodal_header %}
+  <form novalidate method="post" action="{{ delete_url }}" hx-post="{{ delete_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {% if not deletable %}<div class="callout callout--warning" id="delete-refused">{% ic "alert" %}<div><b>{{ lab.name }} is {{ lab.get_state_display|lower }}</b><p>{% if lab.is_editable %}Wait for the operation in progress to end.{% else %}Stop the lab first: only a stopped or draft lab can be deleted.{% endif %}</p></div></div>
+      {% else %}<p>{% include "lab/partials/delete_text.html" %}</p>
+      {% if replaced %}<p class="ns-muted" id="delete-replaces">The operation “{{ replaced.get_kind_display }}”, waiting for {{ lab.host.name }}, is cancelled: the deletion replaces it.</p>{% endif %}
+      {% if waits_for_host %}<div class="callout callout--info">{% ic "info" %}<div><p>{{ lab.host.name }} is {{ lab.host.get_status_display|lower }}: the lab is deleted once its daemon is back and has removed it from the host.</p>
+        <label class="form-check mt-2"><input class="form-check-input" type="checkbox" name="forget" id="delete-forget"><span class="form-check-label"><b>Delete now, without {{ lab.host.name }}</b><br><small class="ns-muted">Nothing is sent to its daemon: containers <code>clab-{{ lab.name }}-*</code> and the volumes of the lab may stay on the host, to remove by hand. For a host that will not come back.</small></span></label></div></div>{% endif %}{% endif %}
+    </div>
+    <div class="modal-footer">{% if deletable %}<button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">{% ic "trash" %}Delete</button>{% else %}<button class="btn btn-outline-secondary" type="button" data-close>Close</button>{% endif %}</div>
+  </form>
+{% endmodal %}

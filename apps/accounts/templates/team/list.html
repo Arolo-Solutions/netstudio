@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Teams{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/teams.css' %}">{% endblock %}
+{% block crumb %}<span>Administration</span><span class="sep">/</span><span class="cur">Teams</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Teams and users</h1></div>
+  <div class="actions">{% url 'accounts:user_new' as user_new_url %}<a class="btn btn-outline-secondary" href="{{ user_new_url }}" hx-get="{{ user_new_url }}" hx-target="#modal-container">{% ic "user" %}New user</a>{% url 'accounts:team_new' as new_url %}<a class="btn btn-primary" href="{{ new_url }}" hx-get="{{ new_url }}" hx-target="#modal-container">{% ic "plus" %}New team</a></div>
+</div>
+
+<div class="tabs" id="team-tabs" role="tablist" data-tabs>
+  {% url 'accounts:teams' as list_url %}
+  <a role="tab" class="tab{% if tab == 'teams' %} active{% endif %}" aria-selected="{% if tab == 'teams' %}true{% else %}false{% endif %}" href="{{ list_url }}?tab=teams" hx-get="{{ list_url }}?tab=teams" hx-target="#tab-content" hx-push-url="true">Teams {% include "team/partials/tab_count.html" with count_id="team-count" count=team_count %}</a>
+  <a role="tab" class="tab{% if tab == 'users' %} active{% endif %}" aria-selected="{% if tab == 'users' %}true{% else %}false{% endif %}" href="{{ list_url }}?tab=users" hx-get="{{ list_url }}?tab=users" hx-target="#tab-content" hx-push-url="true">Users {% include "team/partials/tab_count.html" with count_id="user-count" count=user_count %}</a>
+  <a role="tab" class="tab{% if tab == 'tokens' %} active{% endif %}" aria-selected="{% if tab == 'tokens' %}true{% else %}false{% endif %}" href="{{ list_url }}?tab=tokens" hx-get="{{ list_url }}?tab=tokens" hx-target="#tab-content" hx-push-url="true">API tokens {% include "team/partials/tab_count.html" with count_id="token-count" count=token_count %}</a>
+  {% for added in added_tabs %}<a role="tab" class="tab{% if tab == added.key %} active{% endif %}" aria-selected="{% if tab == added.key %}true{% else %}false{% endif %}" href="{{ list_url }}?tab={{ added.key }}" hx-get="{{ list_url }}?tab={{ added.key }}" hx-target="#tab-content" hx-push-url="true">{{ added.label }} {% include "team/partials/tab_count.html" with count_id=added.count_id count=added.count %}</a>
+  {% endfor %}
+</div>
+
+<div id="tab-content">
+  {% if added_tab %}{% include added_tab.template %}{% elif tab == "users" %}{% include "team/partials/tab_users.html" %}{% elif tab == "tokens" %}{% include "team/partials/tab_tokens.html" %}{% else %}{% include "team/partials/tab_teams.html" %}{% endif %}
+</div>
+{% endblock %}

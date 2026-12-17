@@ -1,0 +1,12 @@
+{% load ui %}{# Extract configurations dialog: optional comment, the nodes not running are named (they fail, the others are extracted). #}{% url 'labs:configs-extract' lab.pk as extract_url %}{% modal "m-extract" %}
+  {% modal_header "save" %}{% if node %}Extract the configuration of {{ node.name }}{% else %}Extract configurations{% endif %}{% modal_sub %}Creates a new version for {% if node %}{{ node.name }}{% else %}each router and firewall{% endif %}.{% endmodal_header %}
+  <form novalidate method="post" action="{{ extract_url }}" hx-post="{{ extract_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}{% if node %}<input type="hidden" name="node" value="{{ node.pk }}">{% endif %}
+    <div class="modal-body">
+      {% if blocker %}<div class="callout callout--warning" id="extract-blocker" role="alert">{% ic "alert" %}<div><b>Nothing can be extracted now</b><p>{{ blocker }}</p></div></div>
+      {% else %}<div class="mb-3"><label class="form-label" for="extract-comment">Comment <span class="ns-opt">(optional)</span></label><input class="form-control" id="extract-comment" name="comment" maxlength="{{ max_comment }}" placeholder="e.g. BGP OK" autocomplete="off"></div>
+      {% if down %}<div class="callout callout--warning" id="extract-down">{% ic "alert" %}<div><b>{{ down|join:", " }} will be skipped</b><p>{% if down|length == 1 %}The node is{% else %}These nodes are{% endif %} not running.{% if not node and nodes|length > down|length %} The other nodes are extracted; failures are listed at the end.{% endif %}</p></div></div>{% endif %}{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if blocker %} disabled{% endif %}>Extract</button></div>
+  </form>
+{% endmodal %}

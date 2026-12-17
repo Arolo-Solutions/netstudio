@@ -1,0 +1,11 @@
+{% load ui %}{% modal "registry-modal" %}
+  <form method="post" action="{% if registry %}{% url 'images:registry_edit' registry.pk %}{% else %}{% url 'images:registry_new' %}{% endif %}" hx-post="{% if registry %}{% url 'images:registry_edit' registry.pk %}{% else %}{% url 'images:registry_new' %}{% endif %}" hx-target="#registry-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "server" %}{% if registry %}Edit {{ registry.name }}{% else %}Add a registry{% endif %}{% modal_sub %}A Docker registry NetStudio can pull images from.{% endmodal_header %}
+    <div class="modal-body">{% if then %}<input type="hidden" name="then" value="{{ then }}"><input type="hidden" name="repository" value="{{ then_repository }}"><input type="hidden" name="tag" value="{{ then_tag }}">{% endif %}{% include "registry/partials/form_fields.html" %}</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>
+      <button type="button" class="btn btn-outline-secondary" hx-post="{% url 'images:registry_form_test' %}" hx-include="closest form" hx-disabled-elt="this" hx-target="#registry-test-result" hx-swap="innerHTML">Test connection</button>
+      <button type="submit" class="btn btn-primary">{% if registry %}Save registry{% else %}Add registry{% endif %}</button>
+    </div>
+  </form>
+{% endmodal %}

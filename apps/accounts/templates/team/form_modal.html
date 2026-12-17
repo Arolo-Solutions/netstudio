@@ -1,0 +1,8 @@
+{% load ui %}{% modal "team-modal" %}
+  {% if team %}{% url 'accounts:team_edit' team.pk as action_url %}{% else %}{% url 'accounts:team_new' as action_url %}{% endif %}
+  <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#team-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "team" %}{% if team %}{{ team.name }}{% else %}New team{% endif %}{% modal_sub %}Members can access every lab shared with the team.{% endmodal_header %}
+    <div class="modal-body">{% include "team/partials/form_fields.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary">{% if team %}Save team{% else %}Create team{% endif %}</button></div>
+  </form>
+{% endmodal %}

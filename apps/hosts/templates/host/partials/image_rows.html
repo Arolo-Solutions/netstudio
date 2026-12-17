@@ -1,0 +1,22 @@
+{% load ui %}{% if oob %}{% include "host/partials/image_count.html" %}{% endif %}{% if image_transfers %}<div hidden hx-get="{% url 'hosts:detail' host.pk %}" hx-include="#tab-content form.ar-toolbar" hx-target="#host-images" hx-trigger="every 3s"></div>{% endif %}{% if image_rows %}
+<div class="p2-scroll-x"><table class="p2-table">
+  <thead><tr><th>Image</th><th>Vendor</th><th>OS / model</th><th class="p2-num">Size</th><th>On this host</th><th>Used by deployed labs</th><th></th></tr></thead>
+  <tbody>
+  {% for row in image_rows %}{% with image=row.image %}
+    <tr class="p2-spacer"><td colspan="7"></td></tr>
+    <tr class="p2-row">
+      <td><span class="ns-mono">{{ image.reference }}</span>{% if row.is_older_copy %} <span class="badge--soft">Older copy</span>{% endif %}<div class="ns-sub ns-mono">{{ image.short_id }}</div></td>
+      {% include "image/partials/platform_cells.html" with platform=image.platform %}
+      <td class="p2-num ns-nowrap">{{ image.size_bytes|filesizeformat }}</td>
+      <td class="ns-nowrap">{% if row.transfer == "image_push" %}<span class="badge--blue">Sending</span>{% elif row.transfer == "image_remove" %}<span class="badge--amber">Removing</span>{% elif row.present %}<span class="badge--green">Present</span>{% else %}<span class="badge--gray">Missing</span>{% endif %}{% if row.present and row.loaded_at and not row.transfer %}<div class="ns-sub">since {{ row.loaded_at|local_datetime }}</div>{% endif %}</td>
+      <td class="p2-muted">–</td>
+      <td><div class="p2-actions">{% if not active_credential or row.transfer %}{% elif row.present %}<a class="iconbtn danger" data-tip="Remove from host" aria-label="Remove {{ image.reference }} from {{ host.name }}" href="{% url 'hosts:image-remove' host.pk image.pk %}" hx-get="{% url 'hosts:image-remove' host.pk image.pk %}" hx-target="#modal-container">{% ic "trash" %}</a>{% elif not row.is_older_copy %}<a class="btn btn-sm btn-outline-secondary" href="{% url 'hosts:image-push' host.pk image.pk %}" hx-get="{% url 'hosts:image-push' host.pk image.pk %}" hx-target="#modal-container">{% ic "upload" %}Push</a>{% endif %}</div></td>
+    </tr>
+  {% endwith %}{% endfor %}
+  </tbody>
+</table></div>
+{% elif image_filtered %}
+<div class="panel">{% include "shell/partials/no_match.html" with what="image" hint="Try another search or another filter." %}</div>
+{% else %}
+<div class="panel"><div class="empty">{% ic "layers" %}<h3>The library is empty</h3><p>Images pulled or uploaded in the image library can be pushed to this host. Missing images are also sent at lab start.</p></div></div>
+{% endif %}

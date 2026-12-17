@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Pull from a registry{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}">Images</a><span class="sep">/</span><span class="cur">Pull from a registry</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Pull from a registry</h1></div></div>
+<div class="panel ns-form-panel ns-form-panel--wide">
+  <form method="post" action="{% url 'images:pull' %}" novalidate>
+    {% include "image/partials/pull_fields.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}">Cancel</a><button type="submit" class="btn btn-primary">Pull image</button></div>
+  </form>
+</div>
+{% endblock %}

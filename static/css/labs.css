@@ -1,0 +1,449 @@
+/* Lab pages (apps/labs): lab list and lab page. Tokens only. */
+.lab-meta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+.lab-pending-chip { color: var(--amber-ink); background: var(--amber-bg); text-decoration: none; }
+.lab-pending-chip i { margin-right: 4px; }
+.lab-gap-bottom { margin-bottom: 14px; }
+.lab-vol { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.lab-vol .iconbtn, .lab-vol form { margin-left: auto; }
+.lab-vol form { display: inline-flex; }
+.lab-code { font-family: var(--mono); font-size: 12.5px; line-height: 1.55; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0; overflow-x: auto; white-space: pre; color: var(--ink); }
+.lab-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+@media (max-width: 900px) { .lab-grid-3 { grid-template-columns: 1fr; } }
+
+/* Access choice of the new lab dialog: one select, Everyone (level on
+   the same row), Selected users and teams (level, then the users and teams) or Private.
+   Only the part of the chosen mode shows. Shares panel: the
+   level shows with Everyone only. */
+.lab-access__row { display: grid; grid-template-columns: 1fr 160px; gap: 8px; }
+.lab-access__targets { margin-top: 8px; }
+.lab-access:has([name="mode"] option[value="private"]:checked) .lab-access__row { grid-template-columns: 1fr; }
+.lab-access:has([name="mode"] option[value="private"]:checked) :is(.lab-access__level, .lab-access__targets),
+.lab-access:has([name="mode"] option[value="everyone"]:checked) :is(.lab-access__targets, [name="share_access"]),
+.lab-access:has([name="mode"] option[value="selected"]:checked) [name="everyone_access"],
+.lab-share-mode:has(input[value="selected"]:checked) .form-select { display: none; }
+/* Count tiles of the lab list: each lab tile opens the list filtered on its state. */
+a.lab-kpi-link { color: inherit; text-decoration: none; transition: border-color .15s, box-shadow .15s; }
+a.lab-kpi-link:hover, a.lab-kpi-link:focus-visible { border-color: var(--blue); }
+a.lab-kpi-link.is-active { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); }
+/* Host names (lab-host-1) stay on one line in the lab list. */
+.lab-host-cell { white-space: nowrap; }
+#lab-settings fieldset { min-width: 0; }
+
+/* Lab map: NetMap fills the box, tools top
+   left, legend bottom left, side panel on the left under the tools. The box fills the window
+   below the page head: labmap.js sets --lab-map-h from where the box starts (the head wraps on
+   narrow screens); the calc is the height before the script runs. */
+.lab-map { position: relative; height: var(--lab-map-h, calc(100vh - 284px)); min-height: 420px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; }
+/* Full screen (labmap.js): the page goes full screen and the map box is pinned over it, under
+   the dialogs (.ar-overlay 1200) and the toasts, which then stay in view. The box shows the lab
+   name and state, and its Full screen button becomes Exit full screen. */
+.lab-map.is-full { position: fixed; inset: 0; z-index: 1150; height: auto; min-height: 0; border: 0; border-radius: 0; }
+body.lab-map-full { overflow: hidden; }
+.lab-map-full-head { display: none; align-items: center; gap: 8px; margin-right: 6px; font-size: 16px; font-weight: 600; color: var(--ink); }
+.lab-map.is-full .lab-map-full-head { display: inline-flex; }
+.lab-map .lab-if-full, .lab-map.is-full .lab-if-normal { display: none; }
+.lab-map .lab-if-normal, .lab-map.is-full .lab-if-full { display: inline-flex; align-items: center; gap: inherit; }
+/* Labels readable on a projector, on the map and in the studio (public NetMap classes): node
+   names 13 px instead of 11. Interface names grow from 7 to 8.5 px but stay inside the box
+   NetMap draws for them (sized for 7 px, about 4 units a character): a condensed face where the
+   system font has one, and the text colour rather than the secondary one. The boxes keep their
+   size, so they overlap no more than before. */
+.netmap-container .netmap-device-label { font-size: 13px; font-weight: 500; }
+.netmap-container .netmap-link-label { font-size: 8.5px; font-stretch: condensed; fill: var(--netmap-text); }
+/* Node names are case-sensitive container names: the context menu title keeps them as typed
+   (NetMap upper-cases it). */
+body .netmap-contextmenu-title { text-transform: none; font-family: var(--mono); }
+/* The map follows the app theme (ns:theme, the topbar button): NetMap's own theme toggle would
+   only flip the map and leave it out of step with the page. */
+.netmap-controls .netmap-control-btn[title="Toggle theme"] { display: none; }
+.lab-maptools { position: absolute; left: 12px; top: 12px; z-index: 4; display: flex; gap: 6px; flex-wrap: wrap; }
+.lab-maptools [data-map-mgmt].lab-on { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+/* The Export menu opens to the right: the tools sit on the left edge of the map. */
+.lab-maptools .lab-export > .menu { left: 0; right: auto; }
+.lab-legend { position: absolute; left: 12px; bottom: 12px; z-index: 4; display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; }
+.lab-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.lab-legend [data-map-lab-state] { color: var(--ink); font-weight: 500; }
+/* The node colours apart from the lab state: a rule between them, titled Nodes. */
+.lab-legend-nodes { display: inline-flex; flex-wrap: wrap; gap: 12px; padding-left: 12px; border-left: 1px solid var(--line); }
+.lab-legend-nodes > b { font-weight: 500; color: var(--ink); }
+.lab-dash { display: inline-block; width: 18px; border-top: 2px dashed var(--muted); }
+.lab-map-empty { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
+.lab-side { position: absolute; left: 12px; top: 54px; bottom: 56px; width: 320px; z-index: 5; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-pop); padding: 14px; overflow-y: auto; overscroll-behavior: contain; }
+.lab-side[hidden] { display: none; }
+.lab-side-head { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+.lab-side-head h3 { font-size: 15px; margin: 0; }
+.lab-grow { flex: 1 1 auto; min-width: 0; }
+.lab-side-sec { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 14px 0 6px; }
+.lab-side .dl { font-size: 13px; }
+.lab-side .dl dd { word-break: break-all; }
+.lab-side p { font-size: 13px; }
+.lab-side .ns-cmd { margin-bottom: 6px; }
+.lab-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+.lab-side small { font-size: 12px; }
+/* Map side panels, one layout for stacks, nodes, links and mgmt:
+   a block for the access, lists of lines, the actions at the bottom. */
+.lab-side-box { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; }
+.lab-side-kv { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 5px 8px; align-items: center; margin: 0; font-size: 13px; }
+.lab-side-kv dt { color: var(--muted); font-weight: 400; }
+.lab-side-kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.lab-side-kv .iconbtn { display: inline-grid; vertical-align: middle; width: 24px; height: 24px; }
+.lab-side-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+.lab-side-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 13px; }
+.lab-side-list > li { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px dashed var(--line); }
+.lab-side-list > li:last-child { border-bottom: 0; }
+.lab-side-list > li > a:not(.btn) { display: flex; align-items: center; gap: 8px; flex: 1 1 auto; min-width: 0; margin: -6px -4px; padding: 6px 4px; border-radius: 6px; color: inherit; text-decoration: none; }
+.lab-side-list > li > a:not(.btn):hover { background: var(--line-soft); }
+.lab-side-list .ic { color: var(--muted); }
+/* ...but not inside a button: the icon of a primary button (Open) takes the button colour. */
+.lab-side-list .btn .ic { color: inherit; }
+.lab-side-list > li > .iconbtn { flex: none; }
+/* Forwards of the node panel: one block each, its name and ports, then its command to copy. */
+.lab-fwd-list > li { flex-direction: column; align-items: stretch; gap: 6px; padding: 8px 4px; }
+.lab-fwd-head { display: flex; align-items: center; gap: 8px; }
+.lab-fwd-list .ns-cmd { margin: 0; padding: 4px 4px 4px 10px; font-size: 12px; }
+.lab-fwd-list .ns-cmd code { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.lab-fwd-list .ns-cmd .iconbtn { flex: none; width: 26px; height: 26px; }
+/* Provisioning of a stack, short: one line that unfolds into one line per step. */
+.lab-prov-fold > summary { list-style: none; cursor: pointer; }
+.lab-prov-fold > summary::-webkit-details-marker { display: none; }
+.lab-prov-line { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.lab-prov-toggle { font-size: 12px; color: var(--blue); }
+.lab-prov-toggle::after { content: " ▾"; }
+.lab-prov-fold[open] .lab-prov-toggle::after { content: " ▴"; }
+.lab-prov-mark { flex: 0 0 12px; color: var(--green, #16a34a); font-weight: 600; }
+.lab-prov-mark--failed { color: var(--rose, #b91c1c); }
+.lab-prov-mark--skipped { color: var(--muted); }
+.lab-prov-steps { list-style: none; margin: 0; padding: 6px 0 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.lab-prov-steps li { display: flex; align-items: baseline; gap: 6px; }
+
+/* Start dialog, image updates. */
+.lab-updates .phead h2 { display: flex; align-items: center; gap: 8px; }
+.lab-updates .phead h2 .ic { margin-right: 6px; }
+.lab-updates .form-check-label small { font-weight: 400; }
+.lab-updates div.p2-desc { font-family: var(--sans); font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lab-start-refused { flex: 1 1 0; min-width: 0; font-size: 13px; color: var(--muted); }
+
+/* Access tab and add port forward dialog. */
+.lab-pending { margin-bottom: 12px; }
+.lab-row-pending td { background: var(--canvas); }
+.lab-svcs { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lab-svc { cursor: pointer; border: 1px solid transparent; font-family: inherit; }
+.lab-svc:hover { border-color: var(--blue); color: var(--blue); background: var(--blue-bg); }
+
+/* Configurations tab. */
+.lab-toolbar-text { flex: 1 1 auto; color: var(--muted); }
+.lab-node-cfg { display: grid; grid-template-columns: 220px 1fr; gap: 14px; }
+@media (max-width: 900px) { .lab-node-cfg { grid-template-columns: 1fr; } }
+.lab-node-list .row-item { cursor: pointer; }
+.lab-node-list .row-item.is-active { background: var(--blue-bg); }
+.lab-node-cfg .phead { flex-wrap: wrap; gap: 8px; }
+.lab-boot { width: auto; max-width: 280px; }
+.lab-version-actions { display: flex; gap: 4px; }
+.lab-version-actions form { margin: 0; }
+.lab-pinned { color: var(--blue); }
+.lab-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.lab-diff-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.lab-diff-head select { max-width: 280px; }
+.lab-diff { font-family: var(--mono); font-size: 12px; line-height: 1.55; border: 1px solid var(--line); border-radius: 8px; overflow-x: auto; }
+.lab-diff div { padding: 0 12px; white-space: pre; }
+.lab-diff .add { background: var(--green-bg); color: var(--green-ink); }
+.lab-diff .del { background: var(--rose-bg); color: var(--rose-ink); }
+.lab-diff .hunk { background: var(--blue-bg); color: var(--blue); }
+.lab-config-text { max-height: 60vh; overflow: auto; }
+
+/* Git repository: Configurations bar, node badges, Settings panel. */
+.lab-git { margin-bottom: 14px; }
+.lab-git .phead { flex-wrap: wrap; gap: 8px; }
+.lab-git .phead h2, #git-panel .phead h2 { display: flex; align-items: center; gap: 8px; }
+.lab-git-checked { font-size: 12.5px; }
+.lab-git-row { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.lab-git-dl { margin: 0; font-size: 13px; }
+.lab-git-counts { display: flex; gap: 10px; flex: 1 1 auto; flex-wrap: wrap; }
+.lab-git-count { display: flex; align-items: baseline; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 13px; }
+.lab-git-count b { font-size: 18px; color: var(--blue); }
+.lab-git-count > span { display: flex; flex-direction: column; }
+.lab-git-count small { color: var(--muted); font-size: 11.5px; }
+.lab-git-help { font-size: 12.5px; margin: 10px 0 0; }
+/* What versions, extraction and Git are, on top of the Configurations tab. */
+.lab-cfg-intro { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; }
+@media (max-width: 900px) { .lab-cfg-intro { grid-template-columns: 1fr; } }
+.lab-cfg-intro__item { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
+.lab-cfg-intro__item > .ic { flex: 0 0 auto; margin-top: 2px; color: var(--blue); }
+.lab-cfg-intro__item b { font-weight: 600; font-size: 13.5px; }
+.lab-cfg-intro__item p { margin: 2px 0 0; font-size: 12.5px; color: var(--muted); }
+.lab-git-count.is-behind b { color: var(--amber-ink); }
+.lab-git-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.lab-git-chip { color: var(--blue); background: var(--blue-bg); text-decoration: none; }
+.lab-git-callout { margin-top: 10px; }
+.lab-git-node-badge { display: block; }
+.lab-git-node-badge > span { display: inline-block; margin-top: 4px; white-space: normal; max-width: 100%; }
+.lab-git-grow { flex: 1 1 auto; }
+/* Git commit, push and pull dialogs. */
+a.lab-git-count { text-decoration: none; }
+a.lab-git-count:hover { border-color: var(--blue); }
+.lab-git-commits { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.lab-git-commits li { display: flex; gap: 10px; align-items: flex-start; font-size: 13.5px; }
+.lab-git-commits b { display: block; font-weight: 600; }
+.lab-git-node { margin-bottom: 10px; }
+.lab-git-node .phead { flex-wrap: wrap; gap: 8px; }
+.lab-git-node .phead .ns-muted { font-size: 13px; }
+.lab-git-conflict { border-color: var(--rose); }
+.lab-git-choice { margin-top: 10px; }
+.lab-git-off td { color: var(--muted); }
+#m-git-commit:has(#id_push:checked) .lab-git-if-no-push,
+#m-git-commit:not(:has(#id_push:checked)) .lab-git-if-push { display: none; }
+#git-panel:not(:has(input[name="auth"][value="ssh_key"]:checked)) .lab-git-if-ssh,
+#git-panel:not(:has(input[name="auth"][value="https_token"]:checked)) .lab-git-if-https { display: none; }
+/* Apply now dialog: what the redeploy loses, in order. */
+.lab-risks { margin: 0; padding-left: 22px; display: grid; gap: 12px; }
+.lab-risks > li::marker { color: var(--muted); font-weight: 600; }
+.lab-risks b { display: block; font-weight: 600; }
+.lab-risks p { margin: 2px 0 0; color: var(--muted); font-size: 13.5px; }
+.lab-risk-strong b { color: var(--rose-ink); }
+.lab-apply-list { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 4px; font-size: 13px; }
+.lab-apply-extract { margin-top: 18px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; display: flex; gap: 10px; }
+.lab-apply-extract .form-check-input { margin: 3px 0 0; flex: none; }
+.lab-apply .callout { margin-bottom: 14px; }
+.p2-actions form { display: contents; }
+/* Nodes tab: the image reference stays on one line under the template, cut with an ellipsis
+   (full reference on hover), so the table fits a 1440 px window with its row actions. Those
+   stick to the right edge when a narrower window scrolls the table. */
+.lab-image-cell { max-width: 11.5rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-node-ports { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 4px; max-width: 8.5rem; font-size: 12.5px; }
+.lab-node-ssh { margin-top: 4px; font-size: 12.5px; white-space: nowrap; }
+.lab-nodes-table td, .lab-nodes-table th { padding-left: .55rem; padding-right: .55rem; }
+.lab-nodes-table td.p2-mono .p2-desc { white-space: normal; }
+.lab-nodes-table .lab-row-actions { position: sticky; right: 0; z-index: 1; }
+.lab-usage-none { display: flex; align-items: center; gap: 6px; margin: 12px 0 0; font-size: 13px; }
+#lab-usage.panel { margin-top: 14px; }
+/* A long lab name (up to 63 characters) ends with an ellipsis, full name on hover: the list
+   keeps its columns and quick actions on screen, the lab page head its actions. */
+.lab-name-cell .p2-model { display: block; max-width: 12rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lab-head-main { min-width: 0; }
+.lab-head-main h1 { display: flex; align-items: baseline; gap: .5rem; min-width: 0; }
+.lab-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Non-ASCII warning under a version row of the Configurations tab. */
+.lab-version-warning td { padding-top: 0; }
+.lab-version-warning .callout { margin: 0; }
+.lab-version-warning .btn { margin-top: 8px; }
+
+/* Logo of a stack, the provisioned steps (provisioned.html) and the instance rows of the Nodes tab. */
+.lab-stack-logo { width: 24px; height: 24px; flex: none; margin-right: 8px; }
+.lab-stack-row td { background: var(--line-soft); }
+.lab-stack-row .lab-stack-logo { width: 18px; height: 18px; vertical-align: middle; margin-right: 6px; }
+/* The copy and login buttons stay on the line of the instance (.iconbtn is a block grid). */
+.lab-stack-row .iconbtn { display: inline-grid; vertical-align: middle; }
+.lab-member-name { padding-left: 14px; }
+/* The tool URL shrinks inside the panel: the copy button stays in view (review r1). */
+.lab-side .ns-cmd code { min-width: 0; }
+.lab-side .ns-cmd .iconbtn { flex: none; }
+
+/* The log of a container (instance panel): a bounded box that scrolls, no wrapping unless asked. */
+.lab-logs { max-height: 60vh; overflow: auto; margin: 0 0 8px; padding: 10px 12px; background: var(--ns-dark-bg); color: var(--ns-dark-ink); border-radius: 8px; font-size: 12px; line-height: 1.5; white-space: pre; }
+/* Logs dialog: toolbar on top, numbered lines coloured by level, the
+   counts under them. The box stays dark in both themes, like a terminal. */
+.lab-log-body { display: flex; flex-direction: column; gap: 10px; }
+.lab-log-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 10px; font-size: 13px; }
+.lab-log-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.lab-log-seg label { margin: 0; cursor: pointer; }
+.lab-log-seg input { position: absolute; opacity: 0; pointer-events: none; }
+.lab-log-seg span { display: block; padding: 4px 10px; font-size: 12.5px; border-right: 1px solid var(--line); font-variant-numeric: tabular-nums; }
+.lab-log-seg label:last-child span { border-right: 0; }
+.lab-log-seg input:checked + span { background: var(--blue); color: #fff; }
+.lab-log-seg input:focus-visible + span { outline: 2px solid var(--blue); outline-offset: -2px; }
+.lab-log-check { display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; white-space: nowrap; }
+.lab-log-check input { width: 15px; height: 15px; margin: 0; accent-color: var(--blue); }
+.lab-log-search { display: inline-flex; align-items: center; gap: 4px; color: var(--muted); }
+.lab-log-search .form-control { width: 220px; }
+.lab-log-search small { min-width: 64px; font-variant-numeric: tabular-nums; }
+.lab-log { max-height: 60vh; overflow: auto; margin: 0; padding: 8px 0; background: var(--ns-dark-bg); color: var(--ns-dark-ink); border-radius: 8px; font-size: 12px; line-height: 1.55; }
+.lab-log-line { display: flex; padding: 0 12px 0 0; }
+.lab-log-n { flex: 0 0 52px; padding-right: 12px; text-align: right; color: #64748b; user-select: none; font-variant-numeric: tabular-nums; }
+.lab-log-text { white-space: pre; }
+.lab-log--wrap .lab-log-text { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; }
+.lab-log-line.is-ok .lab-log-text { color: #86efac; }
+.lab-log-line.is-warning { background: rgba(245, 158, 11, .12); }
+.lab-log-line.is-warning .lab-log-text { color: #fcd34d; }
+.lab-log-line.is-error { background: rgba(244, 63, 94, .14); }
+.lab-log-line.is-error .lab-log-text { color: #fda4af; }
+.lab-log-line.is-current { box-shadow: inset 3px 0 0 #fb7185; }
+.lab-log--errors .lab-log-line:not(.is-error):not(.is-warning), .lab-log--errors .lab-log-fold { display: none; }
+.lab-log-fold > summary { padding: 2px 12px 2px 64px; color: #94a3b8; font-style: italic; cursor: pointer; }
+.lab-log-match { background: #fde047; color: #0b1020; border-radius: 2px; padding: 0; }
+.lab-log-match.is-current { background: #fb923c; }
+.lab-log-empty { margin: 0; padding: 8px 12px; color: #94a3b8; }
+.lab-log-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 8px; font-size: 13px; }
+
+/* Packs tab: shared bits of the pack rows (lpm-*, below). */
+.lpk-spacer { flex: 1; }
+.lpk-desc { display: block; max-width: 340px; font-size: 12px; margin-top: 2px; }
+.lpk-none { margin: 0; padding: 10px 14px; font-size: 13px; }
+/* what was provisioned: one line per step, not a box per step */
+.lpk-actions { white-space: nowrap; }
+.lpk-actions form { display: inline-flex; gap: 2px; }
+.lab-prov-failed { color: var(--rose-ink); }
+/* Management services of a node: one small badge per service, under the SSH badge. */
+.lab-services { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; max-width: 180px; }
+.lab-services > span { white-space: nowrap; font-size: 11px; line-height: 1.5; padding: 0 5px; }
+/* The configuration editor (Configurations tab): a code area, not a form field. */
+.lab-config-edit { font-size: 12.5px; line-height: 1.45; min-height: 360px; white-space: pre; overflow-wrap: normal; overflow-x: auto; tab-size: 4; }
+/* Import into a lab: the changes the file makes. */
+.lab-import-changes { margin: 0; padding-left: 18px; font-size: 13px; display: grid; gap: 2px; max-height: 240px; overflow-y: auto; }
+
+/* Actions on several nodes (Nodes tab): the selected node names of
+   the dialog, the outputs of a Run command, one folding row per node. */
+.lab-node-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: .6rem; }
+.lab-run-results { display: flex; flex-direction: column; gap: 8px; }
+.lab-run-node { border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.lab-run-node > summary { display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; cursor: pointer; flex-wrap: wrap; }
+.lab-run-node > .lab-logs, .lab-run-node > .form-text { margin: 0 .75rem .75rem; }
+.lab-run-error { min-width: 0; overflow-wrap: anywhere; }
+/* Packs tab (step 06): the Apply bar, the version link, the toggles, the marks of a run. */
+.lpm-apply { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; padding: 12px 16px; margin-bottom: 14px; border: 1px solid var(--blue); border-radius: 10px; background: var(--blue-bg); font-size: 13px; }
+.lpm-apply > span { flex: 1 1 320px; }
+.lpm-apply form { margin: 0; }
+.lpm-ver { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); text-decoration: none; font-size: 12.5px; white-space: nowrap; }
+.lpm-ver:hover { border-color: var(--blue); color: var(--ink); }
+.lpm-ver .ic { width: 12px; height: 12px; color: var(--muted); }
+.lpm-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px dashed var(--line); border-radius: 8px; background: transparent; font: inherit; font-size: 12.5px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.lpm-toggle.is-on { border: 1px solid var(--blue); background: var(--blue-bg); color: var(--blue-ink); }
+.lpm-box { width: 14px; height: 14px; border: 1.5px solid currentColor; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; }
+.lpm-box .ic { width: 10px; height: 10px; }
+.lpm-none { font-size: 12.5px; }
+/* Provisioning matrix: the provisioning of each instance in the head of its column, its steps under the matrix. */
+.lpm-mark { font-weight: 700; flex: none; }
+.lpm-prov--ok .lpm-mark, .lpm-step--ok .lpm-mark { color: var(--green); }
+.lpm-prov--failed { color: var(--rose-ink); font-weight: 500; }
+.lpm-prov--failed .lpm-mark, .lpm-step--failed .lpm-mark { color: var(--rose); }
+.lpm-prov--none, .lpm-step--skipped .lpm-mark { color: var(--muted); }
+.lpm-steps-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+.lpm-steps .callout { margin: 0; }
+.lpm-error { font-size: 12px; margin: 4px 0; overflow-wrap: anywhere; }
+.lpm-step-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; font-size: 13px; }
+.lpm-step { display: flex; align-items: baseline; gap: 8px; padding: 5px 4px; border-bottom: 1px dashed var(--line); }
+.lpm-step:last-child { border-bottom: 0; }
+.lpm-n { width: 32px; flex: none; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.lpm-step--failed { background: var(--rose-bg); border-radius: 6px; }
+.lpm-why { color: var(--rose-ink); font-weight: 600; }
+.lpm-add-row { padding: 12px 0 0; margin-top: 12px; border-top: 1px solid var(--line-soft); }
+.lpm-add { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.lpm-add .form-select { width: auto; min-width: 220px; }
+/* Packs tab: one row per pack with a toggle per instance
+   that has a section for it; then one card per instance in the order they run (lpc-*), its steps
+   folded into lines; under the cards, the steps of one instance (lpd-*), a loop as a matrix. */
+.lpm-packs { display: flex; flex-direction: column; gap: 8px; }
+.lpm-packrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.lpm-packrow__n { width: 14px; font-size: 12.5px; }
+.lpm-packrow__name { flex: 1 1 240px; min-width: 0; }
+.lpm-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.lpm-pills form { margin: 0; }
+.lpm-hint { margin: 8px 0 0; }
+.lpm-prov { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--ink); white-space: nowrap; }
+.lpm-mark--ok { color: var(--green); }
+.lpm-mark--failed { color: var(--rose); }
+.lpm-mark--skipped { color: var(--muted); }
+.lpc-flow-head { margin-top: 1.4rem; }
+.lpc-flow { display: flex; flex-wrap: wrap; align-items: stretch; gap: 10px 0; }
+.lpc { flex: 1 1 270px; min-width: 0; display: flex; flex-direction: column; padding: 0; margin: 0 !important; }
+.lpc.is-current { box-shadow: 0 0 0 2px var(--blue); }
+.lpc-head { display: flex; align-items: center; gap: 10px; padding: 12px 14px 8px; }
+.lpc-head .lab-stack-logo { width: 26px; height: 26px; margin: 0; }
+.lpc-who { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lpc-who small { font-size: 12px; }
+.lpc-status { flex: none; }
+.lpc-bar { display: flex; height: 6px; margin: 0 14px; border-radius: 3px; overflow: hidden; background: var(--line-soft); }
+.lpc-bar__own { background: var(--muted2); }
+.lpc-bar__packs { background: var(--blue); }
+.lpc-waits { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; margin: 0; padding: 10px 14px 0; font-size: 12.5px; }
+.lpc-src { padding: 10px 14px 2px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.lpc-line { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 8px; align-items: baseline; padding: 4px 14px; font-size: 12.5px; }
+.lpc-line small { color: var(--muted); white-space: nowrap; }
+.lpc-line--failed { background: var(--rose-bg); }
+.lpc-line--failed .lpc-title, .lpc-line--failed small { color: var(--rose-ink); font-weight: 500; }
+.lpc-foot { display: flex; align-items: center; gap: 8px; padding: 10px 14px 12px; margin-top: auto; }
+.lpc-arrow { flex: 0 0 30px; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 18px; }
+#pack-instances { margin-top: 1rem; }
+#pack-instances .lpm-steps { border: 1px solid var(--line); border-radius: 12px; background: var(--card); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+#pack-instances .lpm-steps[hidden] { display: none; }
+.lpd-legend { font-size: 12px; }
+.lpd { display: flex; flex-direction: column; }
+.lpd .lpc-src { padding: 10px 0 4px; }
+.lpd-line { display: flex; align-items: baseline; gap: 8px; padding: 5px 4px; border-bottom: 1px dashed var(--line); font-size: 13px; }
+.lpd-line.lpm-step--failed { background: var(--rose-bg); border-radius: 6px; }
+.lpd .lpm-n { width: auto; min-width: 44px; white-space: nowrap; }
+.lpd-grp > summary { cursor: pointer; list-style: none; }
+.lpd-grp > summary::-webkit-details-marker { display: none; }
+.lpd-grp > summary::after { content: "▸"; color: var(--muted); font-size: 11px; }
+.lpd-grp[open] > summary::after { content: "▾"; }
+.lpd-rows { margin: 4px 0 8px 24px; }
+.lpd-matrix td, .lpd-matrix th { vertical-align: middle; }
+.lpd-matrix .lpd-c { text-align: center; width: 130px; white-space: nowrap; }
+.lpv { display: flex; flex-direction: column; gap: 8px; }
+.lpv-list { display: flex; flex-direction: column; gap: 6px; max-height: 320px; overflow-y: auto; }
+.lpv-cap { font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); margin-top: 4px; }
+.lpv-opt { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; font-size: 13px; }
+.lpv-opt.is-on { border-color: var(--blue); background: var(--blue-bg); }
+.lpv-opt .form-check-input { margin: 0; }
+.lpv-ref { font-size: 12px; }
+.lpv-spacer { flex: 1; }
+.lpv-now { margin: 0; }
+/* The packs of the lab in the studio panel (step 06). */
+.st-pk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.st-pk { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+.st-pk-head { display: flex; align-items: center; gap: 6px; }
+.st-pk-num { font-size: 11px; min-width: 14px; }
+.st-pk-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.st-pk-what small { font-size: 11.5px; overflow-wrap: anywhere; }
+.st-pk-name { font-size: 12.5px; overflow-wrap: anywhere; }
+.st-pk-ic { width: 24px; height: 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--card, #fff); color: var(--muted); font: inherit; font-size: 12px; cursor: pointer; padding: 0; }
+.st-pk-ic:hover { color: var(--ink); border-color: var(--blue); }
+.st-pk-ref { font-size: 11px; background: var(--line-soft); border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; }
+/* The version of a pack of the lab: a pill, a link to the version dialog with write access. */
+.st-pk-verrow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.st-pk-verlink { display: inline-flex; align-items: center; gap: 4px; color: inherit; text-decoration: none; cursor: pointer; }
+.st-pk-verlink:hover { border-color: var(--blue); color: var(--ink); }
+.st-pk-verlink svg { width: 12px; height: 12px; }
+.st-pk-add { display: flex; gap: 6px; margin: 8px 0 0; }
+.st-pk-add .form-select, .st-pk-add .advanced-select { flex: 1; min-width: 0; }
+.st-pk-apply { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--blue); border-radius: 8px; background: var(--blue-bg); font-size: 12px; }
+.st-pk-apply .btn { align-self: flex-start; }
+.st-pk-prov { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; }
+.st-pk-prov li { display: flex; align-items: center; gap: 6px; }
+.st-pk-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--muted2); }
+.st-pk-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 12.5px; }
+.st-pk-tick { width: 18px; height: 18px; border: 1.5px solid var(--muted); border-radius: 4px; background: var(--card, #fff); padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; font-size: 11px; line-height: 1; }
+.st-pk-tick.is-on { border-color: var(--blue); background: var(--blue); color: #fff; }
+.lpv-opt:has(input:checked) { border-color: var(--blue); background: var(--blue-bg); }
+.lpv-opt.is-on:not(:has(input:checked)) { border-color: var(--line); background: transparent; }
+.st-pk-dot--done { background: var(--green); }
+.st-pk-dot--partial { background: var(--amber); }
+
+.lpv-foot .lpk-spacer { flex: 1; }
+/* Stack instance panel of the map: the tool and its accounts in
+   one block, one line per member, the rare actions in a menu. */
+
+/* The first steps of the empty lab list (lab/partials/empty.html): the book's .steps, centred
+   inside its .empty state, which the book does not lay out. */
+.lab-empty-steps { justify-content: center; margin: 0 auto 1.25rem; max-width: 34rem; }
+
+/* SSH config dialog: the file scrolls inside the dialog. */
+.lab-ssh { display: flex; flex-direction: column; gap: 14px; }
+.lab-ssh-file { font-family: var(--mono); font-size: 12px; background: var(--line-soft); border-radius: 8px; padding: 12px 14px; max-height: 320px; overflow: auto; margin: 0; white-space: pre; }
+.lab-ssh-note { font-size: 12.5px; margin: 0; }
+/* Access tab, one Address column: the ports under the node, the main address
+   whole (it wraps), the direct access on a small line under it. */
+.lab-fwd-ports { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.lab-fwd-address { width: 55%; }
+.lab-fwd-cmd { padding: 3px 4px 3px 10px; font-size: 12px; }
+.lab-fwd-cmd code, .lab-fwd-cmd a { white-space: normal; overflow-wrap: anywhere; }
+.lab-fwd-direct { display: flex; align-items: center; gap: 6px; margin-top: 4px; font-size: 11.5px; color: var(--muted); }
+.lab-fwd-direct code { font-size: 11.5px; background: none; padding: 0; overflow-wrap: anywhere; }
+.lab-fwd-direct .iconbtn { width: 24px; height: 24px; }
+/* SSH config dialog: three numbered steps, each a command to copy. */
+.lab-ssh-step { display: flex; flex-direction: column; gap: 6px; }
+.lab-ssh-step h6 { margin: 0; font-size: .9rem; font-weight: 600; }
+.lab-ssh-step p { margin: 0; font-size: 12.5px; }
+.lab-ssh-cmd { padding: 3px 4px 3px 10px; font-size: 12px; }
+.lab-ssh-cmd code { white-space: normal; overflow-wrap: anywhere; }
+.lab-ssh-install { position: relative; }
+.lab-ssh-install .iconbtn { position: absolute; top: 6px; right: 6px; background: var(--card); }

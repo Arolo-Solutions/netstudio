@@ -1,0 +1,4 @@
+{% comment %}The side panel "Values for the steps" of the stack page (views/steps_check.py StepsValuesView, steps_values.panel_groups): posted with the form after each change. A click copies a value (steps-editor.js, data-copy).{% endcomment %}{% for group in groups %}{% if group.items %}<h3 class="se-vals-h">{{ group.name }}</h3>
+<ul class="se-vals">{% for it in group.items %}<li><button type="button" class="se-val" title="Copy {{ it.value }}" data-copy="{{ it.value }}"><span class="ns-mono">{{ it.value }}</span><small{% if it.kind %} class="se-chip se-chip--{{ it.kind }}"{% endif %}>{{ it.note }}</small></button></li>{% endfor %}</ul>{% endif %}{% endfor %}
+{% if not kept %}<p class="se-note">No step keeps a value yet.</p>{% endif %}
+{% include "stack/partials/steps_count.html" with oob=True %}

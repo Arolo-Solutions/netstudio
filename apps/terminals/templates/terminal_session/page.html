@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load static ui %}
+{% block title %}NetStudio, {% if session.is_capture %}capture on {{ session.capture_label }}{% elif session.is_console %}console of {{ node.name }}{% else %}terminal on {{ node.name }}{% endif %}{% endblock %}
+{% block head %}{% include "terminal_session/partials/scripts.html" %}{% endblock %}
+{% block crumb %}<a href="{% url 'core:home' %}">Labs</a><span class="sep">/</span><a href="{% url 'labs:detail' lab.pk %}?tab=access">{{ lab.name }}</a><span class="sep">/</span><span class="cur">{% if session.is_capture %}Capture on {{ session.capture_label }}{% elif session.is_console %}Console of {{ node.name }}{% else %}Terminal on {{ node.name }}{% endif %}</span>{% endblock %}
+{% block content %}
+<div class="panel ns-term-page">
+  {% include "terminal_session/partials/panel.html" %}
+</div>
+{% endblock %}

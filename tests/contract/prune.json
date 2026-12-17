@@ -1,0 +1,339 @@
+{
+  "name": "prune",
+  "description": "Free disk space. host.disk_usage (payload {}) returns the images grouped by layers (one image under several names counts once; containers lists every container created from it, any state, counted by the daemon from the container image ids, not from docker system df), the containers (prunable: stopped, of no lab, without a netstudio.* label) and the build cache. host.prune takes the chosen types, keep_image_ids (images of the labs of the host, and of the library unless chosen) and remove_image_ids (library images no lab uses, when chosen); its result lists what was removed (status removed, in_use or error) and reclaimed_bytes. NetStudio writes the summary in the host activity (apps/operations/prune_results.py).",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "an administrator opens Free disk space (host.disk_usage queued)",
+      "server": "queue_job",
+      "type": "host.disk_usage",
+      "payload": {},
+      "capture": "job_id"
+    },
+    {
+      "name": "host.disk_usage: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "host.disk_usage",
+          "payload": {},
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "host.disk_usage: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "images": [
+              {
+                "ids": [
+                  "sha256:4f0d1a",
+                  "sha256:9c2e7b"
+                ],
+                "references": [
+                  "registry.arolo-solutions.com/netos/ceos:4.35.3F",
+                  "vrnetlab/ceos:4.35.3F"
+                ],
+                "size_bytes": 2684354560,
+                "containers": [
+                  "clab-multivendor-r2-ceos"
+                ],
+                "running": true
+              },
+              {
+                "ids": [
+                  "sha256:61ab3c"
+                ],
+                "references": [
+                  "ghcr.io/nokia/srlinux:25.7.1"
+                ],
+                "size_bytes": 943718400,
+                "containers": [],
+                "running": false
+              },
+              {
+                "ids": [
+                  "sha256:b8e0f2"
+                ],
+                "references": [
+                  "alpine:latest"
+                ],
+                "size_bytes": 13631488,
+                "containers": [],
+                "running": false
+              }
+            ],
+            "containers": [
+              {
+                "id": "c0ffee01",
+                "name": "clab-multivendor-r2-ceos",
+                "image": "registry.arolo-solutions.com/netos/ceos:4.35.3F",
+                "state": "running",
+                "size_bytes": 104857600,
+                "lab": "multivendor",
+                "netstudio": false,
+                "prunable": false
+              },
+              {
+                "id": "c0ffee02",
+                "name": "scratch",
+                "image": "alpine:latest",
+                "state": "exited",
+                "size_bytes": 4096,
+                "lab": "",
+                "netstudio": false,
+                "prunable": true
+              }
+            ],
+            "build_cache": {
+              "entries": 28,
+              "size_bytes": 25662832640,
+              "reclaimable_bytes": 6871947673
+            }
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "host.disk_usage",
+          "payload": {},
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "the administrator frees the build cache and the unused images (host.prune queued)",
+      "server": "queue_job",
+      "type": "host.prune",
+      "payload": {
+        "build_cache": true,
+        "unused_images": true,
+        "stopped_containers": false,
+        "keep_image_ids": [
+          "sha256:61ab3c"
+        ],
+        "remove_image_ids": []
+      },
+      "capture": "job_id"
+    },
+    {
+      "name": "host.prune: claim",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "host.prune",
+          "payload": {
+            "build_cache": true,
+            "unused_images": true,
+            "stopped_containers": false,
+            "keep_image_ids": [
+              "sha256:61ab3c"
+            ],
+            "remove_image_ids": []
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    },
+    {
+      "name": "host.prune: result",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "reclaimed_bytes": 6885579161,
+            "build_cache_reclaimed_bytes": 6871947673,
+            "images": [
+              {
+                "ids": [
+                  "sha256:b8e0f2"
+                ],
+                "references": [
+                  "alpine:latest"
+                ],
+                "size_bytes": 13631488,
+                "status": "removed"
+              }
+            ],
+            "containers": [],
+            "build_cache_pruned": true,
+            "stopped_containers": false
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "host.prune",
+          "payload": {
+            "build_cache": true,
+            "unused_images": true,
+            "stopped_containers": false,
+            "keep_image_ids": [
+              "sha256:61ab3c"
+            ],
+            "remove_image_ids": []
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer"
+      }
+    }
+  ]
+}

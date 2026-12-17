@@ -1,0 +1,70 @@
+{% load ui %}<div id="lab-settings">
+<div class="ar-grid-2">
+  <div class="ar-stack">
+    {% if not can_write %}{# Read access: the settings as a summary, not a greyed form. #}<div class="panel" id="lab-settings-summary"><div class="phead"><h2>General</h2><span class="spacer"></span><span class="chip">{% ic "eye" %}Read-only access</span></div>
+      <p class="form-text">A user with write access to this lab changes its settings.</p>
+      <dl class="dl">
+        <dt>Name</dt><dd class="ns-mono">{{ lab.name }}</dd>
+        <dt>Description</dt><dd>{% if lab.description %}{{ lab.description }}{% else %}<span class="ns-muted">None</span>{% endif %}</dd>
+        <dt>Tags</dt><dd>{% for tag in lab.tags %}<span class="tag">{{ tag }}</span> {% empty %}<span class="ns-muted">None</span>{% endfor %}</dd>
+        <dt>Host</dt><dd class="ns-mono">{{ lab.host.name }}</dd>
+        <dt>Update images at start</dt><dd>{% if lab.update_images_at_start %}On: the start pulls a newer image from its registry without asking{% else %}Off: the start dialog asks{% endif %}</dd>
+      </dl>
+    </div>
+    {% else %}<div class="panel"><div class="phead"><h2>General</h2></div>
+      <form novalidate method="post" action="{% url 'labs:settings' lab.pk %}" hx-post="{% url 'labs:settings' lab.pk %}" hx-target="#lab-settings" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+        {% csrf_token %}
+        <fieldset>
+        {% if form.errors %}<div class="callout callout--danger mb-3" role="alert">{% ic "alert" %}<div><b>The settings were not saved</b><p>Fix the field{{ form.errors|length|pluralize }} marked below.</p>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+        <div class="mb-3"><label class="form-label" for="{{ form.name.id_for_label }}">Name</label>{{ form.name }}{% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">{% if lab.is_editable %}Letters, digits and <code>-</code>, unique on the host.{% else %}A {{ lab.get_state_display|lower }} lab cannot be renamed: containerlab uses the name in its container names. Stop the lab to rename it.{% endif %}</div>{% endfor %}</div>
+        <div class="mb-3"><label class="form-label" for="{{ form.description.id_for_label }}">Description</label>{{ form.description }}{% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+        <div class="mb-3"><label class="form-label" for="{{ form.tags.id_for_label }}">Tags</label>{{ form.tags }}{% for error in form.tags.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">Separated by commas. Saved in lowercase, spaces become <code>-</code>.</div>{% endfor %}</div>
+        <div class="mb-3"><label class="form-label" for="lab-host">Host</label><input class="form-control ns-mono" id="lab-host" value="{{ lab.host.name }}" autocomplete="off" readonly><div class="form-text">Chosen at creation, never changes: access addresses and app volumes stay on this host.{% if can_create and can_write %} To run the lab elsewhere, <a class="p2-link" href="{% url 'labs:duplicate' lab.pk %}" hx-get="{% url 'labs:duplicate' lab.pk %}" hx-target="#modal-container">duplicate it</a> onto another host.{% endif %}</div></div>
+        <div class="mb-3"><label class="form-check form-switch">{{ form.update_images_at_start }}<span class="form-check-label">Update images at start</span></label><div class="form-text">When an image from a registry has a newer version, the start pulls it without asking. Off: the start dialog asks.</div></div>
+        <button class="btn btn-primary" type="submit">Save</button>
+        </fieldset>
+      </form>
+    </div>{% endif %}
+  </div>
+  <div class="ar-stack">
+    {% include "lab/partials/shares.html" %}
+    {% edition_panels "lab" as panels %}{% for name in panels %}{% include name %}{% endfor %}
+  </div>
+</div>
+
+<div class="panel ns-gap" id="lab-mgmt-network"><div class="phead"><h2>Management network</h2><span class="spacer"></span>{% if lab.is_external_mgmt %}<span class="badge--amber">External, not isolated</span>{% else %}<span class="chip">Isolated from the other labs</span>{% endif %}</div>
+  {% if can_write and not lab.is_editable %}<div class="callout callout--info">{% ic "lock" %}<div><b>Locked while the lab is deployed</b><p>The management network changes only while the lab is stopped, like the topology. Stop the lab, change it, then start again.</p></div></div>{% endif %}
+  {% if lab.is_external_mgmt %}{% include "lab/partials/external_callout.html" %}{% endif %}
+  {% if not can_write %}<dl class="dl ns-gap" id="lab-network-summary">
+    <dt>Network</dt><dd>{% if lab.is_external_mgmt %}External: <span class="ns-mono">{{ lab.mgmt_external.docker_network }}</span>{% else %}Isolated: the lab has its own network on {{ lab.host.name }}{% endif %}</dd>
+    <dt>Subnet</dt><dd class="ns-mono">{% if lab.mgmt_subnet %}{{ lab.mgmt_subnet }}{% else %}<span class="ns-muted">Not allocated yet: the first start picks it</span>{% endif %}</dd>
+    <dt>Gateway</dt><dd class="ns-mono">{% if gateway %}{{ gateway }}{% else %}<span class="ns-muted">None yet</span>{% endif %}</dd>
+    <dt>Outbound access</dt><dd>{% if lab.is_external_mgmt %}Does not apply: no NAT on an external network{% elif lab.mgmt_outbound %}On: nodes reach the outside through the host{% else %}Off: the network only reaches the nodes of the lab{% endif %}</dd>
+  </dl>
+  {% else %}<form novalidate class="ns-gap" method="post" action="{% url 'labs:network' lab.pk %}" hx-post="{% url 'labs:network' lab.pk %}" hx-target="#lab-settings" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <fieldset{% if not lab.is_editable %} disabled{% endif %}>
+    {% if network_form.non_field_errors %}<div class="callout callout--danger mb-3" role="alert">{% ic "alert" %}<div><b>The management network was not saved</b>{% for error in network_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+    {% include "lab/partials/mgmt_network_field.html" with form=network_form field=network_form.mgmt_network help="Isolated: the lab has its own network on the host. External: the nodes join a Docker network of the host bridged to the outside (declared by an administrator), with their fixed addresses, no NAT and no isolation from what is on it." %}
+    <div class="lab-grid-3">
+      <div class="mb-3"><label class="form-label" for="lab-subnet">Subnet</label><input class="form-control ns-mono" id="lab-subnet" value="{{ lab.mgmt_subnet }}" autocomplete="off" readonly><div class="form-text">{% if lab.is_external_mgmt %}The subnet of {{ lab.mgmt_external.docker_network }}, shared with what is on it.{% elif lab.mgmt_subnet %}Allocated from the {{ lab.host.name }} pool, kept until the lab is deleted.{% else %}Not allocated yet: the first start picks it from the {{ lab.host.name }} pool, kept until the lab is deleted.{% endif %}</div></div>
+      <div class="mb-3"><label class="form-label" for="lab-gateway">Gateway</label><input class="form-control ns-mono" id="lab-gateway" value="{{ gateway }}" autocomplete="off" readonly><div class="form-text">{% if lab.is_external_mgmt %}The router of {{ lab.mgmt_external.docker_network }}, never given to a node.{% else %}First address of the subnet, reserved.{% endif %}</div></div>
+      <div class="mb-3"><label class="form-label" for="{{ network_form.mgmt_outbound.id_for_label }}">Outbound access</label>
+        {% if lab.is_external_mgmt %}<input type="hidden" name="mgmt_outbound" value="{% if lab.mgmt_outbound %}on{% endif %}"><div class="form-text">Does not apply: no NAT on an external network, the nodes reach the outside through its gateway.</div>{% else %}<div class="form-check form-switch">{{ network_form.mgmt_outbound }}<label class="form-check-label" for="{{ network_form.mgmt_outbound.id_for_label }}">Nodes reach the outside through the host</label></div>
+        <div class="form-text">Off: the network only reaches the nodes of the lab. Port forwards keep working.</div>{% endif %}</div>
+    </div>
+    {% if lab.is_editable %}<button class="btn btn-outline-secondary" type="submit">Save the network</button>{% endif %}
+    </fieldset>
+  </form>{% endif %}
+</div>
+{% if can_write or git_remote %}{% include "git_remote/partials/settings_panel.html" %}{% else %}<div class="panel ns-gap" id="git-panel">
+  <div class="phead"><h2>{% ic "git" %}Git repository</h2></div>
+  <p class="form-text">No Git repository is linked to this lab. A user with write access links one here.</p>
+</div>{% endif %}
+{# Last on the page, as the book's danger zone (pages/internal/settings). #}
+{% if can_delete %}<div class="panel ns-gap ns-danger"><div class="phead"><h2>Danger zone</h2></div>
+  <div class="rows"><div class="row-item"><div class="row-main"><b>Delete the lab</b><small>{% include "lab/partials/delete_text.html" %}{% if not lab.is_editable %} Stop the lab first.{% elif delete_busy %} Wait for the operation in progress to end.{% endif %}</small></div>
+    {% if lab.is_editable and not delete_busy %}<a class="btn btn-sm btn-danger" href="{% url 'labs:delete' lab.pk %}" hx-get="{% url 'labs:delete' lab.pk %}" hx-target="#modal-container" data-action="delete">{% ic "trash" %}Delete the lab</a>
+    {% else %}<a class="btn btn-sm btn-danger disabled" aria-disabled="true">{% ic "trash" %}Delete the lab</a>{% endif %}</div></div>
+</div>{% endif %}
+</div>

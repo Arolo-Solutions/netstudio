@@ -1,0 +1,31 @@
+{% load ui %}{# The packs in the inspector of the studio: the inside of its Packs group, drawn again after each change (lab-action) and after a save of the topology (packs-reload). Packs are saved at once, for the whole lab: each button posts to the Packs tab action (labs:packs). mode "lab": the panel of the lab; mode "instance": the packs one stack instance receives. #}
+{% url 'labs:packs' lab.pk as packs_url %}{% url 'labs:pack-version' lab.pk as version_url %}
+{% if mode == "lab" %}
+<div class="st-group-head"><h3>Packs</h3><span class="st-group-aside">{{ rows|length }} pack{{ rows|length|pluralize }}</span></div>
+<div>
+  {% if rows %}<ol class="st-pk-list st-pk-list--lab">{% for row in rows %}
+    <li class="st-pk" data-pack-row="{{ row.pack.pk }}">
+      <div class="st-pk-head">
+        <span class="ns-muted ns-mono st-pk-num">{{ forloop.counter }}</span>
+        <div class="st-pk-what"><span class="ns-mono st-pk-name">{{ row.pack.name }}</span><small class="ns-muted">{% for cell in row.reach %}{% if not forloop.first %} · {% endif %}{{ cell.instance.name }} {% if cell.on %}{{ cell.steps }} step{{ cell.steps|pluralize }}{% else %}left out{% endif %}{% empty %}no instance of this lab{% endfor %}</small></div>
+        {% if can_write %}{% if not forloop.first %}<button type="button" class="st-pk-ic" hx-post="{{ packs_url }}" hx-vals='{"action": "up", "pack": "{{ row.pack.pk }}"}' hx-swap="none" aria-label="Run {{ row.pack.name }} earlier">↑</button>{% endif %}{% if not forloop.last %}<button type="button" class="st-pk-ic" hx-post="{{ packs_url }}" hx-vals='{"action": "down", "pack": "{{ row.pack.pk }}"}' hx-swap="none" aria-label="Run {{ row.pack.name }} later">↓</button>{% endif %}<button type="button" class="st-pk-ic" hx-post="{{ packs_url }}" hx-vals='{"action": "remove", "pack": "{{ row.pack.pk }}"}' hx-swap="none" aria-label="Remove {{ row.pack.name }} from the lab">×</button>{% endif %}
+      </div>
+      <div class="st-pk-verrow">{% if not row.git %}<small class="st-pk-ref ns-mono">legacy</small>{% elif can_write %}<a class="st-pk-ref st-pk-verlink ns-mono" href="{{ version_url }}?pack={{ row.pack.pk }}" hx-get="{{ version_url }}?pack={{ row.pack.pk }}" hx-target="#modal-container" title="Choose the version of {{ row.pack.name }}">{% if row.unread %}no version read{% else %}{{ row.version_label|default:"default branch" }}{% endif %}{% ic "chev-d" %}</a>{% if row.moved %} <span class="badge--blue">{{ row.pin.ref }} has moved</span>{% endif %}{% else %}<small class="st-pk-ref ns-mono">{% if row.unread %}no version read{% else %}{{ row.version_label|default:"default branch" }}{% endif %}</small>{% endif %}</div>
+    </li>{% endfor %}
+  </ol>{% else %}<p class="form-text">No pack: each instance runs only the steps of its stack.</p>{% endif %}
+  {% if can_write %}{% include "lab/partials/studio_pack_add.html" with label="Add a pack to the lab" %}{% endif %}
+  {% if can_apply %}<div class="st-pk-apply"><span>The lab runs: Apply the packs runs Provision on each instance a pack reaches, one after the other.</span><button type="button" class="btn btn-sm btn-primary" hx-post="{{ packs_url }}" hx-vals='{"action": "apply"}' hx-swap="none">Apply the packs</button></div>{% endif %}
+  {% if instances %}<ul class="st-pk-prov">{% for item in instances %}<li><i class="st-pk-dot st-pk-dot--{{ item.status }}" aria-hidden="true"></i><button type="button" class="st-linkish ns-mono" data-select-instance="{{ item.instance.pk }}">{{ item.instance.name }}</button><small class="ns-muted"> {{ item.word }}</small></li>{% endfor %}</ul>{% endif %}
+  <p class="form-text">Saved at once, for the whole lab. <a class="p2-link" href="{{ tab_url }}">Packs tab</a></p>
+</div>
+{% else %}
+<div class="st-group-head"><h3>Packs</h3></div>
+<div>
+  {% if received %}<ul class="st-pk-list">{% for item in received %}{% with row=item.row %}
+    <li class="st-pk-line">{% if can_write and saved %}<button type="button" class="st-pk-tick{% if item.on %} is-on{% endif %}" aria-pressed="{% if item.on %}true{% else %}false{% endif %}" aria-label="{{ instance.name }} receives {{ row.pack.name }}" hx-post="{{ packs_url }}" hx-vals='{"action": "{% if item.on %}exclude{% else %}include{% endif %}", "pack": "{{ row.pack.pk }}", "instance": "{{ instance.pk }}"}' hx-swap="none"><span class="st-pk-box" aria-hidden="true">{% if item.on %}✓{% endif %}</span></button>{% endif %}<span class="ns-mono st-pk-name">{{ row.pack.name }}</span>{% if row.version_label %}<span class="st-pk-ref ns-mono">{{ row.version_label }}</span>{% endif %}<small class="ns-muted">{% if item.on %} {{ item.steps }} step{{ item.steps|pluralize }}{% else %} left out{% endif %}</small></li>
+  {% endwith %}{% endfor %}</ul>{% else %}<p class="form-text">No pack of the lab has a section for this stack.</p>{% endif %}
+  {% if can_write and saved %}{% with name=stack.name|default:"this stack" %}{% include "lab/partials/studio_pack_add.html" with label="Add a pack with a section for "|add:name %}{% endwith %}{% endif %}
+  {% if not saved %}<p class="form-text">Save the topology to choose the packs of this instance.</p>{% endif %}
+  <p class="form-text">Order and versions: click the empty canvas, or the <a class="p2-link" href="{{ tab_url }}">Packs tab</a>.</p>
+</div>
+{% endif %}

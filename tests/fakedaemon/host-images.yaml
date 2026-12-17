@@ -1,0 +1,25 @@
+# Images for daemons: the host reports nginx in its inventory, then answers the push and
+# removal jobs of the host page Images tab after a few seconds. For the UI check against
+# `make run`, with a library holding nginx:1.29-alpine of image id sha256:4e4e...4e.
+name: host-images
+jobs:
+  host.facts:
+    result: report
+  images.ensure:
+    log: ["downloading ${payload.images.0.reference}", "docker load done"]
+    progress: [{percent: 50, message: downloading}]
+    delay: 5
+    result: {images: [{id: "${payload.images.0.id}", status: loaded}]}
+  images.remove:
+    log: ["docker image rm ${payload.images.0.reference}"]
+    delay: 3
+    result: {images: [{id: "${payload.images.0.id}", status: removed}]}
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - inventory:
+      images:
+        - reference: nginx:1.29-alpine
+          id: sha256:4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e4e
+          size_bytes: 52428800
+  - serve: {seconds: 0}

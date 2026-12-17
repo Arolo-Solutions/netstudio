@@ -1,0 +1,320 @@
+/* ==================================================================
+   arolo-shell.css - the Cockpit shell for Arolo apps.
+   Rail (left, navy) + topbar (sticky, card colour) + content, plus the
+   chrome-less internal sign-in and the external-facing pieces (brand
+   band, split auth page) used by the Customer Portal.
+   Loads after arolo-ui.css.
+   ================================================================== */
+
+:root { --rail-w: 232px; --topbar-h: 56px; --canvas-app: #FAFAFA; }
+[data-bs-theme="dark"] { --canvas-app: var(--canvas); }
+body.rail-collapsed { --rail-w: 68px; }
+
+.ar-app { margin: 0; background: var(--canvas-app); color: var(--ink); min-height: 100vh; }
+
+/* ---- Rail ---- */
+.ar-rail { position: fixed; top: 0; left: 0; bottom: 0; width: var(--rail-w); z-index: 1050; background: var(--navy); color: rgba(239, 246, 255, .7); display: flex; flex-direction: column; padding: 0 12px 14px; transition: width .2s ease; }
+/* Header: the Arolo icon and the app name. The collapse button is the round
+   tab straddling the rail edge (positioned against .ar-rail). */
+.ar-rail__head { display: flex; align-items: center; height: var(--topbar-h); padding: 0 6px; border-bottom: 1px solid rgba(255, 255, 255, .08); margin-bottom: 10px; }
+.ar-rail__brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; color: #fff; text-decoration: none; padding: 4px; border-radius: 9px; }
+.ar-rail__brand img { width: 28px; height: 28px; display: block; flex: none; }
+.ar-rail__brand span { font-size: 15px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-rail__toggle { position: absolute; right: -12px; top: 18px; width: 24px; height: 24px; border-radius: 50%; background: var(--card); color: var(--muted); border: 1px solid var(--line); display: grid; place-items: center; cursor: pointer; box-shadow: 0 1px 2px rgba(23, 39, 84, .1); }
+.ar-rail__toggle .ic { width: 12px; height: 12px; transition: transform .2s; }
+.rail-collapsed .ar-rail__toggle .ic { transform: rotate(180deg); }
+.rail-collapsed .ar-rail__head { justify-content: center; padding: 0; }
+.rail-collapsed .ar-rail__brand { flex: none; padding: 0; }
+.ar-rail__nav { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 1px; scrollbar-width: thin; scrollbar-color: rgba(255, 255, 255, .18) transparent; }
+.ar-rail__group { font-size: 10.5px; color: rgba(239, 246, 255, .42); padding: 12px 12px 4px; white-space: nowrap; }
+.ar-rail__link { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 9px; color: inherit; text-decoration: none; font-size: 13px; font-weight: 500; position: relative; white-space: nowrap; transition: background .15s, color .15s; }
+.ar-rail__link .ic { width: 17px; height: 17px; opacity: .85; flex: none; }
+.ar-rail__link:hover { color: #fff; background: rgba(255, 255, 255, .06); }
+.ar-rail__link.is-active { background: rgba(59, 130, 246, .16); color: #fff; }
+.ar-rail__link.is-active .ic { color: #3B82F6; opacity: 1; }
+.ar-rail__link.is-active::before { content: ""; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #3B82F6; }
+.ar-rail__count { margin-left: auto; font-family: var(--mono); font-size: 10.5px; background: rgba(255, 255, 255, .08); padding: 1px 7px; border-radius: 999px; }
+.ar-rail__user { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 9px; background: rgba(255, 255, 255, .05); font-size: 12px; color: #fff; text-decoration: none; margin-top: 8px; }
+.ar-rail__user .avatar { background: #3B82F6; color: #fff; width: 28px; height: 28px; font-size: 10px; }
+.ar-rail__user small { display: block; color: rgba(239, 246, 255, .5); font-size: 10.5px; overflow: hidden; text-overflow: ellipsis; }
+.ar-rail__user > div { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* User menu: a drop-up anchored to the user block, like Central's sidebar footer.
+   Native <details>, so it works without JS; the book closes it on outside click. */
+.ar-rail__usermenu { position: relative; margin-top: 8px; }
+.ar-rail__usermenu summary { list-style: none; }
+.ar-rail__usermenu summary::-webkit-details-marker { display: none; }
+.ar-rail__usermenu .ar-rail__user { margin-top: 0; cursor: pointer; }
+.ar-rail__user .caret { margin-left: auto; width: 14px; height: 14px; color: rgba(239, 246, 255, .5); flex: none; }
+.ar-rail__usermenu[open] .ar-rail__user { background: rgba(255, 255, 255, .1); }
+.ar-rail__menu { position: absolute; left: 0; right: 0; bottom: calc(100% + 6px); background: var(--navy); background-image: linear-gradient(rgba(255, 255, 255, .06), rgba(255, 255, 255, .06)); border: 1px solid rgba(255, 255, 255, .12); border-radius: 10px; padding: 6px; box-shadow: 0 12px 28px -8px rgba(0, 0, 0, .5); font-size: 13px; z-index: 5; }
+.ar-rail__menu .head { padding: 8px 10px 10px; border-bottom: 1px solid rgba(255, 255, 255, .08); margin-bottom: 4px; }
+.ar-rail__menu .head b { display: block; color: #fff; font-weight: 500; }
+.ar-rail__menu .head small { display: block; color: rgba(239, 246, 255, .5); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-rail__menu a { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 7px; color: rgba(239, 246, 255, .85); text-decoration: none; }
+.ar-rail__menu a .ic { width: 15px; height: 15px; opacity: .8; flex: none; }
+.ar-rail__menu a:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+.ar-rail__menu .sep { height: 1px; background: rgba(255, 255, 255, .08); margin: 4px 6px; }
+.rail-collapsed .ar-rail__user .caret { display: none; }
+.rail-collapsed .ar-rail__menu { left: 0; right: auto; min-width: 220px; }
+.rail-collapsed .ar-rail__brand span, .rail-collapsed .ar-rail__group, .rail-collapsed .ar-rail__link span, .rail-collapsed .ar-rail__count, .rail-collapsed .ar-rail__user > div { display: none; }
+.rail-collapsed .ar-rail__menu .head { display: block; }
+.rail-collapsed .ar-rail { padding: 0 10px 14px; }
+.rail-collapsed .ar-rail__link { justify-content: center; padding: 10px 0; }
+.rail-collapsed .ar-rail__link.is-active::before { left: -10px; }
+.rail-collapsed .ar-rail__user { justify-content: center; padding: 8px 0; }
+
+/* ---- Topbar ---- */
+.ar-topbar { position: sticky; top: 0; z-index: 900; margin-left: var(--rail-w); height: var(--topbar-h); display: flex; align-items: center; gap: 12px; padding: 0 28px; background: var(--card); border-bottom: 1px solid var(--line); transition: margin-left .2s ease; }
+.ar-topbar .crumb { margin: 0; }
+.ar-topbar__spacer { flex: 1; }
+.ar-cmd { display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--ctl-radius); color: var(--muted); width: 280px; background: var(--line-soft); font-size: 13px; cursor: pointer; font-family: var(--sans); }
+.ar-cmd .ic { width: 15px; height: 15px; }
+.ar-cmd kbd { margin-left: auto; }
+.ar-cmd:hover { border-color: var(--muted2); }
+.ar-topbar .iconbtn.has-dot::after { content: ""; position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--rose); border: 1.5px solid var(--card); }
+.ar-burger { display: none; }
+
+/* ---- Content ---- */
+.ar-main { margin-left: var(--rail-w); transition: margin-left .2s ease; }
+.ar-content { padding: 22px 28px 40px; }
+.ar-content--narrow { max-width: 1040px; }
+.ar-content--center { max-width: 760px; margin: 0 auto; }
+.ar-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.ar-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.ar-main-side { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+.ar-side-sticky { position: sticky; top: calc(var(--topbar-h) + 22px); }
+.ar-stack { display: flex; flex-direction: column; gap: 16px; }
+.ar-grid-2 > .panel + .panel, .ar-grid-3 > .panel + .panel, .ar-stack > .panel + .panel, .ar-main-side > .panel + .panel { margin-top: 0; }
+.ar-toolbar { display: flex; align-items: center; gap: .5rem; margin-bottom: .9rem; flex-wrap: wrap; }
+.ar-toolbar .spacer { flex: 1; }
+.ar-toolbar .search { width: 260px; }
+.ar-toolbar .form-select { width: auto; min-width: 140px; }
+@media (max-width: 1100px) { .ar-grid-3 { grid-template-columns: 1fr 1fr; } .ar-main-side { grid-template-columns: 1fr; } }
+@media (max-width: 800px) { .ar-grid-2, .ar-grid-3 { grid-template-columns: 1fr; } }
+
+/* ---- Bulk action bar ---- */
+.ar-bulkbar { position: fixed; left: calc(var(--rail-w) + (100vw - var(--rail-w)) / 2); bottom: 22px; transform: translateX(-50%); background: var(--navy); color: #fff; border-radius: 10px; padding: 8px 8px 8px 16px; display: flex; gap: 10px; align-items: center; font-size: 13px; box-shadow: 0 12px 28px -10px rgba(23, 39, 84, .5); z-index: 950; }
+[data-bs-theme="dark"] .ar-bulkbar { background: var(--blue-bg); border: 1px solid var(--line); }
+.ar-bulkbar b { font-family: var(--mono); font-weight: 500; }
+.ar-bulkbar a { color: #fff; text-decoration: none; padding: 5px 10px; border-radius: 6px; background: rgba(255, 255, 255, .1); font-size: 12.5px; }
+.ar-bulkbar a.p { background: #3B82F6; }
+.ar-bulkbar .x { margin-left: 4px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: rgba(255, 255, 255, .7); cursor: pointer; }
+.ar-bulkbar .x .ic { width: 13px; height: 13px; }
+
+/* ---- Overlay (palette, modal demo) ---- */
+.ar-overlay { position: fixed; inset: 0; background: rgba(23, 39, 84, .35); backdrop-filter: blur(2px); display: flex; align-items: flex-start; justify-content: center; padding-top: 12vh; z-index: 1200; }
+
+/* ---- Mobile: rail off-canvas ---- */
+@media (max-width: 991px) {
+    :root { --rail-w: 0px; }
+    .ar-rail { width: 232px; transform: translateX(-100%); transition: transform .2s ease; }
+    body.rail-open .ar-rail { transform: none; }
+    .ar-rail__toggle { display: none; }
+    .ar-burger { display: grid; }
+    .ar-cmd { width: auto; flex: 1; }
+    .ar-content { padding: 16px; }
+}
+
+/* ================= External layer (Customer Portal) ================= */
+.ar-band { background: var(--navy); color: #fff; position: relative; padding: 0 32px 52px; }
+/* The watermark crops itself through its viewBox, so the band needs no overflow clip and menus can hang out of it. */
+.ar-band__wm { position: absolute; right: 0; top: 0; width: 380px; height: 100%; max-height: 340px; opacity: .08; color: #fff; pointer-events: none; overflow: hidden; }
+.ar-band__nav { height: 56px; display: flex; align-items: center; gap: 2px; position: relative; }
+.ar-band__nav .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: .06em; font-size: 13px; color: #fff; text-decoration: none; margin-right: 24px; }
+.ar-band__nav .brand img { height: 22px; width: auto; display: block; }
+.ar-band__nav a { color: rgba(239, 246, 255, .7); text-decoration: none; font-size: 13px; padding: 7px 11px; border-radius: 8px; }
+.ar-band__nav a.is-active { color: #fff; background: rgba(255, 255, 255, .1); }
+.ar-band__nav .spacer { flex: 1; }
+.ar-band__org { display: flex; align-items: center; gap: 8px; font-size: 12.5px; background: rgba(255, 255, 255, .08); padding: 4px 6px 4px 12px; border-radius: 999px; color: #fff; }
+.ar-band__org .avatar { width: 22px; height: 22px; border-radius: 50%; background: #3B82F6; color: #fff; font-size: 9px; }
+.ar-band__nav .iconbtn { background: transparent; border-color: transparent; color: rgba(239, 246, 255, .8); }
+.ar-band__nav .iconbtn:hover { background: rgba(255, 255, 255, .1); color: #fff; border-color: transparent; }
+.ar-band__greet { margin-top: 26px; position: relative; display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.ar-band__greet h1 { font-size: 24px; font-weight: 500; letter-spacing: -.01em; color: #fff; margin: 0; }
+.ar-band__greet p { color: rgba(239, 246, 255, .7); font-size: 13.5px; margin: 4px 0 0; }
+.ar-band__greet .spacer { flex: 1; }
+.btn-on-navy { background: #fff; color: var(--navy); border-color: #fff; box-shadow: 0 1px 2px rgba(23, 39, 84, .2); }
+.btn-on-navy:hover { background: var(--blue-bg); color: var(--navy); border-color: var(--blue-bg); }
+.btn-on-navy-ghost { background: rgba(255, 255, 255, .1); color: #fff; border-color: transparent; }
+.btn-on-navy-ghost:hover { background: rgba(255, 255, 255, .18); color: #fff; }
+.ar-portal { background: #F6F8FC; min-height: 100vh; margin: 0; color: var(--ink); }
+[data-bs-theme="dark"] .ar-portal { background: var(--canvas); }
+.ar-portal__body { padding: 0 32px 32px; margin-top: -34px; position: relative; }
+.ar-portal__body .kpi, .ar-portal__body .stat { box-shadow: 0 8px 24px -12px rgba(23, 39, 84, .25), 0 0 0 1px rgba(23, 39, 84, .05); border: 0; }
+[data-bs-theme="dark"] .ar-portal__body .kpi { box-shadow: var(--shadow); }
+.stat { background: var(--card); border-radius: 12px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+.stat .k { font-size: .8rem; color: var(--muted); }
+.stat .n { font-size: 1.25rem; font-weight: 500; letter-spacing: -.01em; color: var(--navy); font-variant-numeric: tabular-nums; }
+[data-bs-theme="dark"] .stat .n { color: var(--ink); }
+.stat .sub { font-size: .75rem; color: var(--muted); }
+.ar-guide { background: var(--blue-bg); border-radius: 10px; padding: 14px; font-size: .82rem; color: var(--navy); display: grid; gap: 10px; }
+[data-bs-theme="dark"] .ar-guide { color: var(--ink); }
+.ar-guide b { font-weight: 500; font-size: .9rem; }
+.ar-guide .steps-mini { display: flex; gap: 4px; }
+.ar-guide .steps-mini i { height: 4px; flex: 1; border-radius: 2px; background: var(--ice); }
+.ar-guide .steps-mini i.on { background: var(--blue); }
+
+/* ---- Split auth page ---- */
+/* The left panel follows the guideline's own cover: a light gradient, a pale
+   blue disc, and the logo's parallelograms in white, Ice and Blue. */
+.ar-auth { display: flex; min-height: 100vh; margin: 0; background: var(--card); color: var(--ink); }
+.ar-auth__side { width: 44%; position: relative; overflow: hidden; color: var(--navy); padding: 36px 40px; display: flex; flex-direction: column; background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 55%, #E4ECFA 100%); }
+[data-bs-theme="dark"] .ar-auth__side { background: var(--navy); color: #fff; }
+.ar-auth__side .brand { display: flex; align-items: center; gap: 9px; font-weight: 600; letter-spacing: .06em; font-size: 14px; color: inherit; text-decoration: none; position: relative; }
+.ar-auth__side .brand img { height: 28px; width: auto; display: block; }
+.ar-auth__side .disc { position: absolute; width: 78%; padding-bottom: 78%; border-radius: 50%; background: #DBEAFE; opacity: .55; left: -22%; top: -18%; }
+[data-bs-theme="dark"] .ar-auth__side .disc { background: #3B82F6; opacity: .12; }
+.ar-auth__side .geo1, .ar-auth__side .geo2, .ar-auth__side .geo3 { position: absolute; transform: skewX(-20deg); border-radius: 6px; }
+.ar-auth__side .geo1 { width: 18%; height: 30%; background: #FFFFFF; left: 10%; top: 6%; }
+.ar-auth__side .geo2 { width: 18%; height: 30%; background: #DBEAFE; left: 22%; top: 20%; opacity: .9; }
+.ar-auth__side .geo3 { width: 14%; height: 22%; background: #3B82F6; left: 30%; top: 36%; }
+[data-bs-theme="dark"] .ar-auth__side .geo1 { background: rgba(255, 255, 255, .12); }
+[data-bs-theme="dark"] .ar-auth__side .geo2 { background: rgba(219, 234, 254, .25); }
+.ar-auth__side .grow { flex: 1; }
+.ar-auth__side h2 { font-size: 26px; font-weight: 500; line-height: 1.25; letter-spacing: -.01em; color: inherit; max-width: 20ch; position: relative; margin: 0; }
+.ar-auth__side p { color: var(--muted); font-size: 14px; margin: 12px 0 0; max-width: 34ch; position: relative; }
+[data-bs-theme="dark"] .ar-auth__side p { color: rgba(239, 246, 255, .7); }
+.ar-auth__form { flex: 1; display: flex; align-items: center; justify-content: center; padding: 32px; }
+.ar-auth__form form { width: 340px; display: flex; flex-direction: column; gap: 14px; }
+.ar-auth__form h1 { font-size: 22px; font-weight: 500; margin: 0; }
+.ar-auth__form .lead-sub { color: var(--muted); font-size: 14px; margin: -8px 0 4px; }
+.login-or { display: flex; align-items: center; gap: .75rem; color: var(--muted2); font-size: .75rem; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.ar-auth__form .foot { text-align: center; font-size: 13px; color: var(--muted); }
+@media (max-width: 900px) { .ar-auth__side { display: none; } }
+
+/* ---- Portal layout: contained width, three band heights, footer ---- */
+/* Band height encodes the page's weight: greeting on the overview, title and
+   one sentence on section pages (--section), breadcrumb and title on detail
+   and form pages (--compact). Content always lifts out of the band. */
+.ar-portal { font-size: 15px; }
+.ar-portal__inner { max-width: 1180px; margin: 0 auto; position: relative; }
+.ar-band--section { padding-bottom: 66px; }
+.ar-band--compact { padding-bottom: 48px; }
+.ar-band__crumb { display: flex; align-items: center; gap: .5rem; margin-top: 18px; font-size: 13px; color: rgba(239, 246, 255, .65); position: relative; }
+.ar-band__crumb a { color: inherit; text-decoration: none; }
+.ar-band__crumb a:hover { color: #fff; }
+.ar-band__crumb .ic { width: 13px; height: 13px; }
+.ar-band__title { margin-top: 24px; display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; position: relative; }
+.ar-band--compact .ar-band__title { margin-top: 10px; }
+.ar-band__title h1 { font-size: 26px; font-weight: 500; letter-spacing: -.01em; color: #fff; margin: 0; display: flex; align-items: center; gap: 10px; }
+.ar-band__title p { color: rgba(239, 246, 255, .7); font-size: 14px; margin: 5px 0 0; max-width: 64ch; }
+.ar-band__title .spacer { flex: 1; }
+.ar-band__org { text-decoration: none; }
+.ar-band__org.is-active { background: rgba(255, 255, 255, .16); }
+.ar-band__usermenu { position: relative; }
+.ar-band__usermenu summary { list-style: none; cursor: pointer; }
+.ar-band__usermenu summary::-webkit-details-marker { display: none; }
+.ar-band__usermenu[open] .ar-band__org { background: rgba(255, 255, 255, .16); }
+.ar-band__usermenu .menu { position: absolute; right: 0; top: calc(100% + 8px); min-width: 280px; z-index: 30; font-size: 13.5px; }
+.ar-band__usermenu .menu a { padding: .5rem .6rem; color: var(--ink); border-radius: 6px; }
+.ar-band__usermenu .menu a:hover { background: var(--blue-bg); color: var(--blue-ink); }
+.ar-band__menuhead { display: flex; gap: 10px; align-items: center; padding: 8px 10px 12px; border-bottom: 1px solid var(--line); margin-bottom: 4px; }
+.ar-band__menuhead .avatar { width: 36px; height: 36px; font-size: .75rem; }
+.ar-band__menuhead b { display: block; font-weight: 500; color: var(--ink); }
+.ar-band__menuhead small { display: block; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ar-portal__body .panel { border-radius: 12px; box-shadow: 0 8px 24px -12px rgba(23, 39, 84, .25), 0 0 0 1px rgba(23, 39, 84, .05); }
+[data-bs-theme="dark"] .ar-portal__body .panel { box-shadow: var(--shadow); }
+.ar-portal__body--narrow { max-width: 1100px; margin-left: auto; margin-right: auto; }
+.ar-portal__lede { font-size: 14px; color: var(--muted); margin: 0 0 14px; max-width: 70ch; }
+.ar-portal__foot { border-top: 1px solid var(--line); margin-top: 44px; padding: 26px 32px 36px; font-size: 13px; color: var(--muted); }
+.ar-portal__foot .ar-portal__inner { display: flex; gap: 20px; flex-wrap: wrap; align-items: center; }
+.ar-portal__foot a { color: var(--muted); text-decoration: none; }
+.ar-portal__foot a:hover { color: var(--ink); }
+.ar-portal__foot .spacer { flex: 1; }
+.ar-portal__foot img { height: 18px; width: auto; opacity: .85; }
+.ar-portal .p2-table .p2-row td { height: 48px; }
+
+/* ---- License ticket: the hero object of a license page ---- */
+.ar-ticket { background: var(--card); border-radius: 14px; box-shadow: 0 8px 24px -12px rgba(23, 39, 84, .25), 0 0 0 1px rgba(23, 39, 84, .05); overflow: hidden; }
+[data-bs-theme="dark"] .ar-ticket { box-shadow: var(--shadow); }
+.ar-ticket__top { display: flex; align-items: center; gap: 16px; padding: 18px 22px; flex-wrap: wrap; }
+.ar-ticket__top .k { font-size: .78rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.ar-ticket__key { font-family: var(--mono); font-size: 1.3rem; font-weight: 500; letter-spacing: .04em; color: var(--navy); display: inline-flex; align-items: center; gap: 10px; }
+[data-bs-theme="dark"] .ar-ticket__key { color: var(--ink); }
+.ar-ticket__top .spacer { flex: 1; }
+.ar-ticket__meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); border-top: 1px dashed var(--line); }
+.ar-ticket__meta > div { padding: 14px 22px; border-left: 1px solid var(--line-soft); }
+.ar-ticket__meta > div:first-child { border-left: 0; }
+.ar-ticket__meta .k { font-size: .78rem; color: var(--muted); }
+.ar-ticket__meta .v { font-size: 1rem; font-weight: 500; margin-top: 2px; font-variant-numeric: tabular-nums; }
+.ar-ticket__meta .v small { color: var(--muted); font-weight: 400; font-size: .8rem; margin-left: .3rem; }
+
+/* ---- Side navigation (external settings) ---- */
+.ar-subnav { display: flex; flex-direction: column; gap: 2px; font-size: .875rem; }
+.ar-subnav a { display: flex; align-items: center; gap: .6rem; padding: .5rem .75rem; border-radius: 8px; color: var(--muted); text-decoration: none; }
+.ar-subnav a .ic { width: 16px; height: 16px; }
+.ar-subnav a:hover { background: var(--card); color: var(--ink); }
+.ar-subnav a.is-active { background: var(--card); color: var(--navy); font-weight: 500; box-shadow: 0 0 0 1px rgba(23, 39, 84, .06); }
+[data-bs-theme="dark"] .ar-subnav a.is-active { color: var(--ink); }
+.ar-subnav .grp { font-size: .75rem; color: var(--muted2); padding: 12px 12px 4px; }
+
+/* ---- Choice cards: a radio group where each option needs a sentence ---- */
+.ar-choice { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.ar-choice label { position: relative; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; cursor: pointer; font-size: .85rem; display: flex; flex-direction: column; gap: 3px; background: var(--card); }
+.ar-choice label b { font-weight: 500; display: flex; align-items: center; gap: 8px; color: var(--ink); }
+.ar-choice label small { color: var(--muted); font-size: .78rem; }
+.ar-choice input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.ar-choice label:has(input:checked) { border-color: var(--blue); background: var(--blue-bg); box-shadow: 0 0 0 1px var(--blue); }
+.ar-choice label:has(input:checked) b { color: var(--blue-ink); }
+.ar-choice label:has(input:focus-visible) { box-shadow: var(--focus); }
+
+/* ---- Numbered next steps: only where the content is a sequence ---- */
+.ar-next { display: grid; gap: 12px; font-size: .85rem; counter-reset: s; margin: 0; padding: 0; list-style: none; }
+.ar-next li { display: flex; gap: 12px; align-items: flex-start; }
+.ar-next li::before { counter-increment: s; content: counter(s); width: 24px; height: 24px; border-radius: 50%; background: var(--blue-bg); color: var(--navy); font-weight: 600; font-size: .72rem; display: grid; place-items: center; flex: none; margin-top: 1px; }
+[data-bs-theme="dark"] .ar-next li::before { color: var(--blue-ink); }
+.ar-next b { display: block; font-weight: 500; }
+.ar-next small { color: var(--muted); display: block; font-size: .78rem; }
+
+/* ---- Internal sign-in ---- */
+/* The only page of an internal app with no rail and no topbar, so it takes the rail's
+   navy edge to edge, the logo's parallelograms as a watermark, and the card becomes the
+   only light surface of the screen. Internal apps are SSO-only and a valid session goes
+   straight to the dashboard: the card carries one action, no password, and says why the
+   page appeared (expired session, sign-out). */
+.ar-signin { min-height: 100vh; margin: 0; padding: 26px 28px; display: flex; flex-direction: column; position: relative; color: #fff; background: radial-gradient(820px 480px at 6% -12%, rgba(59, 130, 246, .26), transparent 62%), var(--navy); }
+/* overflow:hidden on <body> propagates to the viewport instead of clipping, so the
+   watermark clips itself. */
+.ar-signin__deco { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ar-signin__deco i { position: absolute; top: -14%; height: 128%; transform: skewX(-20deg); border-radius: 10px; }
+.ar-signin__deco i:nth-child(1) { width: 96px; right: 17%; background: rgba(255, 255, 255, .03); }
+.ar-signin__deco i:nth-child(2) { width: 96px; right: 9%; background: rgba(219, 234, 254, .05); }
+.ar-signin__deco i:nth-child(3) { width: 124px; right: 0; background: rgba(59, 130, 246, .11); }
+/* Which instance you are about to open: the question is real internally, where
+   production and staging sit in two tabs. */
+.ar-signin__top { position: relative; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.ar-signin__top img { height: 34px; width: auto; display: block; }
+.ar-signin__env { display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 11px; color: rgba(239, 246, 255, .6); border: 1px solid rgba(255, 255, 255, .14); border-radius: 999px; padding: 4px 11px; }
+.ar-signin__env .ic { width: 13px; height: 13px; }
+.ar-signin__mid { position: relative; flex: 1; display: grid; place-items: center; padding: 28px 0; }
+.ar-signin__card { width: 400px; max-width: 100%; background: var(--card); color: var(--ink); border-radius: var(--panel-radius); padding: 28px 28px 22px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px -20px rgba(0, 0, 0, .55); }
+[data-bs-theme="dark"] .ar-signin__card { border: 1px solid var(--line); }
+.ar-signin__head { display: flex; align-items: center; gap: 9px; font-size: 15px; font-weight: 600; letter-spacing: -.01em; }
+.ar-signin__head img { width: 26px; height: 26px; display: block; }
+.ar-signin__ver { margin-left: auto; font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--line-soft); border-radius: 5px; padding: 3px 7px; }
+.ar-signin__card h1 { font-size: 22px; font-weight: 600; letter-spacing: -.01em; margin: 6px 0 0; }
+.ar-signin__card .sub { color: var(--muted); font-size: 13.5px; line-height: 1.55; margin: -8px 0 2px; }
+/* One action, full card width: there is nothing else to do here. */
+.ar-signin__go { justify-content: center; margin-top: 2px; }
+.ar-signin__help { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin: 2px 0 0; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.ar-signin__foot { position: relative; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; font-size: 12.5px; color: rgba(239, 246, 255, .5); }
+.ar-signin__foot .spacer { flex: 1; }
+.ar-signin__foot a { display: inline-flex; align-items: center; gap: 7px; color: inherit; text-decoration: none; }
+.ar-signin__foot a:hover { color: #fff; }
+.ar-signin__foot .ic { width: 14px; height: 14px; }
+
+@media (max-width: 560px) {
+    .ar-signin { padding: 18px; }
+    .ar-signin__deco i:nth-child(1), .ar-signin__deco i:nth-child(2) { display: none; }
+    .ar-signin__card { padding: 22px 20px 18px; }
+}
+
+@media (max-width: 900px) {
+    .ar-band, .ar-portal__body { padding-left: 16px; padding-right: 16px; }
+    .ar-band__nav { overflow-x: auto; scrollbar-width: none; }
+    .ar-band__nav > a:not(.brand) { flex: none; }
+    .ar-portal__foot { padding-left: 16px; padding-right: 16px; }
+    .ar-ticket__meta { grid-template-columns: 1fr 1fr; }
+    .ar-ticket__meta > div { border-left: 0; border-top: 1px solid var(--line-soft); }
+}

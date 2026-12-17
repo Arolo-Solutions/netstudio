@@ -1,0 +1,15 @@
+{% extends "base.html" %}{% load ui %}
+{# Inside the shell, as the book's "No permission" state (pages/internal/states): a 403 always has a request and a signed-in user. #}
+{% block title %}Access denied · NetStudio{% endblock %}
+{% block crumb %}<span class="cur">Access denied</span>{% endblock %}
+{% block content %}
+<div class="panel">
+  <div class="phead"><h2>No permission</h2><span class="spacer"></span><span class="badge--soft">403</span></div>
+  <div class="empty">
+    {% ic "lock" %}
+    <h3>{% if lab_admin_only %}Admin access needed{% elif lab_read_only %}Read-only access{% else %}Access denied{% endif %}</h3>
+    <p>{% include "shell/partials/forbidden_text.html" %}</p>
+    <a class="btn btn-primary" href="{% url 'core:home' %}">{% ic "home" %}Back to labs</a>
+  </div>
+</div>
+{% endblock %}

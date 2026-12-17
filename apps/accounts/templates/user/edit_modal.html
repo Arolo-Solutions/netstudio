@@ -1,0 +1,5 @@
+{% load ui %}{% modal "user-edit-modal" %}
+  {% modal_header "user" %}{{ u.get_full_name|default:u.get_username }}{% modal_sub %}{% include "user/partials/edit_sub.html" %}{% endmodal_header %}
+  <div class="modal-body">{% include "user/partials/edit_body.html" %}</div>
+  <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Close</button></div>
+{% endmodal %}

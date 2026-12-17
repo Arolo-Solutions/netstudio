@@ -1,0 +1,5 @@
+{% load ui %}{% url 'labs:volume-files' lab.pk as files_url %}{% modal "m-volume" wide=True %}
+  {% modal_header "box" %}Files of {{ volume.node.name }}:{{ volume.name }}{% modal_sub %}<span class="ns-mono">{{ volume.path }}</span> in the container. Read only: a folder at a time, a file up to 1 MB.{% endmodal_header %}
+  <div class="modal-body"><div id="volume-body" hx-post="{{ files_url }}" hx-vals='{"volume": "{{ volume.pk }}", "path": "/", "action": "list"}' hx-trigger="load" hx-swap="innerHTML"><p class="ns-muted">Reading…</p></div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Close</button></div>
+{% endmodal %}

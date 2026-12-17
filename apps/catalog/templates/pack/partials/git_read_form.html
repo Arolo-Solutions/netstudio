@@ -1,0 +1,7 @@
+{% load ui %}{# Read a version of a Git pack from its repository: a branch or tag of the last fetch, or a commit. #}<form method="post" action="{% url 'packs:read-version' pack.pk %}" class="pg-read" id="pack-read">{% csrf_token %}
+  <label class="form-label pg-read__label" for="pack-read-ref">Read a version from the repository</label>
+  {% advanced_select %}<select class="form-select form-select-sm" name="ref" id="pack-read-ref" aria-label="Branch or tag to read" data-search-placeholder="Search a branch or a tag..."><option value="">Default branch ({{ pack.source.default_ref }})</option>{% if tags %}<optgroup label="Tags">{% for name in tags %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</optgroup>{% endif %}{% if branches %}<optgroup label="Branches">{% for name in branches %}<option value="{{ name }}">{{ name }}</option>{% endfor %}</optgroup>{% endif %}</select>{% endadvanced_select %}
+  <span class="ns-muted">or</span>
+  <input class="form-control form-control-sm ns-mono pg-read__commit" type="text" name="ref_typed" placeholder="a commit" aria-label="A commit" autocomplete="off">
+  <button class="btn btn-outline-secondary btn-sm" type="submit" data-action="read-version">Read</button>
+</form>

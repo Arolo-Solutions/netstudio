@@ -1,0 +1,4 @@
+{% comment %}The files of the pack no step being edited sends, under the steps editor of the pack page (views/steps_check.py PackStepsFilesView): posted with the steps after each change. "+ Create the step" adds the request that sends the file (steps-editor.js, data-steps-import, with the content type the server gives it).{% endcomment %}{% if unused %}<div class="se-files"><table class="p2-table se-files-table">
+  <thead><tr><th>Files of {{ pack.name }} that no step sends</th><th>Size</th><th></th></tr></thead>
+  <tbody>{% for file in unused %}<tr><td class="ns-mono">{{ file.name }}</td><td class="se-note">{{ file.size|filesizeformat }}</td><td><button type="button" class="btn btn-outline-secondary btn-sm" data-action="create-step" data-steps-import="{{ file.name }}" data-content-type="{{ file.content_type }}">+ Create the step</button></td></tr>{% endfor %}</tbody>
+</table></div>{% endif %}

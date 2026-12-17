@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Images{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><span class="cur">Images</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Images</h1></div>
+  <div class="actions">{% url 'images:build' as build_url %}<a class="btn btn-outline-secondary" href="{{ build_url }}" hx-get="{{ build_url }}" hx-target="#modal-container">{% ic "box" %}Build an image</a>{% url 'images:pull' as pull_url %}<a class="btn btn-outline-secondary" href="{{ pull_url }}" hx-get="{{ pull_url }}" hx-target="#modal-container">{% ic "down" %}Pull from registry</a>{% url 'images:upload' as upload_url %}<a class="btn btn-primary" href="{{ upload_url }}" hx-get="{{ upload_url }}" hx-target="#modal-container">{% ic "upload" %}Upload archive</a></div>
+</div>
+
+{% include "image/partials/kpis.html" %}
+
+<div class="tabs" id="image-tabs" role="tablist" data-tabs>
+  {% url 'images:list' as list_url %}
+  <a role="tab" class="tab{% if tab == 'library' %} active{% endif %}" aria-selected="{% if tab == 'library' %}true{% else %}false{% endif %}" href="{{ list_url }}?tab=library" hx-get="{{ list_url }}?tab=library" hx-target="#tab-content" hx-push-url="true">Library {% include "image/partials/tab_count.html" with count_id="image-count" count=image_count %}</a>
+  <a role="tab" class="tab{% if tab == 'registries' %} active{% endif %}" aria-selected="{% if tab == 'registries' %}true{% else %}false{% endif %}" href="{{ list_url }}?tab=registries" hx-get="{{ list_url }}?tab=registries" hx-target="#tab-content" hx-push-url="true">Registries {% include "image/partials/tab_count.html" with count_id="registry-count" count=registry_count %}</a>
+  <a role="tab" class="tab{% if tab == 'builds' %} active{% endif %}" aria-selected="{% if tab == 'builds' %}true{% else %}false{% endif %}" href="{{ list_url }}?tab=builds" hx-get="{{ list_url }}?tab=builds" hx-target="#tab-content" hx-push-url="true">Builds {% include "image/partials/tab_count.html" with count_id="build-source-count" count=build_source_count %}</a>
+</div>
+
+<div id="tab-content">
+  {% if tab == "registries" %}{% include "image/partials/tab_registries.html" %}{% elif tab == "builds" %}{% include "image/partials/tab_builds.html" %}{% else %}{% include "image/partials/tab_library.html" %}{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/upload.js' %}" defer></script><script src="{% static 'js/image-library.js' %}" defer></script>{% endblock %}

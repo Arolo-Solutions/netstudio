@@ -1,0 +1,40 @@
+# Drift on a fake host: answers the lab jobs of the two-router lab (spine1,
+# leaf1) of apps/operations/tests/test_e2e_drift.py, every node running after each start. The
+# test sends the inventories itself (a node exits, a container goes missing...). Results are
+# shaped as tests/contract/labs.json. Run by hand against `make run` with the inventory of
+# the README to see a lab turn degraded.
+name: lab-drift
+jobs:
+  host.facts:
+    result: report
+  images.ensure:
+    result: {images: [{id: "${payload.images.0.id}", status: present}]}
+  lab.deploy:
+    log: ["containerlab deploy ${payload.name}"]
+    result:
+      nodes:
+        - {name: leaf1, container_id: c-leaf1, state: running}
+        - {name: spine1, container_id: c-spine1, state: running}
+      volumes: []
+  lab.inspect:
+    result:
+      nodes:
+        - {name: leaf1, container_id: c-leaf1, state: running}
+        - {name: spine1, container_id: c-spine1, state: running}
+  lab.stop_nodes:
+    result:
+      nodes:
+        - {name: leaf1, state: exited}
+        - {name: spine1, state: exited}
+  lab.start_nodes:
+    result:
+      nodes:
+        - {name: leaf1, state: running}
+        - {name: spine1, state: running}
+  lab.destroy:
+    log: ["containerlab destroy ${payload.name}"]
+    result: {ok: true, leftovers: []}
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - serve: {}

@@ -1,0 +1,9 @@
+{% load ui %}{# The lab table: swapped whole by the toolbar, the column filters, the sort links, the pager and the polls, with the query they were drawn with. #}<div id="{{ table.id }}">
+<div class="p2-scroll-x"><table class="p2-table">
+  {% include "tables/head.html" %}
+  <tbody>{% include "lab/partials/rows.html" %}</tbody>
+</table></div>
+{% include "tables/pager.html" %}
+{# A quick action (stop, resume) fires lab-action: the table reloads as it is. #}
+<div hidden hx-get="{{ table.current_url }}" hx-trigger="lab-action from:body" hx-target="{{ table.target }}" hx-swap="{{ table.swap }}"></div>
+</div>

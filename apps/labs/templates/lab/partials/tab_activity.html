@@ -1,0 +1,21 @@
+{% load ui operations %}{# Activity tab: operations of the lab, newest first; a click on a row, or on its chevron button from the keyboard, loads its log under it. #}
+{% if operations %}
+<div class="p2-scroll-x"><table class="p2-table" id="lab-activity">
+  <thead><tr><th class="p2-chev"></th><th>When</th><th>Operation</th><th>User</th><th>Result</th><th class="p2-num">Duration</th></tr></thead>
+  <tbody>{% for operation in operations %}
+    <tr class="p2-spacer"><td colspan="6"></td></tr>
+    <tr class="p2-row is-expandable" data-operation="{{ operation.pk }}" hx-get="{% url 'labs:operation' lab.pk operation.pk %}" hx-trigger="click once" hx-target="next tr" hx-swap="outerHTML" _="on click toggle .open on me then toggle @hidden on the next <tr/> then send toggled to <button.ns-chev-btn/> in me">
+      <td class="p2-chev"><button class="ns-chev-btn" type="button" aria-expanded="false" aria-label="Show the log" _="on toggled if (closest <tr/>) matches .open set @aria-expanded to 'true' else set @aria-expanded to 'false' end">{% ic "chev" "rotate-icon" %}</button></td>
+      <td class="p2-muted">{{ operation.created_at|local_datetime }}</td>
+      <td>{{ operation|op_title }}{% with failure=operation|op_failure %}{% if failure %}<div class="p2-desc">{{ failure|truncatechars:140 }}</div>{% endif %}{% endwith %}</td>
+      <td class="p2-muted">{{ operation|op_user }}</td>
+      <td>{% result_badge operation %}</td>
+      <td class="p2-num">{{ operation|op_duration }}</td>
+    </tr>
+    <tr class="p2-detail" hidden><td colspan="6"><span class="p2-muted">Loading the log…</span></td></tr>
+  {% endfor %}</tbody>
+</table></div>
+{% include "tables/pager.html" %}
+{% else %}
+<div class="panel"><div class="empty">{% ic "history" %}<h3>No operation yet</h3><p>Starts, stops and every other operation on this lab are listed here with their full log.</p></div></div>
+{% endif %}

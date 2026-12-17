@@ -1,0 +1,37 @@
+{% load ui operations %}<div class="panel lab-git" id="git-bar"{% if auto_fetch and not git_op %} hx-get="{% url 'gitsync:status' lab.pk %}?fetch=1" hx-trigger="load" hx-swap="outerHTML"{% endif %}>
+  {% if git_op %}<div hidden hx-get="{% url 'gitsync:status' lab.pk %}?watch={{ git_op.pk }}" hx-trigger="every 2s" hx-target="#git-bar" hx-swap="outerHTML"></div>{% endif %}
+  <div class="phead"><h2>{% ic "git" %}Git repository</h2>
+    <span class="chip ns-mono">{{ git_remote.url }}</span><span class="chip ns-mono">{{ git_remote.branch }}</span><span class="chip ns-mono">{{ git_remote.shown_folder }}</span>
+    <span class="spacer"></span><span class="ns-muted lab-git-checked">{% if git_remote.last_fetch_at %}Checked {{ git_remote.last_fetch_at|ago }}{% else %}Not checked yet{% endif %}</span>
+    {% if can_write %}<button class="iconbtn" type="button" data-tip="Check now" aria-label="Check the repository now" hx-get="{% url 'gitsync:status' lab.pk %}?fetch=now" hx-target="#git-bar" hx-swap="outerHTML" hx-disabled-elt="this"{% if git_op %} disabled{% endif %}>{% ic "refresh" %}</button>{% endif %}
+  </div>
+  {% if git_remote.host_key_pending %}<div class="callout callout--danger lab-git-callout" role="alert">{% ic "alert" %}<div><b>The key of the Git server changed</b><p>Git operations of this lab are refused until a user with write access accepts the new key in the <a class="p2-link" href="{% url 'labs:detail' lab.pk %}?tab=settings">settings</a>.</p></div></div>
+  {% elif git_remote.last_error %}<div class="callout callout--warning lab-git-callout">{% ic "alert" %}<div><b>The last check failed</b><p>{{ git_remote.last_error }}</p></div></div>{% endif %}
+  {% if git_failed %}<div class="callout callout--danger lab-git-callout" role="alert" id="git-failed">{% ic "alert" %}<div><b>{{ git_failed.get_kind_display }} failed {{ git_failed.finished_at|default:git_failed.updated_at|ago }}</b><p>{{ git_failed.summary|default:"See the activity for the log." }}{% if not git_failed.options.result.commit %} Nothing changed in NetStudio.{% endif %}</p></div></div>{% endif %}
+  {% if git_op %}<div class="callout callout--info lab-git-callout" role="status" id="git-op">{% ic "refresh" %}<div><b>{{ git_op|op_title }} in progress</b><p>Started by {{ git_op|op_user }}. Other Git actions wait for it to end; the lab itself is not affected.</p></div></div>{% endif %}
+  <div class="lab-git-row">
+    <dl class="dl lab-git-dl">
+      <dt>Last pull</dt><dd>{% if git_remote.last_pull_at %}{{ git_remote.last_pull_at|local_datetime }}{% if git_remote.last_pull_by %} · {{ git_remote.last_pull_by.get_full_name|default:git_remote.last_pull_by.get_username }}{% endif %}{% else %}Never{% endif %}</dd>
+      <dt>Last push</dt><dd>{% if git_remote.last_push_at %}{{ git_remote.last_push_at|local_datetime }}{% if git_remote.last_push_by %} · {{ git_remote.last_push_by.get_full_name|default:git_remote.last_push_by.get_username }}{% endif %}{% else %}Never{% endif %}</dd>
+    </dl>
+    {# Counts: what each one means is said next to it. #}
+    <div class="lab-git-counts">
+      {% if can_write and not git_op %}{% if git_remote.read_only %}<span class="lab-git-count" title="{{ read_only_push }}"><b>{{ git_remote.ahead }}</b><span>commit{{ git_remote.ahead|pluralize }} not pushed (read-only access)<small>made in NetStudio, not in the repository</small></span></span>
+      {% else %}<a class="lab-git-count" href="{% url 'gitsync:push' lab.pk %}" hx-get="{% url 'gitsync:push' lab.pk %}" hx-target="#modal-container" title="Push sends them to the repository"><b>{{ git_remote.ahead }}</b><span>commit{{ git_remote.ahead|pluralize }} not pushed<small>made in NetStudio, not in the repository yet</small></span></a>{% endif %}
+      <a class="lab-git-count is-behind" href="{% url 'gitsync:pull' lab.pk %}" hx-get="{% url 'gitsync:pull' lab.pk %}" hx-target="#modal-container" title="Pull shows them, then brings them in as saved versions"><b>{{ git_remote.behind }}</b><span>new commit{{ git_remote.behind|pluralize }} in the repository<small>on {{ git_remote.branch }}, touching {{ git_remote.shown_folder }}, not pulled yet</small></span></a>
+      {% else %}<span class="lab-git-count"><b>{{ git_remote.ahead }}</b><span>commit{{ git_remote.ahead|pluralize }} not pushed<small>made in NetStudio, not in the repository yet</small></span></span>
+      <span class="lab-git-count is-behind"><b>{{ git_remote.behind }}</b><span>new commit{{ git_remote.behind|pluralize }} in the repository<small>on {{ git_remote.branch }}, touching {{ git_remote.shown_folder }}, not pulled yet</small></span></span>{% endif %}
+    </div>
+    {% if can_write %}<div class="lab-git-actions">
+      {% if git_op %}<button class="btn btn-outline-secondary" type="button" disabled title="Wait for the Git operation in progress to end">{% ic "down" %}Pull</button>
+      <button class="btn btn-outline-secondary" type="button" disabled title="Wait for the Git operation in progress to end">{% ic "git" %}Commit</button>
+      <button class="btn btn-outline-secondary" type="button" disabled title="Wait for the Git operation in progress to end">{% ic "up" %}Push</button>
+      {% else %}<a class="btn btn-outline-secondary" href="{% url 'gitsync:pull' lab.pk %}" hx-get="{% url 'gitsync:pull' lab.pk %}" hx-target="#modal-container" data-action="git-pull">{% ic "down" %}Pull</a>
+      <a class="btn btn-outline-secondary" href="{% url 'gitsync:commit' lab.pk %}" hx-get="{% url 'gitsync:commit' lab.pk %}" hx-target="#modal-container" data-action="git-commit">{% ic "git" %}Commit</a>
+      {% if git_remote.read_only %}<button class="btn btn-outline-secondary" type="button" disabled title="{{ read_only_push }}" data-action="git-push">{% ic "up" %}Push</button>
+      {% else %}<a class="btn btn-outline-secondary" href="{% url 'gitsync:push' lab.pk %}" hx-get="{% url 'gitsync:push' lab.pk %}" hx-target="#modal-container" data-action="git-push">{% ic "up" %}Push</a>{% endif %}{% endif %}
+    </div>{% endif %}
+  </div>
+  <p class="lab-git-help ns-muted" id="git-help">{% if not git_remote.ahead and not git_remote.behind and git_remote.last_fetch_at %}In sync with the repository at the last check. {% endif %}The Git badge of each node compares its latest saved version with the file in the repository. <b>Commit</b> records the versions you pick as a commit in NetStudio, <b>Push</b> sends the commits, <b>Pull</b> brings the new commits in as saved versions.</p>
+</div>
+{% if oob_badges %}{% for node in cfg_nodes %}<span class="lab-git-node-badge" id="git-node-{{ node.pk }}" hx-swap-oob="true">{% include "git_remote/partials/node_badge.html" %}</span>{% endfor %}{% endif %}

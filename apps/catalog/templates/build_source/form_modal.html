@@ -1,0 +1,10 @@
+{% load ui %}{% modal "build-source-modal" wide=True %}
+  {% if source %}{% url 'images:build_source_edit' source.pk as action %}{% else %}{% url 'images:build_source_new' as action %}{% endif %}<form method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#build-source-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "git" %}{% if source %}Edit {{ source.name }}{% else %}Add a build source{% endif %}{% modal_sub %}A Git repository of vrnetlab recipes: &lt;vendor&gt;/&lt;platform&gt; folders with a Makefile and docker/.{% endmodal_header %}
+    <div class="modal-body">{% include "build_source/partials/form_fields.html" %}</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">{% if source %}Save{% else %}Add build source{% endif %}</button>
+    </div>
+  </form>
+{% endmodal %}

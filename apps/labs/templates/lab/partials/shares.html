@@ -1,0 +1,43 @@
+{% load ui %}<div class="panel" id="lab-shares"><div class="phead"><h2>Shares</h2><span class="spacer"></span><span class="chip">Owner: {{ lab.owner.get_full_name|default:lab.owner.get_username }}</span></div>
+  <p class="form-text">A user gets the highest access among the Everyone access, their own share and the shares of their teams. Viewers stay read-only. Admin access is read-write plus deleting the lab and changing its shares.{% if not manage_shares %} Only the owner and users with admin access change the shares.{% endif %}</p>
+  {% if manage_shares %}
+  <form class="lab-share-mode" novalidate method="post" action="{% url 'labs:share-mode' lab.pk %}" hx-post="{% url 'labs:share-mode' lab.pk %}" hx-trigger="change" hx-target="#lab-shares" hx-swap="outerHTML">{% csrf_token %}
+    <span class="form-label mb-0">Who opens the lab</span>
+    {% for radio in mode_form.mode %}<div class="form-check form-check-inline">{{ radio.tag }}<label class="form-check-label" for="{{ radio.id_for_label }}">{{ radio.choice_label }}</label></div>{% endfor %}
+    {{ mode_form.everyone_access }}
+    <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Save</button></noscript>
+  </form>
+  {% else %}
+  <p class="form-text" id="lab-share-mode">{% if lab.everyone_access %}Everyone: {{ lab.get_everyone_access_display }}.{% else %}Selected users and teams only.{% endif %}</p>
+  {% endif %}
+  {% if lab.everyone_access and shares %}<p class="form-text">These users and teams keep their own level when it is higher than the Everyone access.</p>{% endif %}
+  {% for share in shares %}
+  <div class="lab-share-row">
+    <div class="p2-entity">{% if share.team %}<i>{% ic "team" %}</i>{{ share.team.name }} · {{ share.member_count }} member{{ share.member_count|pluralize }}{% else %}<i>{{ share.user|initials }}</i>{{ share.user.get_full_name|default:share.user.get_username }}{% endif %}</div>
+    {% if manage_shares %}
+    {% if share.user_is_viewer %}<span class="ns-muted" title="A viewer only reads, whatever the share says">Viewer: read-only</span>
+    {% else %}<form method="post" action="{% url 'labs:share-access' lab.pk share.pk %}" hx-post="{% url 'labs:share-access' lab.pk share.pk %}" hx-trigger="change" hx-target="#lab-shares" hx-swap="outerHTML">{% csrf_token %}
+      <select class="form-select" name="access" aria-label="Access">{% for value, label in access_choices %}<option value="{{ value }}"{% if share.access == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Save</button></noscript>
+    </form>{% endif %}
+    <a class="iconbtn danger" role="button" href="{% url 'labs:detail' lab.pk %}?tab=settings" hx-get="{% url 'labs:share-remove' lab.pk share.pk %}" hx-target="#modal-container" data-tip="Remove" aria-label="Remove the share with {% if share.team %}{{ share.team.name }}{% else %}{{ share.user.get_full_name|default:share.user.get_username }}{% endif %}">{% ic "x" %}</a>
+    {% else %}
+    <span class="ns-muted">{% if share.user_is_viewer %}Viewer: read-only{% else %}{{ share.get_access_display }}{% endif %}</span><span></span>
+    {% endif %}
+  </div>
+  {% empty %}
+  {% if not lab.everyone_access %}<p class="form-text">Not shared yet: only the owner{% if manage_shares %} and administrators{% endif %} can open the lab.</p>{% endif %}
+  {% endfor %}
+  {% if manage_shares %}
+  <form class="lab-share-add" novalidate method="post" action="{% url 'labs:share-add' lab.pk %}" hx-post="{% url 'labs:share-add' lab.pk %}" hx-target="#lab-shares" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">{% csrf_token %}
+    {% advanced_select %}<select class="form-select{% if share_form.target.errors %} is-invalid{% endif %}" name="target" data-search-placeholder="Search a user or a team..." aria-label="User or team">
+      <option value="">Add a user or a team</option>
+      {% if candidates.users %}<optgroup label="Users">{% for candidate in candidates.users %}<option value="user:{{ candidate.pk }}">{{ candidate.get_full_name|default:candidate.get_username }}</option>{% endfor %}</optgroup>{% endif %}
+      {% if candidates.teams %}<optgroup label="Teams">{% for team in candidates.teams %}<option value="team:{{ team.pk }}">{{ team.name }}</option>{% endfor %}</optgroup>{% endif %}
+    </select>{% endadvanced_select %}
+    <select class="form-select" name="access" aria-label="Access">{% for value, label in access_choices %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select>
+    <button class="btn btn-outline-secondary" type="submit">Add</button>
+    {% for error in share_form.target.errors %}<div class="invalid-feedback lab-share-error">{{ error }}</div>{% endfor %}
+  </form>
+  {% endif %}
+</div>

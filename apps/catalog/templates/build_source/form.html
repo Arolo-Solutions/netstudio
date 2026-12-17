@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, {% if source %}Edit {{ source.name }}{% else %}Add a build source{% endif %}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}?tab=builds">Images</a><span class="sep">/</span><span class="cur">{% if source %}{{ source.name }}{% else %}Add a build source{% endif %}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>{% if source %}Edit {{ source.name }}{% else %}Add a build source{% endif %}</h1></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="" novalidate>
+    {% include "build_source/partials/form_fields.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=builds">Cancel</a><button type="submit" class="btn btn-primary">{% if source %}Save{% else %}Add build source{% endif %}</button></div>
+  </form>
+</div>
+{% endblock %}

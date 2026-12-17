@@ -1,0 +1,51 @@
+{% load ui %}{% comment %}The packs table of the Packs page, with its count and filters: the toolbar swaps it, an action of the list sends it out of band (oob). One row per pack, its description shown, under a light row for its source. Context: as PackListView.{% endcomment %}{% url 'packs:list' as list_url %}<div id="pack-list"{% if oob %} hx-swap-oob="true"{% endif %}>
+<div class="pk-filters">
+  <div class="pk-pills" role="group" aria-label="Filters">
+    <a class="pk-pill{% if not stack_filter and not used_filter %} is-on{% endif %}" href="{{ list_url }}{% if search %}?q={{ search|urlencode }}{% endif %}"{% if not stack_filter and not used_filter %} aria-current="true"{% endif %}>All · {{ pill_total }}</a>
+    {% for pill in stack_pills %}<a class="pk-pill{% if stack_filter.slug == pill.slug %} is-on{% endif %}" href="{{ list_url }}?stack={{ pill.slug }}{% if used_filter %}&amp;used={{ used_filter }}{% endif %}{% if search %}&amp;q={{ search|urlencode }}{% endif %}"{% if stack_filter.slug == pill.slug %} aria-current="true"{% endif %} data-stack="{{ pill.slug }}"><i class="pk-tone pk-tone--{{ pill.tone }}" aria-hidden="true"></i>{{ pill.name }} · {{ pill.count }}</a>{% endfor %}
+    <span class="pk-pills__sep" aria-hidden="true"></span>
+    <a class="pk-pill{% if used_filter == 'used' %} is-on{% endif %}" href="{{ list_url }}?used={% if used_filter == 'used' %}{% else %}used{% endif %}{% if stack_filter %}&amp;stack={{ stack_filter.slug }}{% endif %}{% if search %}&amp;q={{ search|urlencode }}{% endif %}"{% if used_filter == 'used' %} aria-current="true"{% endif %} data-used="used">Used by a lab · {{ used_total }}</a>
+  </div>
+  {% if filtered %}<span class="ns-muted">Filtered:{% if search %} “{{ search }}”{% endif %}{% if stack_filter %} · sections for {{ stack_filter.name }}{% endif %}{% if used_filter == "used" %} · used by a lab{% elif used_filter == "unused" %} · used by no lab{% endif %}</span><a class="btn btn-ghost btn-sm" href="{{ list_url }}" data-action="packs-clear">Clear the filters</a>{% endif %}
+  <span class="ns-muted pk-toolbar__count">{{ pack_count }} pack{{ pack_count|pluralize }} · {{ source_count }} source{{ source_count|pluralize }}</span>
+</div>
+{% if filtered and not pack_count %}<p class="ns-muted ct-none" id="pack-search-none">No pack matches these filters.</p>{% endif %}
+{% if groups %}
+<div class="panel pk-list"><div class="p2-scroll-x"><table class="p2-table pk-table-a">
+  <thead><tr><th>Pack</th><th>Sets up <span class="pk-th-note">steps per stack</span></th><th>Version</th><th>Used by</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+  {% for group in groups %}{% with source=group.source %}
+  <tbody class="pk-group-body" id="{% if source %}pack-source-{{ source.pk }}{% else %}pack-kept{% endif %}">
+    <tr class="pk-src"><td colspan="5"><div class="pk-src__in">
+      {% if source %}
+      {% ic "git" %}<a class="pk-group__name" href="{% url 'packs:source' source.pk %}">{{ source.name }}</a>
+      {% if group.web %}<a class="ns-mono pk-group__url" href="{{ group.web }}" target="_blank" rel="noopener" title="Open the repository in a new tab">{{ group.web|cut:"https://" }} {% ic "link" %}</a>{% else %}<span class="ns-mono ns-muted pk-group__url">{{ source.url }}</span>{% endif %}
+      {% if source.last_error %}<span class="badge--rose">cannot be read</span>{% elif source.fetched_at %}<span class="ns-muted">· read {{ source.fetched_at|local_date }}</span>{% else %}<span class="badge--amber">never read</span>{% endif %}
+      <span class="pk-group__fill"></span>
+      <form method="post" action="{% url 'packs:source-refresh' source.pk %}" hx-post="{% url 'packs:source-refresh' source.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<input type="hidden" name="next" value="list"><button class="btn btn-ghost btn-sm" type="submit" data-action="source-refresh" title="Read the repository: its branches and tags, its new packs, the packs gone from it">{% ic "refresh" %}Read again</button></form>
+      {% else %}
+      <b class="pk-group__name">Kept in NetStudio</b><span class="ns-muted">written here, version legacy</span>
+      {% endif %}
+    </div>{% if source.last_error %}<div class="pk-group__error">{{ source.last_error }} Edit the source to fix its access. The packs keep their versions read.</div>{% endif %}</td></tr>
+    {% for row in group.rows %}{% with p=row.pack %}
+    <tr class="pk-row" id="pack-{{ p.pk }}">
+      <td class="pk-cell-name"><a class="p2-model ns-mono" href="{% url 'packs:detail' p.pk %}">{{ p.name }}</a>
+        <div class="p2-desc">{% if p.description %}{{ p.description }}{% else %}No description.{% endif %}</div></td>
+      <td><div class="pk-secs">{% for section in row.sections %}<span class="pk-sec" data-stack="{{ section.slug }}" title="{{ section.name }}: {{ section.steps }} step{{ section.steps|pluralize }}"><i class="pk-tone pk-tone--{{ section.tone }}" aria-hidden="true"></i>{{ section.name }} · {{ section.steps }}</span>{% empty %}<span class="ns-muted">{% if p.source and not row.version %}no version read{% else %}no section{% endif %}</span>{% endfor %}</div>
+        <div class="pk-sub ns-muted">{{ row.file_count }} file{{ row.file_count|pluralize }}</div></td>
+      <td class="pk-cell-version">{% if p.source %}{% if row.version %}<span class="ns-mono">{% if row.version.refs %}{{ row.version.refs.0 }} @ {% endif %}{{ row.version.commit|slice:":7" }}</span>{% if row.versions|length > 1 %}<div class="pk-sub ns-muted">{{ row.versions|length }} versions read</div>{% endif %}{% else %}<span class="badge--amber">not read</span>{% endif %}{% else %}<span class="badge--soft">legacy</span>{% endif %}</td>
+      <td class="pk-cell-used">{% for lab in row.labs %}<a class="pk-lab" href="{% url 'labs:detail' lab.pk %}?tab=packs">{{ lab.name }}</a>{% empty %}<span class="ns-muted">No lab</span>{% endfor %}</td>
+      <td><div class="p2-actions">
+        {% if p.source %}{% elif row.usage.in_use %}<a class="iconbtn" href="{% url 'packs:detail' p.pk %}" data-tip="Edit" aria-label="Edit {{ p.name }}">{% ic "edit" %}</a><button class="iconbtn ct-disabled" type="button" aria-disabled="true" data-tip="Applied by {{ row.usage.text }}" aria-label="{{ p.name }} cannot be deleted">{% ic "trash" %}</button>
+        {% else %}<a class="iconbtn" href="{% url 'packs:detail' p.pk %}" data-tip="Edit" aria-label="Edit {{ p.name }}">{% ic "edit" %}</a>{% url 'packs:delete' p.pk as delete_url %}<a class="iconbtn danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container" data-tip="Delete" aria-label="Delete {{ p.name }}">{% ic "trash" %}</a>{% endif %}
+      </div></td>
+    </tr>
+    {% endwith %}{% empty %}
+    <tr><td colspan="5" class="ns-muted pk-group__none">{% if filtered %}No pack of this source matches the filters.{% elif source %}No folder with a <code>pack.json</code> on <span class="ns-mono">{{ source.default_ref }}</span> at the last read.{% endif %}</td></tr>
+    {% endfor %}
+  </tbody>
+  {% endwith %}{% endfor %}
+</table></div></div>
+{% elif not filtered %}
+<div class="panel"><p class="ct-none"><b>No source yet.</b></p><p class="ns-muted">Add the Git repository that holds your packs: NetStudio lists the packs it finds there.</p></div>
+{% endif %}
+</div>

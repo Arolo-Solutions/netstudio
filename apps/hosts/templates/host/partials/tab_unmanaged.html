@@ -1,0 +1,17 @@
+{% load ui %}<div class="callout callout--info hs-callout-gap">{% ic "info" %}<div><b>Labs found on the host but not created in NetStudio</b><p>NetStudio does not start, stop or delete them, but their management subnets are skipped when it gives a subnet to a lab of this host. Manage copies one into a NetStudio lab of this host, deployed by NetStudio at its first start: the lab started by hand keeps running until you stop it, or until you choose Manage and restart (it stops the lab started by hand, keeps its volumes, then starts the new lab).</p></div></div>
+<div class="p2-scroll-x"><table class="p2-table">
+  <thead><tr><th>containerlab lab</th><th>Containers</th><th>Management network</th><th>Found</th><th></th></tr></thead>
+  <tbody>
+  {% for lab in unmanaged_labs %}
+  <tr class="p2-spacer"><td colspan="5"></td></tr><tr class="p2-row" data-unmanaged="{{ lab.name }}">
+    <td><span class="ns-mono">{{ lab.name }}</span>{% if lab.topology_file %}<div class="p2-muted ns-mono" title="Topology file on the host">{{ lab.topology_file }}</div>{% endif %}</td>
+    <td>{{ lab.running }} running{% if lab.running != lab.nodes|length %}, {{ lab.nodes|length }} in all{% endif %} <span class="p2-muted">({% for node in lab.nodes %}{{ node.name }}{% if not forloop.last %}, {% endif %}{% endfor %})</span>{% if lab.group %}<div class="p2-muted">also {% for other in lab.group %}{% for node in other.nodes %}{{ node.name }}{% if not forloop.last %}, {% endif %}{% endfor %} from <span class="ns-mono">{{ other.name }}</span>{% if not forloop.last %}, {% endif %}{% endfor %}</div>{% endif %}</td>
+    <td class="p2-mono">{{ lab.subnet|default:lab.network|default:"–" }}</td>
+    <td class="p2-muted">{{ lab.seen_at|local_datetime }}</td>
+    <td><div class="p2-actions">{% if lab.managed_as %}<span class="badge--soft">Managed as <a class="p2-link ns-mono" href="{% url 'labs:detail' lab.managed_as.pk %}">{{ lab.managed_as.name }}</a></span>{% else %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'hosts:unmanaged_manage' host.pk lab.name %}" hx-get="{% url 'hosts:unmanaged_manage' host.pk lab.name %}" hx-target="#modal-container" data-action="manage">{% ic "copy" %}Manage</a>{% endif %}</div></td>
+  </tr>
+  {% empty %}
+  <tr><td colspan="5"><div class="empty">{% ic "layers" %}<h3>No unmanaged lab</h3><p>Every containerlab lab on this host was deployed by NetStudio. The daemon reports the labs every 5 minutes.</p></div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>

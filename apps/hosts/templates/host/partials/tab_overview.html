@@ -1,0 +1,17 @@
+{% load ui %}{# Overview tab: resource history of the host and of each lab on it, its disk, then the charts of each lab. #}
+{% include "host/partials/network_warnings.html" %}
+<div class="ns-usage" data-usage-src="{% url 'metrics:host-series' host.pk %}" data-range="{{ default_range }}">
+  <div class="panel">
+    <div class="phead"><h2>Resource history</h2><span class="spacer"></span>
+      {% include "host_sample/partials/range_picker.html" %}
+    </div>
+    <div class="ns-charts">
+      <div class="ns-chart-box"><h3>CPU{% if facts.cpu_count %} <span class="ns-muted">· {{ facts.cpu_count }} cores, labs in % of the host</span>{% endif %}</h3><div class="ns-chart" data-chart="cpu" data-height="220" aria-label="CPU use of the host and of each lab"></div></div>
+      <div class="ns-chart-box"><h3>Memory used</h3><div class="ns-chart" data-chart="memory" data-height="220" aria-label="Memory used on the host and by each lab"></div></div>
+      <div class="ns-chart-box"><h3>Disk used</h3><div class="ns-chart" data-chart="disk" data-height="220" aria-label="Disk used on the host"></div></div>
+    </div>
+    <p class="ns-chart-note ns-muted">From the daemon heartbeat, one point a minute; 5-minute averages after 24 hours, kept 7 days. Machine is the whole host; each lab is the sum of its containers.</p>
+  </div>
+</div>
+{% include "host/partials/disk_panel.html" %}
+{% include "host/partials/lab_usage.html" %}

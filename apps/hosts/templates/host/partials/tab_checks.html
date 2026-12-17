@@ -1,0 +1,25 @@
+{% load ui %}{# Polls its own page and filter so that a new check and its count show up without a reload. #}
+<div hx-get="{{ poll_url }}" hx-trigger="every {{ poll_checks }}" hx-target="#tab-content">
+{% if tab_fragment %}<span class="cnt" id="checks-count" hx-swap-oob="true">{{ check_count }}</span>{% endif %}
+<div class="ar-toolbar"><div class="seg ns-seg" role="group" aria-label="Checks shown">{% for choice in check_statuses %}<a class="{% if choice.value == check_status %}active{% endif %}" href="?tab=checks{% if choice.value %}&amp;status={{ choice.value }}{% endif %}" hx-get="?tab=checks{% if choice.value %}&amp;status={{ choice.value }}{% endif %}" hx-target="#tab-content" hx-push-url="true"{% if choice.value == check_status %} aria-current="true"{% endif %} data-check-status="{{ choice.value|default:'all' }}">{{ choice.label }} <span class="ns-muted">{{ choice.count }}</span></a>{% endfor %}</div></div>
+<div class="p2-scroll-x"><table class="p2-table">
+  <thead><tr><th>Time</th><th>Status</th><th>Daemon</th><th>containerlab</th><th>Docker</th><th>CPU</th><th>Free memory</th><th>Free disk</th></tr></thead>
+  <tbody>
+  {% for check in checks %}{% with f=check.facts_view %}
+  <tr class="p2-spacer"><td colspan="8"></td></tr><tr class="p2-row">
+    <td class="p2-muted">{{ check.created_at|local_datetime }}</td>
+    <td>{% if check.ok %}<span class="badge--green">OK</span>{% else %}<span class="badge--rose">Error</span>{% endif %}{% if check.summary %} <span class="p2-muted">{{ check.summary }}</span>{% endif %}</td>
+    <td class="p2-mono">{{ f.daemon_version|default:"–" }}</td>
+    <td class="p2-mono">{{ f.clab_version|default:"–" }}</td>
+    <td class="p2-mono">{{ f.docker_version|default:"–" }}</td>
+    <td class="p2-mono">{% if f.cpu %}{{ f.cpu.used }} %{% else %}–{% endif %}</td>
+    <td class="p2-mono">{% if f.memory_free_gb is not None %}{{ f.memory_free_gb }} GB{% else %}–{% endif %}</td>
+    <td class="p2-mono">{% if f.disk_free_gb is not None %}{{ f.disk_free_gb }} GB{% else %}–{% endif %}</td>
+  </tr>{% endwith %}
+  {% empty %}
+  <tr><td colspan="8"><div class="empty">{% ic "history" %}{% if check_status %}<h3>No check with this status</h3>{% else %}<h3>No check yet</h3><p>The daemon reports every 15 seconds; a check is kept when something changes, and once an hour.</p>{% endif %}</div></td></tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "tables/pager.html" %}
+</div>

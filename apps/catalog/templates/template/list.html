@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Templates{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><span class="cur">Templates</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Templates</h1></div>
+  <div class="actions"><a class="btn btn-outline-secondary" href="{% url 'stacks:new' %}">{% ic "layers" %}New stack</a><a class="btn btn-primary" href="{% url 'templates:new' %}">{% ic "plus" %}New template</a></div>
+</div>
+
+{% url 'templates:list' as list_url %}
+<form class="ar-toolbar" hx-get="{{ list_url }}" hx-target="#template-groups" hx-swap="outerHTML" hx-trigger="input delay:200ms, change, submit" hx-push-url="true" action="{{ list_url }}" method="get" novalidate>
+  <div class="search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ filters.q }}" placeholder="Search templates and stacks" autocomplete="off" aria-label="Search templates and stacks"></div>
+  <select class="form-select" name="vendor" aria-label="Vendor">
+    <option value="">All vendors</option>
+    {% for vendor in vendors %}<option value="{{ vendor }}"{% if filters.vendor == vendor %} selected{% endif %}>{{ vendor }}</option>{% endfor %}
+  </select>
+  <select class="form-select" name="state" aria-label="State">
+    <option value="">Enabled and disabled</option>
+    <option value="{{ STATE_ENABLED }}"{% if filters.state == STATE_ENABLED %} selected{% endif %}>Enabled</option>
+    <option value="{{ STATE_DISABLED }}"{% if filters.state == STATE_DISABLED %} selected{% endif %}>Disabled</option>
+  </select>
+  <a class="btn btn-ghost btn-sm" href="{{ list_url }}">Clear</a>
+</form>
+
+{% include "template/partials/groups.html" %}
+{% endblock %}

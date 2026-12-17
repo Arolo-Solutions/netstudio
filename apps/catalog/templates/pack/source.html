@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, {{ source.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block scripts %}<script src="{% static 'js/pack-folders.js' %}" defer></script>{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'packs:list' %}">Packs</a><span class="sep">/</span><span class="cur">{{ source.name }}</span>{% endblock %}
+{% block content %}
+{# The page of a pack source: the repository in a header block, then one table of its folders with a pack.json, each opening on what it holds. #}
+<div class="page-head">
+  <div><h1>{{ source.name }}</h1></div>
+  <div class="actions">
+    {% url 'packs:howto' as howto_url %}<a class="btn btn-ghost" href="{{ howto_url }}" hx-get="{{ howto_url }}" hx-target="#modal-container" data-action="pack-howto">{% ic "info" %}How to write a pack</a>
+    <form method="post" action="{% url 'packs:source-refresh' source.pk %}">{% csrf_token %}<button class="btn btn-outline-secondary" type="submit" data-action="source-refresh">{% ic "refresh" %}Read again</button></form>
+    {% url 'packs:source-edit' source.pk as edit_url %}<a class="btn btn-outline-secondary" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container">{% ic "edit" %}Edit</a>
+    {% url 'packs:source-delete' source.pk as delete_url %}<a class="btn btn-ghost ct-danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container">{% ic "trash" %}Delete</a>
+  </div>
+</div>
+
+<section class="panel ps-repo" id="source-repo" aria-label="Repository">
+  <div class="ps-repo__item ps-repo__item--wide"><span class="pg-sum__label">Repository</span>{% if source_web %}<a class="ns-mono" href="{{ source_web }}" target="_blank" rel="noopener" title="Open the repository in a new tab">{{ source_web|cut:"https://" }} {% ic "link" %}</a>{% else %}<span class="ns-mono">{{ source.url }}</span>{% endif %}</div>
+  <div class="ps-repo__item"><span class="pg-sum__label">Branch</span><span class="ns-mono">{{ source.default_ref }}</span></div>
+  <div class="ps-repo__item"><span class="pg-sum__label">Access</span><span>{{ source.get_auth_display }}</span></div>
+  <div class="ps-repo__item"><span class="pg-sum__label">Last read</span>{% if error %}<span class="badge--rose">cannot be read</span>{% elif source.fetched_at %}<span class="badge--green">{{ source.fetched_at|local_date }}</span>{% else %}<span class="badge--amber">never</span>{% endif %}</div>
+  <div class="ps-repo__item"><span class="pg-sum__label">Branches · tags</span><span>{{ branches|length }} · {{ tags|length }}</span></div>
+  <div class="ps-repo__item ps-repo__item--wide"><span class="pg-sum__label">Packs</span><span>{{ rows|length }} folder{{ rows|length|pluralize }} with a <code>pack.json</code> · {{ added_count }} added</span></div>
+</section>
+
+{% if awaits_key and source.ssh_public_key %}<div class="callout callout--info" id="source-key" role="status">{% ic "key" %}<div><b>Add this public key on the repository as a read-only deploy key, then read the source again.</b><code class="ns-mono ns-break">{{ source.ssh_public_key }}</code></div></div>{% endif %}
+{% if error %}<div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The repository cannot be read</b><p>{{ error }}</p></div></div>{% endif %}
+
+<div class="panel ps-folders" id="pack-folders">
+  <div class="phead"><h2>Packs in this repository</h2><span class="ns-muted">{{ added_count }} pack{{ added_count|pluralize }}{% if new_count and not error %}, {{ new_count }} not read: see the message of the last read{% endif %}</span><span class="pk-group__fill"></span><span class="ns-muted pg-hint">every folder with a <code>pack.json</code> on <span class="ns-mono">{{ source.default_ref }}</span>; open one to see its steps and files</span></div>
+  {% if rows %}
+  <div class="p2-scroll-x"><table class="p2-table ps-table">
+    <thead><tr><th class="pk-chev-col"><span class="visually-hidden">Open</span></th><th>Folder</th><th>Sections <span class="pk-th-note">steps per stack</span></th><th>State</th><th>Used by</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+    {% for line in rows %}{% with row=line.row p=line.pack %}
+    <tbody class="pk{% if not p %} pk--new{% endif %}{% if not row.found %} pk--gone{% endif %}" id="folder-{{ row.folder|default:'-' }}">
+      <tr class="p2-row">
+        <td class="pk-chev-col"><button type="button" class="pk-chev pk__toggle" data-folder-toggle hx-get="{% url 'packs:source-preview' source.pk %}?folder={{ row.folder|urlencode }}" hx-trigger="click once" hx-target="#pv-{{ forloop.counter }} .pv-content" hx-indicator="#pv-{{ forloop.counter }}" aria-expanded="false" aria-controls="pv-{{ forloop.counter }}"{% if not row.found %} disabled{% endif %}><span class="pv-caret" aria-hidden="true">▸</span><span class="visually-hidden">Show {{ row.folder|default:"/" }}</span></button></td>
+        <td class="pk-cell-name">{% if p %}<a class="p2-model ns-mono" href="{% url 'packs:detail' p.pk %}">{{ p.name }}</a>{% else %}<b class="ns-mono">{{ row.folder|default:"/" }}</b>{% endif %}<div class="p2-desc">{% if p and p.description %}{{ p.description|truncatechars:110 }} · {% endif %}folder <span class="ns-mono">{{ row.folder|default:"/" }}</span></div></td>
+        <td><div class="pk-secs">{% for section in line.sections %}<span class="pk-sec" data-stack="{{ section.slug }}"><i class="pk-tone pk-tone--{{ section.tone }}" aria-hidden="true"></i>{{ section.name }} · {{ section.steps }}</span>{% empty %}<span class="ns-muted">{% if p %}no version read{% else %}open it to see{% endif %}</span>{% endfor %}</div></td>
+        <td>{% if not row.found %}<span class="badge--amber">not on {{ source.default_ref }}</span><div class="ns-muted pk-sub">used by a lab: keeps the versions it read</div>{% elif p %}<span class="badge--green">read</span>{% else %}<span class="badge--rose">not read</span>{% endif %}</td>
+        <td>{% for lab in line.labs %}<a href="{% url 'labs:detail' lab.pk %}?tab=packs">{{ lab.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="ns-muted">{% if p %}no lab{% else %}—{% endif %}</span>{% endfor %}</td>
+        <td class="ps-actions">{% if p %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'packs:detail' p.pk %}">Open</a>{% endif %}</td>
+      </tr>
+      <tr class="pk__body pv-body ps-preview" id="pv-{{ forloop.counter }}" hidden><td></td><td colspan="5"><div class="pv-content"><p class="ns-muted pv-wait">Reading the repository…</p></div>
+        <p class="pv-failed" hidden>NetStudio did not answer. <button type="button" class="btn btn-link btn-sm p-0 align-baseline" data-action="folder-retry" hx-get="{% url 'packs:source-preview' source.pk %}?folder={{ row.folder|urlencode }}" hx-target="#pv-{{ forloop.counter }} .pv-content">Try again</button></p></td></tr>
+    </tbody>
+    {% endwith %}{% endfor %}
+  </table></div>
+  {% elif not error %}<div id="pack-folders-empty"><p class="ct-none"><b>No folder with a <code>pack.json</code> on <span class="ns-mono">{{ source.default_ref }}</span>.</b></p><p class="ns-muted">Write a pack in the repository (see How to write a pack), commit and push to <span class="ns-mono">{{ source.default_ref }}</span>, then read the source again.</p></div>{% endif %}
+</div>
+{% endblock %}

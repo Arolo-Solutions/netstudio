@@ -1,0 +1,7 @@
+{% comment %}One row of the settings table (settings_rows.html): a form of StackForm.settings.{% endcomment %}<div class="sf-setting" data-setting-row data-row>
+  <input type="text" class="form-control ns-mono{% if row.name.errors %} is-invalid{% endif %}" name="{{ row.name.html_name }}" value="{{ row.name.value|default_if_none:'' }}" placeholder="e.g. bgp_as" aria-label="Name" autocomplete="off" spellcheck="false">
+  <input type="text" class="form-control ns-mono{% if row.default.errors %} is-invalid{% endif %}" name="{{ row.default.html_name }}" value="{{ row.default.value|default_if_none:'' }}" placeholder="e.g. 65000" aria-label="Default" autocomplete="off" spellcheck="false">
+  <input type="text" class="form-control{% if row.label.errors %} is-invalid{% endif %}" name="{{ row.label.html_name }}" value="{{ row.label.value|default_if_none:'' }}" placeholder="AS number of the routers" aria-label="Label" autocomplete="off">
+  <button type="button" class="sf-x" data-row-remove aria-label="Remove the setting">&times;</button>
+  {% if row.errors %}<ul class="sf-setting-errors">{% for field in row %}{% for error in field.errors %}<li>{{ field.label }}: {{ error }}</li>{% endfor %}{% endfor %}</ul>{% endif %}
+</div>

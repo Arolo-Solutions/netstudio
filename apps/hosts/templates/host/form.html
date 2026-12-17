@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Add host{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/hosts.css' %}">{% endblock %}
+{% block crumb %}<a>Infrastructure</a><span class="sep">/</span><a href="{% url 'hosts:list' %}">Hosts</a><span class="sep">/</span><span class="cur">Add host</span>{% endblock %}
+{% block content_class %} ar-content--narrow{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <div><h1>Add host</h1></div>
+  </div>
+
+  <form novalidate method="post" action="{% url 'hosts:new' %}">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="callout callout--danger hs-callout-gap" role="alert">{% ic "alert" %}<div><b>The host was not saved</b><p>Fix the field{{ form.errors|length|pluralize }} marked below.</p>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>
+    {% endif %}
+    <div class="ar-stack">
+      {% include "host/partials/form_fields.html" %}
+      <div class="hs-actions">
+        <span class="ns-muted">The host stays pending until its daemon connects.</span>
+        <a class="btn btn-ghost" href="{% url 'hosts:list' %}">Cancel</a>
+        <button class="btn btn-primary" type="submit">Save and show install command</button>
+      </div>
+    </div>
+  </form>
+{% endblock %}

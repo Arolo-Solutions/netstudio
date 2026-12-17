@@ -1,0 +1,26 @@
+{% load ui %}{% modal "token-modal" %}
+  {% if secret %}
+  {% modal_header "key" %}Token created{% modal_sub %}{{ token.name }} · {{ token.get_scope_display|lower }} · {% if token.expires_at %}expires {{ token.expires_at|local_date }}{% else %}never expires{% endif %}{% endmodal_header %}
+  <div class="modal-body">{% include "api_token/partials/created.html" %}</div>
+  <div class="modal-footer"><button type="button" class="btn btn-primary" data-close>Done</button></div>
+  {% else %}
+  {% url 'tokens:new' as action_url %}<form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#token-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% csrf_token %}
+    {% modal_header "key" %}New API token{% modal_sub %}The token acts as you: your role and your lab shares.{% endmodal_header %}
+    <div class="modal-body">
+      {% if form.non_field_errors %}<div class="callout callout--danger">{% ic "alert" %}<div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+      <div class="mb-3"><label class="form-label" for="{{ form.name.id_for_label }}">Name</label>
+        <input type="text" name="name" id="{{ form.name.id_for_label }}" class="form-control{% if form.name.errors %} is-invalid{% endif %}" value="{{ form.name.value|default:'' }}" maxlength="100" autocomplete="off" placeholder="e.g. claude-code">
+        {% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        <div class="form-text">What it is for, e.g. the agent or the script that uses it.</div></div>
+      <div class="mb-3"><span class="form-label d-block">Scope</span>
+        {% for value, label in form.fields.scope.choices %}<div class="form-check"><input class="form-check-input{% if form.scope.errors %} is-invalid{% endif %}" type="radio" name="scope" id="scope-{{ value }}" value="{{ value }}"{% if form.scope.value == value %} checked{% endif %}><label class="form-check-label" for="scope-{{ value }}">{{ label }}{% if value == "read" %}: lists, states, topologies, configurations{% else %}: also creates, edits, starts and stops labs{% endif %}</label></div>{% endfor %}
+        {% for error in form.scope.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}</div>
+      <div class="mb-1"><label class="form-label" for="{{ form.expiry.id_for_label }}">Expires after</label>
+        <select name="expiry" id="{{ form.expiry.id_for_label }}" class="form-select{% if form.expiry.errors %} is-invalid{% endif %}">{% for value, label in form.fields.expiry.choices %}<option value="{{ value }}"{% if form.expiry.value|stringformat:"s" == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+        {% for error in form.expiry.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+    </div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary">Create token</button></div>
+  </form>
+  {% endif %}
+{% endmodal %}

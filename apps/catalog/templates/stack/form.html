@@ -1,0 +1,125 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, {% if stack %}{{ stack.name }}{% else %}New stack{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block scripts %}<script src="{% static 'js/form-rows.js' %}" defer></script><script src="{% static 'js/stack-form.js' %}" defer></script><script src="{% static 'js/steps-editor.js' %}" defer></script><script src="{% static 'js/stack-tabs.js' %}" defer></script>{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'templates:list' %}">Templates</a><span class="sep">/</span><span class="cur">{% if stack %}{{ stack.name }}{% else %}New stack{% endif %}</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  {% if stack %}
+  <div class="so-title"><img class="so-logo" src="{% static stack.logo_static %}" alt=""><div><h1>{{ stack.name }}</h1><p class="page-sub">Stack · {{ stack.vendor }}{% if stack.description %} · {{ stack.description }}{% endif %}</p></div></div>
+  <div class="actions">{% if stack.enabled %}<span class="badge--green">Enabled</span>{% else %}<span class="badge--gray">Disabled</span>{% endif %}<button class="btn btn-primary" type="submit" form="stack-form">Save stack</button></div>
+  {% else %}
+  <div><h1>New stack</h1></div>
+  {% endif %}
+</div>
+{# Shown by stack-form.js at the first change of a field; never lists which one. Discard reloads the page. #}
+<div class="sf-dirty" id="stack-dirty" role="status" hidden><span class="sf-dirty__dot" aria-hidden="true"></span><b>Unsaved changes</b><span class="spacer"></span><a class="btn btn-ghost btn-sm" href="{{ request.path }}">Discard</a><button class="btn btn-primary btn-sm" type="submit" form="stack-form">Save stack</button></div>
+
+<div class="ar-main-side ct-editor">
+  <form novalidate method="post" action="{% if stack %}{% url 'stacks:detail' stack.pk %}{% else %}{% url 'stacks:new' %}{% endif %}" class="ar-stack" id="stack-form">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The stack was not saved</b><p>{% with count=form.errors|length %}{% if count == 1 %}One thing needs a fix.{% else %}{{ count }} things need a fix.{% endif %}{% endwith %} The members with a problem are open below.</p>{% if form.non_field_errors %}<ul class="sf-errors">{% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}</ul>{% endif %}</div></div>
+    {% endif %}
+    {% with bad=form.error_tabs %}<nav class="tabs ns-page-tabs" id="stack-tabs" data-page-tabs role="tablist" aria-label="Parts of the stack" data-first-tab="{{ bad.0|default:'' }}" hidden>
+      {% if stack %}<button type="button" role="tab" class="tab" data-tab-target="overview">Overview</button>{% endif %}
+      <button type="button" role="tab" class="tab{% if 'identity' in bad %} has-error{% endif %}" data-tab-target="identity">Identity</button>
+      <button type="button" role="tab" class="tab{% if 'tool' in bad %} has-error{% endif %}" data-tab-target="tool">Tool</button>
+      <button type="button" role="tab" class="tab{% if 'members' in bad %} has-error{% endif %}" data-tab-target="members">Members <span class="cnt">{{ form.rows|length }}</span></button>
+      <button type="button" role="tab" class="tab{% if 'provisioning' in bad %} has-error{% endif %}" data-tab-target="provisioning">Provisioning {% include "stack/partials/steps_count.html" with steps_count=form.steps_count %}</button>
+    </nav>{% endwith %}
+    {% if stack %}{% include "stack/partials/overview.html" %}{% endif %}
+    <div class="panel" data-tab="identity"><div class="phead"><h2>Identity</h2></div>
+      <div class="ct-form">
+        {% include "template/partials/field.html" with field=form.name %}
+        {% include "template/partials/field.html" with field=form.vendor help="Shown on the Templates page, in the studio, the instance panel and the hover of the web member." %}
+        {% include "template/partials/field.html" with field=form.logo help="Shown in the studio palette, the instance panel of the map and the Nodes tab. The map draws it for the collapsed instance." %}
+        {% include "template/partials/field.html" with field=form.instance_name help="The first instance in a lab is named <code>collector1</code>, then <code>collector2</code>. Members are <code>collector1-db</code>; the web member takes the instance name." %}
+        {% include "template/partials/field.html" with field=form.description optional=True %}
+      </div></div>
+
+    <div class="panel" data-tab="tool"><div class="phead"><h2>Tool</h2></div>
+      <div class="ct-form">
+        {% include "template/partials/field.html" with field=form.login_username optional=True help="Shown to users with write access, like a node login." %}
+        {% include "template/partials/field.html" with field=form.login_password optional=True %}
+        <div class="ct-full">{% include "template/partials/field.html" with field=form.secrets optional=True help="Names of values generated per instance (24 random characters), never shown, never exported. Separate them with commas: <code>db_password, api_key</code>." %}</div>
+      </div></div>
+
+    <div class="panel" data-tab="members"><div class="phead"><h2>Members</h2><span class="ns-muted">{{ form.rows|length }}</span></div>
+      {# Without the script: one card per member, one under the other. With it (stack-form.js): the list on the left picks the card shown. #}
+      <div class="sf-two" id="stack-members-two">
+        <div class="sf-picks" id="stack-member-list" hidden>
+          <div class="sf-picks__list" data-picks>{% for m in form.rows %}{% include "stack/partials/member_pick.html" with i=forloop.counter0 %}{% endfor %}</div>
+          <button class="btn btn-outline-secondary btn-sm sf-add-member" type="button" id="add-member" data-row-add="member-template" data-row-into="#stack-members" data-row-next="{{ form.rows|length }}">+ Add a member</button>
+        </div>
+        <div class="sf-members" id="stack-members">{% for m in form.rows %}{% include "stack/partials/member.html" with i=forloop.counter0 open=forloop.first %}{% endfor %}</div>
+      </div>
+      <noscript><p class="form-text">Adding a member needs JavaScript.</p></noscript>
+      <div class="form-text">
+        <p>Placeholders in variables, files, exec, entrypoint and cmd: <code>${node:db}</code> (the container name of member <code>db</code>, resolved by Docker on the management network), <code>${secret:db_password}</code>, <code>${instance}</code>, <code>${lab}</code>. They are replaced when a lab starts.</p>
+      </div>
+      <template id="member-template">{% include "stack/partials/member.html" with m=form.blank_row i="__i__" open=True %}</template>
+      <template id="member-pick-template">{% include "stack/partials/member_pick.html" with m=form.blank_row i="__i__" %}</template>
+      <template id="pair-template-env">{% include "stack/partials/pair.html" with i="__i__" kname="env_k" vname="env_v" kph="NAME" vph="value or ${node:db}" k="" v="" %}</template>
+      <template id="pair-template-vol">{% include "stack/partials/pair.html" with i="__i__" kname="vol_n" vname="vol_p" kph="name" vph="/mount/path" k="" v="" %}</template>
+      <template id="pair-template-fwd"><div class="sf-pair sf-fwd-row" data-row><input class="form-control ns-mono" type="number" min="1" max="65535" name="m__i___fwd_port" placeholder="e.g. 4030" aria-label="Port" autocomplete="off"><select class="form-select" name="m__i___fwd_proto" aria-label="Protocol"><option value="tcp" selected>tcp</option><option value="udp">udp</option></select><input class="form-control" name="m__i___fwd_desc" placeholder="e.g. HTTPS" aria-label="Description" autocomplete="off"><button class="sf-x" type="button" data-row-remove aria-label="Remove the line">&times;</button></div></template>
+      <template id="pair-template-file"><div class="sf-pair sf-file" data-row><input class="form-control ns-mono" name="m__i___file_p" placeholder="e.g. /path/in/container" aria-label="File path" autocomplete="off"><textarea class="form-control ns-mono" name="m__i___file_c" rows="3" placeholder="e.g. content" aria-label="File content" spellcheck="false"></textarea><button class="sf-x" type="button" data-row-remove aria-label="Remove the file">&times;</button></div></template>
+    </div>
+
+    {# The connection to the tool in one line read from the saved stack (stack_overview.connection); Edit unfolds its fields in place. A native <details>: the fields are always in the form and posted, open for a new stack, without a saved address or with an error in them. #}
+    <div class="panel sf-conn-panel" id="stack-provisioning" data-tab="provisioning">
+      <details class="sf-conn" id="stack-connection"{% if connection.open %} open{% endif %}>
+        <summary class="sf-conn__line"><span class="sf-conn__label">Connection to the tool</span>
+          <span class="sf-conn__sum">{% if connection.url %}<span class="ns-mono">{{ connection.url }}</span>{% else %}<span class="ns-muted">no API address</span>{% endif %}{% if connection.auth %}<span class="sf-conn__sep">·</span><span class="ns-mono">{{ connection.auth }}</span>{% endif %}{% if connection.insecure %}<span class="sf-conn__sep">·</span><span>certificate not checked</span>{% endif %}<span class="sf-conn__sep">·</span><span>Instance settings: {% if connection.settings %}{{ connection.settings }}{% else %}none{% endif %}</span></span>
+          <span class="sf-conn__edit"><span class="sf-conn__to-open">Edit</span><span class="sf-conn__to-close">Fold</span></span></summary>
+        <p class="ct-side-note sf-conn__note">{% if stack %}The line above reads the saved stack: it changes once the stack is saved.{% else %}Saved with the stack.{% endif %} Used by every API request step.</p>
+        <div class="ct-form">
+          {% include "template/partials/field.html" with field=form.api_url optional=True help="Where the daemon calls the tool, for example <code>https://${ip:collector}:4030</code>." %}
+          {% include "template/partials/field.html" with field=form.api_auth optional=True help="Sent with every call, for example <code>Bearer ${capture:token}</code>. A value kept by a step is empty before that step." %}
+          <div class="ct-full"><label class="form-check"><span>{{ form.api_insecure }}</span> <span>{{ form.api_insecure.label }}</span></label></div>
+          {% include "stack/partials/settings_rows.html" with formset=form.settings %}
+        </div>
+      </details>
+    </div>
+
+    <div class="panel" id="stack-sequence" data-tab="provisioning"><div class="phead"><h2>Sequence</h2><span class="ns-muted">run once the tool is up, top to bottom</span></div>
+      <p class="ct-side-note">At the first start, then on demand with Provision.</p>
+      {{ form.steps }}
+      {{ pack_data|json_script:"steps-packs" }}{{ steps_catalog|json_script:"steps-catalog" }}
+      <p class="sf-then" id="stack-then"><b>Then, per lab:</b> the section of this stack of each pack of the lab, in the order of its Packs tab.{% if stack %} <a href="{% url 'packs:list' %}?stack={{ stack.slug|urlencode }}">Packs with a section for {{ stack.name }} ({{ connection.pack_count }})</a>{% endif %}</p>
+    </div>
+
+    <div class="ct-actions">
+      {% if stack.updated_by %}<span class="ns-muted">Last change by {{ stack.updated_by.get_full_name|default:stack.updated_by.get_username }} on {{ stack.updated_at|local_date }}</span>{% elif stack %}<span class="ns-muted">Last change on {{ stack.updated_at|local_date }}</span>{% endif %}
+      <a class="btn btn-ghost" href="{% url 'templates:list' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit" hx-disabled-elt="this">Save stack</button>
+    </div>
+  </form>
+
+  <div class="ar-stack ar-side-sticky">
+    <div class="panel" data-tab-side="provisioning" id="stack-values"><div class="phead"><h2>Values for the steps</h2></div>
+      <p class="ct-side-note">Click to copy. In a step, the button <b>${ } Insert a value</b> gives the same list.</p>
+      <div id="steps-values" hx-post="{% url 'packs:steps-values' %}" hx-include="#stack-form" hx-trigger="load, input from:#stack-form delay:500ms, change from:#stack-form delay:500ms"></div></div>
+    {% if stack %}
+    <div class="panel" data-tab-side="overview provisioning" id="stack-last-runs"><div class="phead"><h2>Last provisioning</h2></div>
+      {% if provisioning %}<ul class="sf-runs">{% for row in provisioning %}<li><a class="ns-mono" href="{% url 'labs:detail' row.instance.lab_id %}">{{ row.instance.lab.name }} / {{ row.instance.name }}</a>{% if not row.run %}<span class="badge--gray">never</span>{% elif row.run.active %}<span class="badge--blue">running</span>{% elif row.failed %}<span class="badge--rose" title="{{ row.failed.detail }}">failed at {{ row.failed.index|default:row.failed.name }}</span>{% elif row.run.status == "succeeded" %}<span class="badge--green">done</span>{% else %}<span class="badge--gray">{{ row.run.operation.get_status_display|lower }}</span>{% endif %}{% if row.run.started_at %}<small class="ns-muted">{{ row.run.started_at|local_date }}</small>{% endif %}</li>{% endfor %}</ul>
+      {% else %}<p class="ct-side-note">No instance of this stack in a lab yet.</p>{% endif %}</div>
+    <div class="panel" data-tab-side="overview identity tool members"><div class="phead"><h2>Usage</h2></div>
+      <dl class="dl dl--stack"><dt>Labs</dt><dd class="ct-usage-labs">{% for lab in usage.labs %}<span class="ns-mono" title="{{ lab }}">{{ lab }}</span>{% empty %}<span class="ns-muted">none</span>{% endfor %}</dd><dt>Instances</dt><dd>{{ usage.instances }}</dd></dl>
+      <p class="ct-side-note">{% if stack.enabled %}Shown under Stacks in the studio palette.{% else %}Disabled: not shown in the studio.{% endif %} A stack used by a lab cannot be deleted, only disabled.</p>
+      <div class="ct-side-actions">
+        {% if stack.enabled %}
+        <form method="post" action="{% url 'stacks:disable' stack.pk %}" hx-post="{% url 'stacks:disable' stack.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<input type="hidden" name="from_page" value="1"><button class="btn btn-outline-secondary btn-sm" type="submit">{% ic "eye" %}Disable stack</button></form>
+        {% else %}
+        <form method="post" action="{% url 'stacks:enable' stack.pk %}" hx-post="{% url 'stacks:enable' stack.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<input type="hidden" name="from_page" value="1"><button class="btn btn-outline-secondary btn-sm" type="submit">{% ic "check" %}Enable stack</button></form>
+        {% endif %}
+        {% if not usage.lab_count %}{% url 'stacks:delete' stack.pk as delete_url %}<a class="btn btn-ghost btn-sm ct-danger" href="{{ delete_url }}?from=page" hx-get="{{ delete_url }}?from=page" hx-target="#modal-container">{% ic "trash" %}Delete</a>{% endif %}
+      </div></div>
+    {% else %}
+    <div class="panel"><div class="phead"><h2>Palette</h2></div>
+      <p class="ct-side-note">Once saved, the stack shows in the studio palette under Stacks. Dropping it adds one node per member, grouped as one instance on the map.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

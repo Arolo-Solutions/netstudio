@@ -1,0 +1,17 @@
+{% load ui %}{% url 'images:upload' as upload_url %}<div class="mb-3" data-uploader data-create-url="{{ upload_url }}" data-upload-purpose="vendor_file">
+  <input type="hidden" name="uploaded_vendor" value="" data-upload-result data-rerender _="on 'vendor-upload-ready' from body set my value to event.detail.id then trigger change">
+  {% include "image/partials/unfinished_uploads.html" with in_dialog=True %}
+  <label class="drop" data-upload-drop>
+    <div>Drop the <code>.qcow2</code>, <code>.vmdk</code> or vendor <code>.zip</code> here or <b>browse</b></div><small>Up to {{ max_vendor_gb }} GB, resumable: select the same file again after a drop.</small>
+    <input class="visually-hidden" type="file" accept=".qcow2,.vmdk,.img,.zip,.iso,.tgz,.gz" data-upload-file>
+  </label>
+  <div data-upload-progress hidden>
+    <div class="mb-1 mt-2 d-flex gap-2"><span class="ns-mono" data-upload-name></span><span class="flex-grow-1"></span><span class="ns-muted ns-mono" data-upload-bytes></span></div>
+    <progress class="ns-meter" max="100" value="0" data-upload-meter></progress>
+    <div class="form-text" data-upload-text></div>
+  </div>
+  {# The status box polls itself: without this it inherits the target, include and sync of the build form, and its answer replaces the dialog. #}
+  <div data-upload-status hidden hx-disinherit="*"></div>
+  <div class="callout callout--warning mt-2" data-upload-retry hidden role="status">{% ic "alert" %}<div><p data-upload-retry-text></p></div></div>
+  <div class="callout callout--danger mt-2" data-upload-error hidden>{% ic "alert" %}<div><p data-upload-error-text></p></div></div>
+</div>

@@ -1,0 +1,41 @@
+/* Web terminal of a node: the panel around
+   xterm.js, in the dialog of the lab page and on the terminal page. Colours are tokens: a dark
+   screen in both themes (--ink / --canvas swap in dark mode). */
+.ns-term {
+  --ns-term-bg: var(--ink);
+  --ns-term-fg: var(--canvas);
+  --ns-term-cursor: var(--blue);
+  --ns-term-selection: var(--muted);
+  display: flex; flex-direction: column; gap: 8px; min-height: 0; height: 100%;
+}
+[data-bs-theme="dark"] .ns-term { --ns-term-bg: var(--canvas); --ns-term-fg: var(--ink); }
+.ns-term-grow { flex: 1 1 auto; min-width: 0; }
+.ns-term__bar { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ns-term__target { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ns-term__warn { margin: 0; }
+.ns-term__screen {
+  flex: 1 1 auto; min-height: 120px; background: var(--ns-term-bg);
+  border-radius: var(--ctl-radius); padding: 6px; overflow: hidden;
+}
+.ns-term__screen .xterm { height: 100%; }
+/* Under the screen, which keeps its last lines readable. */
+.ns-term__ended[hidden] { display: none; }
+.ns-term__ended-box {
+  background: var(--card); border: 1px solid var(--line); border-radius: var(--ctl-radius);
+  padding: 8px 12px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.ns-term__ended-box p { margin: 0; color: var(--muted); }
+
+/* The dialog: wide, resizable from its corner (the screen refits, terminal.js). */
+.ns-term-modal { padding-top: 6vh; }
+.ns-modal > .modal-content.ns-term-dialog {
+  max-width: 98vw; width: min(1040px, 96vw); height: 72vh; min-width: 360px; min-height: 320px;
+  resize: both; overflow: hidden; display: flex; flex-direction: column;
+}
+.ns-term-dialog__body { flex: 1 1 auto; min-height: 0; padding: 0 16px 16px; }
+
+/* The page of its own ("Open in a new tab"). */
+.ns-term-page { height: calc(100vh - 140px); padding: 12px; }
+
+/* Access tab: the note under the credentials. */
+.ns-term-note { margin: 8px 0 0; font-size: 13px; }

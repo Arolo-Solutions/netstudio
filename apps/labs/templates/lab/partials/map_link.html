@@ -1,0 +1,19 @@
+{% load ui %}{# Link panel of the lab map: the two ends and their interfaces; a packet capture per end and the pcaps kept. Same layout as the node panel. #}
+{% with title=link.a_node.name|add:" ↔ "|add:link.b_node.name %}{% include "lab/partials/map_side_head.html" with subtitle="Link" %}{% endwith %}
+<div class="lab-side-box">
+<dl class="lab-side-kv">
+  <dt class="ns-mono">{{ link.a_node.name }}</dt><dd class="ns-mono">{{ link.a_interface }}</dd>
+  <dt class="ns-mono">{{ link.b_node.name }}</dt><dd class="ns-mono">{{ link.b_interface }}</dd>
+  {% if link.label %}<dt>Label</dt><dd>{{ link.label }}</dd>{% endif %}
+  {% if link.mtu %}<dt>MTU</dt><dd>{{ link.mtu }}</dd>{% endif %}
+</dl>
+</div>
+{% if can_write or captures %}<div class="lab-side-sec">Packet capture</div>{% endif %}
+{% if can_write %}<ul class="lab-side-list">{% for end in ends %}<li>
+  <span class="ns-mono lab-grow">{{ end.node.name }} {{ end.interface }}</span>
+  {% if end.live and end.live.user_id == request.user.pk %}<span class="badge--green">Capturing</span><button class="btn btn-sm btn-outline-secondary" type="button" hx-get="{% url 'terminals:page' end.live.token %}" hx-target="#modal-container" data-action="capture-open">{% ic "signal" %}Open</button>
+  {% elif end.live %}<span class="badge--amber" title="Started {{ end.live.created_at|local_datetime }}">Capturing ({{ end.live.user.get_full_name|default:end.live.user.get_username }})</span>
+  {% elif end.blocker %}<button class="btn btn-sm btn-outline-secondary" type="button" disabled title="{{ end.blocker }}" data-action="capture">{% ic "signal" %}Capture</button>
+  {% else %}<button class="btn btn-sm btn-outline-secondary" type="button" hx-get="{% url 'terminals:capture' lab.pk %}?node={{ end.node.pk }}&amp;interface={{ end.interface|urlencode }}" hx-target="#modal-container" data-action="capture" data-end="{{ end.node.name }}:{{ end.interface }}">{% ic "signal" %}Capture</button>{% endif %}
+</li>{% endfor %}</ul>{% endif %}
+{% if captures %}<ul class="lab-side-list">{% for capture in captures %}<li><div class="lab-grow"><span class="ns-mono">{{ capture.capture_label }}</span><br><small class="ns-muted">{{ capture.created_at|local_datetime }}{% if capture.packets is not None %} · {{ capture.packets }} packet{{ capture.packets|pluralize }}{% endif %} · {{ capture.pcap_size|filesizeformat }}</small></div><a class="btn btn-sm btn-ghost" href="{% url 'terminals:pcap' lab.pk capture.pk %}" data-action="capture-download">{% ic "down" %}Download</a></li>{% endfor %}</ul>{% endif %}

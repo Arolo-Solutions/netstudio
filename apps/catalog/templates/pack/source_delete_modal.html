@@ -1,0 +1,8 @@
+{% load ui %}{% modal "source-delete-modal" %}
+  <form method="post" action="{% url 'packs:source-delete' source.pk %}" hx-post="{% url 'packs:source-delete' source.pk %}" hx-swap="none" hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% modal_header "trash" tone="rose" sub_cls="ns-mono" %}{% if used_packs %}{{ source.name }} cannot be deleted yet{% else %}Delete {{ source.name }}?{% endif %}{% modal_sub %}{{ source.url }}{% endmodal_header %}
+    <div class="modal-body">{% if used_packs %}<p>A lab uses {{ used_packs|join:", " }}: remove {{ used_packs|length|pluralize:"it,them" }} from the labs first.</p>{% else %}<p>NetStudio forgets the source, its local copy{% if pack_count %} and its {{ pack_count }} pack{{ pack_count|pluralize }}{% endif %}. The repository itself is not touched.</p>{% endif %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>{% if used_packs %}Close{% else %}Cancel{% endif %}</button>{% if not used_packs %}<button type="submit" class="btn btn-danger">Delete the source</button>{% endif %}</div>
+  </form>
+{% endmodal %}

@@ -1,0 +1,40 @@
+{% load ui %}<div class="panel ns-gap" id="git-panel">
+  <div class="phead"><h2>{% ic "git" %}Git repository</h2><span class="spacer"></span>{% if git_badge %}<span class="{{ git_badge.0 }}">{{ git_badge.1 }}</span>{% endif %}</div>
+  <p class="form-text">The router and firewall configurations of the lab are committed, pushed and pulled from this repository. Only NetStudio talks to it; the hosts never do.</p>
+  {% if git_remote.host_key_pending %}<div class="callout callout--danger ns-gap" role="alert">{% ic "alert" %}<div><b>The key of the Git server changed</b><p>Every Git operation of this lab is refused until a user with write access accepts the new key. Kept key: <span class="ns-mono">{{ git_fingerprint|default:"-" }}</span>. Key shown now: <span class="ns-mono">{{ git_pending_fingerprint|default:"not readable" }}</span>. Accept it only if the change is expected (server moved or reinstalled).</p></div>{% if can_write %}<div class="callout__actions"><button class="btn btn-sm btn-outline-secondary" type="button" hx-post="{% url 'gitsync:host-key-accept' lab.pk %}" hx-target="#git-panel" hx-swap="outerHTML" hx-disabled-elt="this">Accept the new key</button></div>{% endif %}</div>
+  {% elif git_remote.last_error %}<div class="callout callout--warning ns-gap">{% ic "alert" %}<div><b>The last Git operation failed</b><p>{{ git_remote.last_error }}</p></div></div>{% endif %}
+  <form novalidate class="ns-gap" method="post" action="{% url 'gitsync:link' lab.pk %}" hx-post="{% url 'gitsync:link' lab.pk %}" hx-target="#git-panel" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}
+    <fieldset{% if not can_write %} disabled{% endif %}>
+    {% if git_form.errors %}<div class="callout callout--danger mb-3" role="alert">{% ic "alert" %}<div><b>The Git repository was not saved</b><p>Fix the field{{ git_form.errors|length|pluralize }} marked below.</p>{% for error in git_form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+    <div class="lab-grid-3">
+      <div class="mb-3"><label class="form-label" for="git-url">Repository URL</label><input class="form-control ns-mono{% if git_form.url.errors %} is-invalid{% endif %}" id="git-url" name="url" value="{{ git_form.url.value|default_if_none:'' }}" placeholder="e.g. git@gitlab.example.com:group/labs.git" maxlength="500" autocomplete="off">{% for error in git_form.url.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">SSH or HTTPS.</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="git-branch">Branch</label><input class="form-control ns-mono{% if git_form.branch.errors %} is-invalid{% endif %}" id="git-branch" name="branch" value="{{ git_form.branch.value|default_if_none:'' }}" maxlength="255" autocomplete="off">{% for error in git_form.branch.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">Created by the first push if it does not exist.</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="git-folder">Folder</label><input class="form-control ns-mono{% if git_form.folder.errors %} is-invalid{% endif %}" id="git-folder" name="folder" value="{{ git_form.folder.value|default_if_none:'' }}" maxlength="255" autocomplete="off">{% for error in git_form.folder.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">Several labs can share one repository, one folder each. Empty: the root of the repository (<code>configs/</code> at its top).</div>{% endfor %}</div>
+    </div>
+    <span class="form-label d-block">Authentication</span>
+    <div class="ar-choice" role="radiogroup" aria-label="Authentication">
+      {% for choice in git_form.auth %}<label>{{ choice.tag }}<div><b>{{ choice.choice_label }}</b><small>{% if choice.data.value == "ssh_key" %}NetStudio generates a key for this lab. Add the public key on the repository as a deploy key with write access.{% elif choice.data.value == "https_token" %}A user name and an access token with write access to the repository.{% else %}Public repository: pull only.{% endif %}</small></div></label>{% endfor %}
+    </div>
+    {% for error in git_form.auth.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    <div class="ns-gap lab-git-if-ssh">
+      {% if git_remote.ssh_public_key and git_remote.is_ssh %}
+      <label class="form-label" for="git-public-key">Public key of the lab</label>
+      <div class="ns-cmd"><code id="git-public-key">{{ git_remote.ssh_public_key }}</code><button class="iconbtn" type="button" data-tip="Copy" aria-label="Copy the public key" data-copy="{{ git_remote.ssh_public_key }}">{% ic "copy" %}</button></div>
+      <div class="form-text">The private key stays in NetStudio.{% if can_write %} <button class="btn btn-link p-0 align-baseline p2-link" type="button" hx-post="{% url 'gitsync:key' lab.pk %}" hx-target="#git-panel" hx-swap="outerHTML">New key</button>{% endif %}</div>
+      {% else %}<div class="form-text">NetStudio generates the key of the lab when the repository is saved, and shows its public key here.</div>{% endif %}
+      {% if git_fingerprint %}<dl class="dl ns-gap"><dt>Server key</dt><dd class="ns-mono">{{ git_fingerprint }} <span class="ns-muted">({{ git_key_type }}, kept on {{ git_remote.host_key_at|local_date }})</span></dd></dl>{% endif %}
+    </div>
+    <div class="ar-grid-2 ns-gap lab-git-if-https">
+      <div class="mb-3"><label class="form-label" for="git-username">User name</label><input class="form-control ns-mono{% if git_form.username.errors %} is-invalid{% endif %}" id="git-username" name="username" value="{{ git_form.username.value|default_if_none:'' }}" maxlength="150" autocomplete="off">{% for error in git_form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">For a GitLab project access token, any name works (<code>oauth2</code>).</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="git-token">Access token</label><input class="form-control ns-mono{% if git_form.token.errors %} is-invalid{% endif %}" id="git-token" name="token" type="password" autocomplete="new-password" placeholder="{% if git_form.had_token %}Unchanged{% else %}Stored encrypted, never shown back{% endif %}">{% for error in git_form.token.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">{% if git_form.had_token %}Leave empty to keep the stored one, unless the URL changes. {% endif %}Stored encrypted, never shown back.</div>{% endfor %}</div>
+    </div>
+    {% if can_write %}<div class="lab-row ns-gap">
+      <button class="btn btn-outline-secondary" type="submit">Save the repository</button>
+      {% if git_remote %}<button class="btn btn-outline-secondary" type="button" hx-post="{% url 'gitsync:test' lab.pk %}" hx-target="#git-panel" hx-swap="outerHTML" hx-disabled-elt="this">{% ic "plug" %}Test connection</button>
+      <span class="lab-git-grow"></span>
+      <button class="btn btn-outline-secondary" type="button" hx-post="{% url 'gitsync:unlink' lab.pk %}" hx-target="#git-panel" hx-swap="outerHTML" hx-disabled-elt="this">Unlink</button>{% endif %}
+    </div>{% endif %}
+    </fieldset>
+  </form>
+</div>

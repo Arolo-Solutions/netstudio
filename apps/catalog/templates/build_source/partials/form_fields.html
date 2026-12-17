@@ -1,0 +1,44 @@
+{% load ui %}{% if form.non_field_errors %}<div class="callout callout--danger mb-3">{% ic "alert" %}<div>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>{% endif %}
+{% csrf_token %}
+<div class="mb-3">
+  <label class="form-label" for="{{ form.name.id_for_label }}">Name</label>
+  <input type="text" name="name" id="{{ form.name.id_for_label }}" class="form-control{% if form.name.errors %} is-invalid{% endif %}" value="{{ form.name.value|default_if_none:'' }}" maxlength="100" autocomplete="off">
+  {% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+</div>
+<div class="ar-grid-2 mb-3">
+  <div>
+    <label class="form-label" for="{{ form.url.id_for_label }}">Repository URL</label>
+    <input type="text" name="url" id="{{ form.url.id_for_label }}" class="form-control ns-mono{% if form.url.errors %} is-invalid{% endif %}" value="{{ form.url.value|default_if_none:'' }}" maxlength="500" autocomplete="off">
+    {% for error in form.url.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+  </div>
+  <div>
+    <label class="form-label" for="{{ form.ref.id_for_label }}">Branch or tag</label>
+    <input type="text" name="ref" id="{{ form.ref.id_for_label }}" class="form-control ns-mono{% if form.ref.errors %} is-invalid{% endif %}" value="{{ form.ref.value|default_if_none:'' }}" maxlength="255" autocomplete="off">
+    {% for error in form.ref.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    {% if source %}<div id="build-source-refs-box" hx-get="{% url 'images:build_source_refs' source.pk %}" hx-trigger="load" hx-target="this" hx-swap="innerHTML"><div class="form-text">Reading the branches and tags of the repository…</div></div>{% else %}<div class="form-text">Once the source is saved, its branches and tags are offered here.</div>{% endif %}
+  </div>
+</div>
+<div class="mb-3">
+  <span class="form-label d-block">Authentication</span>
+  <div class="seg ns-seg" role="radiogroup" aria-label="Authentication">
+    {% for choice in form.auth %}<label class="ns-seg__opt">{{ choice.tag }}{{ choice.choice_label }}</label>{% endfor %}
+  </div>
+  {% for error in form.auth.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  <div class="form-text">Read access is enough. HTTPS: a deploy token with <code>read_repository</code>. SSH: NetStudio makes a key, add its public key as a read-only deploy key.</div>
+</div>
+<div class="ar-grid-2 mb-3">
+  <div>
+    <label class="form-label" for="{{ form.username.id_for_label }}">User name</label>
+    <input type="text" name="username" id="{{ form.username.id_for_label }}" class="form-control ns-mono{% if form.username.errors %} is-invalid{% endif %}" value="{{ form.username.value|default_if_none:'' }}" maxlength="150" autocomplete="off">
+    {% for error in form.username.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+  </div>
+  <div>
+    <label class="form-label" for="{{ form.token.id_for_label }}">Access token</label>
+    <input type="password" name="token" id="{{ form.token.id_for_label }}" class="form-control ns-mono{% if form.token.errors %} is-invalid{% endif %}" autocomplete="new-password"{% if form.had_token %} placeholder="Unchanged"{% endif %}>
+    {% for error in form.token.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    <div class="form-text">{% if form.had_token %}Leave empty to keep the stored one, unless the URL changes. {% endif %}Stored encrypted, never shown again, never sent to a host.</div>
+  </div>
+</div>
+<div class="mb-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="confirm_scan"{% if form.confirm_scan.value %} checked{% endif %}><span class="form-check-label">Scan this branch now <small class="ns-muted">(I checked it: whoever can push to it runs code as root on the build hosts; use a protected branch)</small></span></label></div>
+{% if source and source.ssh_public_key %}<div class="mb-3"><span class="form-label d-block">Public key (deploy key)</span><code class="ns-mono ns-break">{{ source.ssh_public_key }}</code></div>{% endif %}
+{% if fingerprint.0 %}<p class="form-text">Server key kept at the first connection: {{ fingerprint.1 }} <span class="ns-mono">{{ fingerprint.0 }}</span></p>{% endif %}

@@ -1,0 +1,57 @@
+# Lab lifecycle on a fake host, results shaped as tests/contract/labs.json: answers the lab jobs of the two-router lab
+# (spine1, leaf1) of apps/operations/tests/test_e2e_labs.py. Lists are used in order, the last
+# answer repeats. Run by hand against `make run` for the UI checks of the operation log: start the lab once
+# the host is online (every node of the lab must be spine1 or leaf1).
+name: lab-lifecycle
+jobs:
+  host.facts:
+    result: report
+  images.ensure:
+    log: ["image ${payload.images.0.reference} already on the host"]
+    result: {images: [{id: "${payload.images.0.id}", status: present}]}
+  lab.deploy:
+    - &deployed
+      log: ["containerlab deploy ${payload.name}"]
+      progress: [{step: deploy, percent: 50}]
+      result:
+        nodes:
+          - {name: leaf1, container_id: c-leaf1, state: running}
+          - {name: spine1, container_id: c-spine1, state: running}
+        volumes: []
+    - *deployed
+    - status: failed
+      error: "host port already in use: failed to bind host port 0.0.0.0:20022/tcp: address already in use"
+  lab.inspect:
+    # First start: leaf1 crashed (degraded). Then running.
+    - result:
+        nodes:
+          - {name: leaf1, container_id: c-leaf1, state: exited}
+          - {name: spine1, container_id: c-spine1, state: running}
+    - result:
+        nodes:
+          - {name: leaf1, container_id: c-leaf1, state: running}
+          - {name: spine1, container_id: c-spine1, state: running}
+  node.restart:
+    log: ["restart ${payload.node} of ${payload.lab}"]
+    delay: 1
+    result:
+      node: {name: "${payload.node}", container_id: "c-${payload.node}", state: running, mgmt_ipv4: ""}
+  lab.stop_nodes:
+    log: ["stop nodes of ${payload.name}"]
+    result:
+      nodes:
+        - {name: leaf1, state: exited}
+        - {name: spine1, state: exited}
+  lab.start_nodes:
+    log: ["start nodes of ${payload.name}"]
+    result:
+      nodes:
+        - {name: leaf1, state: running}
+        - {name: spine1, state: running}
+  lab.destroy:
+    log: ["containerlab destroy ${payload.name}"]
+    result: {ok: true, leftovers: []}
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - serve: {}

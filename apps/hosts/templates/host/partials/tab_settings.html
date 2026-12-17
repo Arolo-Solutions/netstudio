@@ -1,0 +1,24 @@
+{% load ui %}<div class="ar-main-side" id="host-settings">
+  <form class="ar-stack" novalidate method="post" action="{% url 'hosts:edit' host.pk %}" hx-post="{% url 'hosts:edit' host.pk %}" hx-target="#host-settings" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% if form.errors %}
+    <div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The settings were not saved</b><p>Fix the field{{ form.errors|length|pluralize }} marked below.</p>{% for error in form.non_field_errors %}<p>{{ error }}</p>{% endfor %}</div></div>
+    {% endif %}
+    {% include "host/partials/form_fields.html" %}
+    <div class="hs-actions"><a class="btn btn-ghost" href="?tab=settings">Cancel</a><button class="btn btn-primary" type="submit">Save</button></div>
+  </form>
+  <div class="ar-stack">
+    {% if not pending %}
+    <div class="panel"><div class="phead"><h2>Maintenance</h2></div>
+      <p class="ns-muted">{% if host.maintenance %}The host is in maintenance: no new deployment starts on it.{% else %}No new deployment starts on the host while it is in maintenance.{% endif %} Deployed labs keep running and can still be stopped.</p>
+      <a class="btn btn-sm btn-outline-secondary" href="{% url 'hosts:maintenance' host.pk %}?tab=settings" hx-get="{% url 'hosts:maintenance' host.pk %}?tab=settings" hx-target="#modal-container">{% ic "gear" %}{% if host.maintenance %}End maintenance{% else %}Put in maintenance{% endif %}</a></div>
+    {% endif %}
+    {% edition_panels "host" as panels %}{% for name in panels %}{% include name %}{% endfor %}
+    <div class="panel ns-danger"><div class="phead"><h2>Danger zone</h2></div>
+      <div class="rows"><div class="row-item"><div class="row-main"><b>Delete host</b><small>{% if in_use %}{{ in_use }}{% else %}No lab is assigned to this host. Deleting it revokes its daemon.{% endif %}</small></div>
+        {% if in_use %}<button class="btn btn-danger btn-sm" type="button" disabled>Delete host</button>
+        {% else %}<a class="btn btn-danger btn-sm" href="{% url 'hosts:delete' host.pk %}" hx-get="{% url 'hosts:delete' host.pk %}" hx-target="#modal-container">Delete host</a>{% endif %}</div></div>
+    </div>
+  </div>
+</div>
+{% if not pending %}{% include "host/partials/external_networks.html" %}{% endif %}

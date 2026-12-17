@@ -1,0 +1,29 @@
+{% load static %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Sign in{% endblock %} · NetStudio</title>
+  {# Dark mode before first paint: the same script as base.html (ar-theme, else the OS preference). #}
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="icon" href="{% static 'img/arolo-logo/arolo-brand-icon-color.svg' %}">
+  <link rel="stylesheet" href="{% static 'css/arolo-fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/bootstrap.css' %}">
+  <link rel="stylesheet" href="{% static 'css/arolo-ui.css' %}">
+  <link rel="stylesheet" href="{% static 'css/arolo-shell.css' %}">
+</head>
+<body class="ar-auth">
+  <aside class="ar-auth__side">
+    <span class="disc"></span><span class="geo1"></span><span class="geo2"></span><span class="geo3"></span>
+    <a class="brand" href="{% url 'accounts:login' %}">
+      <img src="{% static 'img/arolo-logo/arolo-brand-icon-color.svg' %}" alt="Arolo">NetStudio
+    </a>
+    <div class="grow"></div>
+    <h2>{% block side_title %}Network labs on shared hosts{% endblock %}</h2>
+    <p>{% block side_text %}Design a topology, deploy it with containerlab, reach every node.{% endblock %}</p>
+  </aside>
+  <main class="ar-auth__form">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

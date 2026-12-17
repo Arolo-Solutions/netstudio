@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}NetStudio, New user{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/teams.css' %}">{% endblock %}
+{% block crumb %}<span>Administration</span><span class="sep">/</span><a href="{% url 'accounts:teams' %}?tab=users">Teams</a><span class="sep">/</span><span class="cur">New user</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>New user</h1></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="" novalidate>
+    {% include "user/partials/create_fields.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'accounts:teams' %}?tab=users">Cancel</a><button type="submit" class="btn btn-primary">Create user</button></div>
+  </form>
+</div>
+{% endblock %}

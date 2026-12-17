@@ -1,0 +1,28 @@
+{% load ui %}{# Git commit dialog. #}{% modal "m-git-commit" wide=True %}
+  <form novalidate method="post" action="{% url 'gitsync:commit' lab.pk %}" hx-post="{% url 'gitsync:commit' lab.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% modal_header "git" %}Commit the configurations of {{ lab.name }}{% modal_sub %}To <span class="ns-mono">{{ git_remote.url }}</span>, branch <span class="ns-mono">{{ git_remote.branch }}</span>, folder <span class="ns-mono">{{ git_remote.shown_folder }}</span>.{% endmodal_header %}
+    <div class="modal-body">
+      {% include "lab/partials/form_errors.html" %}
+      {% if git_op %}<div class="callout callout--warning mb-3" role="alert">{% ic "alert" %}<div><b>A Git operation is in progress</b><p>Wait for it to end before committing.</p></div></div>{% endif %}
+      <div class="p2-scroll-x"><table class="p2-table" id="git-commit-nodes">
+        <thead><tr><th></th><th>Node</th><th>Version to commit</th><th>Git status</th></tr></thead>
+        <tbody>{% for row, checked, selected, errors in form.row_states %}
+          <tr class="p2-spacer"><td colspan="4"></td></tr>
+          <tr class="p2-row{% if not row.versions %} lab-git-off{% endif %}">
+            <td>{% if row.versions %}<input class="form-check-input" type="checkbox" name="node_{{ row.node.pk }}" id="git-node-{{ row.node.pk }}-check" aria-label="Commit {{ row.node.name }}"{% if checked %} checked{% endif %}>{% else %}<input class="form-check-input" type="checkbox" disabled aria-label="{{ row.node.name }} has no saved configuration">{% endif %}</td>
+            <td class="p2-mono"><b>{{ row.node.name }}</b></td>
+            <td>{% if row.versions %}{% advanced_select %}<select class="form-select lab-boot" name="version_{{ row.node.pk }}" data-search-placeholder="Search a version..." aria-label="Version of {{ row.node.name }} to commit">{% for config in row.versions %}<option value="{{ config.pk }}"{% if config.pk == selected %} selected{% endif %}>v{{ config.version }}{% if forloop.first %} · latest{% endif %}{% if config.comment %} · {{ config.comment|truncatechars:40 }}{% endif %}</option>{% endfor %}</select>{% endadvanced_select %}{% for error in errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}{% else %}<span class="ns-muted">-</span>{% endif %}</td>
+            <td>{% if row.badge %}<span class="{{ row.badge.0 }}">{{ row.badge.1 }}</span>{% else %}<span class="ns-muted">Not in the repository</span>{% endif %}{% if row.note %}<div class="p2-desc">{{ row.note }}</div>{% endif %}</td>
+          </tr>
+        {% empty %}<tr><td colspan="4" class="ns-muted">No router or firewall in this lab.</td></tr>{% endfor %}</tbody>
+      </table></div>
+      <p class="form-text">To commit the running configuration, extract it first. Apps have no configuration. Nodes whose file would not change are not committed. The topology (<span class="ns-mono">{{ lab.name }}.clab.yml</span>) and the node files (<span class="ns-mono">files/</span>) are written at each commit, even with no node checked.</p>
+      <div class="mb-3 ns-gap"><label class="form-label" for="{{ form.message.id_for_label }}">Message</label><input class="form-control{% if form.message.errors %} is-invalid{% endif %}" type="text" name="{{ form.message.html_name }}" id="{{ form.message.id_for_label }}" value="{{ form.message.value|default:'' }}" maxlength="2000" autocomplete="off">{% for error in form.message.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      <div class="form-check"><input class="form-check-input" type="checkbox" name="{{ form.push.html_name }}" id="{{ form.push.id_for_label }}"{% if form.push.value %} checked{% endif %}{% if not form.can_push %} disabled aria-describedby="git-push-read-only"{% endif %}><label class="form-check-label" for="{{ form.push.id_for_label }}">Push after commit</label></div>
+      {% if not form.can_push %}<p class="form-text" id="git-push-read-only">{{ read_only_push }}</p>{% endif %}
+      {% if git_remote.behind %}<div class="callout callout--warning ns-gap lab-git-if-push">{% ic "alert" %}<div><b>The repository has {{ git_remote.behind }} new commit{{ git_remote.behind|pluralize }}</b><p>The commit is recorded, but the push is refused until you pull {% if git_remote.behind == 1 %}it{% else %}them{% endif %}.</p></div><div class="callout__actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'gitsync:pull' lab.pk %}" hx-get="{% url 'gitsync:pull' lab.pk %}" hx-target="#modal-container">Pull first</a></div></div>{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if git_op %} disabled{% endif %}>{% ic "git" %}<span class="lab-git-if-push">Commit and push</span><span class="lab-git-if-no-push">Commit</span></button></div>
+  </form>
+{% endmodal %}

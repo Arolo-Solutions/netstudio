@@ -1,0 +1,11 @@
+{% load ui %}{# Start a packet capture on a link end: the end, an optional tcpdump filter, the limits. Started, the dialog is replaced by the live capture (terminal_session/modal.html). #}{% url 'terminals:capture' lab.pk as start_url %}{% modal "m-capture" %}
+  {% modal_header "signal" %}Capture on {{ node.name }} {{ interface }}{% modal_sub %}tcpdump on this end of the link, from the host: both directions, nothing needed in the node.{% endmodal_header %}
+  <form novalidate method="post" action="{{ start_url }}" hx-post="{{ start_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}<input type="hidden" name="node" value="{{ node.pk }}"><input type="hidden" name="interface" value="{{ interface }}">
+    <div class="modal-body">{% if blocker %}<div class="callout callout--warning lab-gap-bottom" id="capture-blocker" role="alert">{% ic "alert" %}<div><b>No capture can start now</b><p>{{ blocker }}</p></div></div>{% endif %}
+      <label class="form-label" for="capture-filter">Filter <span class="ns-opt">(optional)</span></label>
+      <input class="form-control ns-mono" type="text" name="filter" id="capture-filter" maxlength="500" placeholder="e.g. icmp, tcp port 179" autocomplete="off" spellcheck="false">
+      <p class="form-text">tcpdump syntax. Empty: every packet of the interface. The capture stops by itself after {{ capture_minutes }} minutes or {{ capture_mb }} MB; its .pcap is kept {{ capture_days }} days for everyone who sees the lab.</p></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if blocker %} disabled{% endif %}>Start the capture</button></div>
+  </form>
+{% endmodal %}

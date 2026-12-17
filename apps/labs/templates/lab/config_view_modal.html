@@ -1,0 +1,5 @@
+{% load ui %}{% modal "m-config-view" wide=True %}
+  {% modal_header "eye" %}<span class="ns-mono">{{ node.name }}</span> v{{ config.version }}{% modal_sub %}{{ config.created_at|local_datetime }} · {{ config.get_origin_display }}{% if config.comment %} · {{ config.comment }}{% endif %}{% endmodal_header %}
+  <div class="modal-body"><pre class="lab-code lab-config-text">{{ text }}</pre></div>
+  <div class="modal-footer"><a class="btn btn-outline-secondary" href="{% url 'labs:config-download' lab.pk config.pk %}" download>{% ic "down" %}Download</a><button class="btn btn-primary" type="button" data-close>Close</button></div>
+{% endmodal %}

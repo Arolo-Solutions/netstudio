@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, {{ pack.name }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'packs:list' %}">Packs</a><span class="sep">/</span><a href="{% url 'packs:source' pack.source_id %}">{{ pack.source.name }}</a><span class="sep">/</span><span class="cur">{{ pack.name }}</span>{% endblock %}
+{% block content %}
+{# The page of a pack read from Git, in four tabs: What it does, Steps, Files, Versions. Read only: a pack is written in its repository. The version shown is chosen in the head. #}
+<div class="page-head pg-head">
+  <div class="pg-title">
+    <h1 class="ns-mono">{{ pack.name }}</h1>
+    {% if pack.description %}<p class="pg-desc">{{ pack.description }}</p>{% endif %}
+  </div>
+  <div class="actions pg-actions">
+    {% include "pack/partials/git_version_menu.html" %}
+    {% if repo_folder %}<a class="btn btn-outline-secondary btn-sm" href="{{ repo_folder }}" target="_blank" rel="noopener">{% ic "link" %}Open in the repository</a>{% endif %}
+  </div>
+</div>
+
+<nav class="pg-tabs" role="tablist" aria-label="Pack">
+  <a class="pg-tab{% if tab == 'overview' %} is-on{% endif %}" role="tab" aria-selected="{% if tab == 'overview' %}true{% else %}false{% endif %}" href="?tab=overview{% if shown %}&amp;version={{ shown.commit }}{% endif %}">What it does</a>
+  <a class="pg-tab{% if tab == 'steps' %} is-on{% endif %}" role="tab" aria-selected="{% if tab == 'steps' %}true{% else %}false{% endif %}" href="?tab=steps{% if shown %}&amp;version={{ shown.commit }}{% endif %}">Steps<span>{{ shown.step_count|default:0 }}</span></a>
+  <a class="pg-tab{% if tab == 'files' %} is-on{% endif %}" role="tab" aria-selected="{% if tab == 'files' %}true{% else %}false{% endif %}" href="?tab=files{% if shown %}&amp;version={{ shown.commit }}{% endif %}">Files<span>{{ files|length }}</span></a>
+  <a class="pg-tab{% if tab == 'versions' %} is-on{% endif %}" role="tab" aria-selected="{% if tab == 'versions' %}true{% else %}false{% endif %}" href="?tab=versions{% if shown %}&amp;version={{ shown.commit }}{% endif %}">Versions<span>{{ versions|length }}</span></a>
+</nav>
+
+{% if tab == "overview" %}{% include "pack/partials/git_overview.html" %}
+{% elif tab == "steps" %}{% include "pack/partials/git_steps.html" %}
+{% elif tab == "files" %}{% include "pack/partials/git_files.html" %}
+{% else %}{% include "pack/partials/git_versions.html" %}{% endif %}
+{% endblock %}

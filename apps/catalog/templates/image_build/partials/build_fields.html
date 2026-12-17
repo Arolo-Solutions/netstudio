@@ -1,0 +1,82 @@
+{% load ui %}{% csrf_token %}
+{% if error %}<div class="callout callout--danger mb-3" role="alert">{% ic "alert" %}<div><b>The build did not start</b><p>{{ error }}</p></div></div>{% endif %}
+{% if not source %}
+<div class="callout callout--info">{% ic "info" %}<div><b>No scanned build source</b><p>Add a build source (Images &gt; Builds) and scan it: its recipes show up here.</p></div></div>
+{% else %}
+<div class="ar-grid-2 mb-2">
+  <div>
+    <label class="form-label" for="build-source">Build source</label>
+    {% advanced_select %}<select class="form-select" id="build-source" data-search-placeholder="Search a source..." name="source" data-rerender>{% for item in form.fields.source.queryset %}<option value="{{ item.pk }}"{% if item.pk == source.pk %} selected{% endif %}>{{ item.name }} · {{ item.ref }}</option>{% endfor %}</select>{% endadvanced_select %}
+    {% if links.repo %}<div class="form-text"><a class="p2-link ns-mono" href="{{ links.repo }}" target="_blank" rel="noopener" title="Open the repository in a new tab">{{ links.repo_name }}</a></div>{% endif %}
+  </div>
+  <div>
+    <label class="form-label" for="build-recipe">Recipe</label>
+    {% advanced_select %}<select class="form-select{% if form.recipe.errors %} is-invalid{% endif %}" id="build-recipe" data-search-placeholder="Search a recipe..." name="recipe" data-rerender>{% for value, label in form.fields.recipe.choices %}<option value="{{ value }}"{% if recipe and value == recipe.path %} selected{% endif %}>{{ label }} ({{ value }})</option>{% endfor %}</select>{% endadvanced_select %}
+    {% for error in form.recipe.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+    {% if recipe %}<div class="form-text">{% if links.recipe %}<a class="p2-link ns-mono" href="{{ links.recipe }}" target="_blank" rel="noopener" title="Open the recipe folder at this commit">{{ recipe.path }}</a>{% else %}<span class="ns-mono">{{ recipe.path }}</span>{% endif %}{% if recipe.known %} · <span class="ns-mono">{{ recipe.kind }}</span>{% if recipe.kvm_at_build %} · needs /dev/kvm{% endif %}{% else %} · not in NetStudio's recipe table: give the file name its Makefile expects (Advanced){% endif %}</div>{% endif %}
+  </div>
+</div>
+
+{% include "image_build/partials/build_commit.html" %}
+
+<div class="mb-3">
+  <label class="form-label" for="build-vendor">Vendor file</label>
+  {% advanced_select %}<select class="form-select{% if form.vendor_upload.errors %} is-invalid{% endif %}" id="build-vendor" data-search-placeholder="Search a file..." name="vendor_upload" data-rerender>{% for value, label in form.fields.vendor_upload.choices %}<option value="{{ value }}"{% if vendor and value == vendor.pk|stringformat:"d" %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>{% endadvanced_select %}
+  {% for error in form.vendor_upload.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+</div>
+{% if not vendor %}{% include "image_build/partials/vendor_upload.html" %}{% endif %}
+
+<div class="ar-grid-2 mb-3">
+  <div>
+    <label class="form-label" for="build-version">Version</label>
+    <input type="text" class="form-control ns-mono{% if form.version.errors %} is-invalid{% endif %}" id="build-version" name="version" value="{{ form.version.value|default_if_none:'' }}" maxlength="64" autocomplete="off" placeholder="{{ recipe.example_version|default:'1.0.0' }}" data-rerender>
+    {% for error in form.version.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+  </div>
+  <div>
+    <label class="form-label" for="build-target">Image in the library</label>
+    <input type="text" class="form-control ns-mono{% if form.target_reference.errors %} is-invalid{% endif %}" id="build-target" name="target_reference" value="{{ form.target_reference.value|default_if_none:'' }}" maxlength="400" autocomplete="off" placeholder="repository:tag">
+    {% for error in form.target_reference.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+  </div>
+</div>
+
+<div class="mb-3">
+  <label class="form-label" for="build-host">Build host</label>
+  {% advanced_select %}<select class="form-select{% if form.host.errors %} is-invalid{% endif %}" id="build-host" data-search-placeholder="Search a host..." name="host" data-rerender>{% for item in form.fields.host.queryset %}<option value="{{ item.pk }}"{% if host and item.pk == host.pk %} selected{% endif %}>{{ item.name }}</option>{% empty %}<option value="">No host with a daemon</option>{% endfor %}</select>{% endadvanced_select %}
+  {% for error in form.host.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+  {% if checks_ok %}<ul class="ns-checks" aria-label="Checks of {{ host.name }}"><li class="ns-check-ok" data-tip="{% for check in checks %}{{ check.label }}: {{ check.text }}{% if not forloop.last %} · {% endif %}{% endfor %}">{% ic "check" %}<b>Ready</b><span>{% for check in checks %}{{ check.label }}{% if not forloop.last %}, {% endif %}{% endfor %}</span></li></ul>{% elif checks %}<ul class="ns-checks" aria-label="Checks of {{ host.name }}">{% for check in checks %}{% if check.state != "ok" %}<li class="ns-check-{{ check.state }}">{% if check.state == "fail" %}{% ic "x" %}{% else %}{% ic "alert" %}{% endif %}<b>{{ check.label }}</b><span>{{ check.text }}</span></li>{% endif %}{% endfor %}</ul>{% endif %}
+</div>
+
+<div class="mb-3">
+  <label class="form-check"><input class="form-check-input" type="checkbox" name="keep_on_host"{% if form.keep_on_host.value %} checked{% endif %}><span class="form-check-label" data-tip="No transfer at the first lab start there">Keep the image on the build host</span></label>
+  <label class="form-check"><input class="form-check-input" type="checkbox" name="keep_vendor_file"{% if form.keep_vendor_file.value %} checked{% endif %}><span class="form-check-label" data-tip="Licensed and large: removed after the build otherwise">Keep the vendor file in NetStudio</span></label>
+  <label class="form-check"><input class="form-check-input" type="checkbox" name="update_template" data-rerender{% if form.update_template.value %} checked{% endif %}{% if not recipe.kind %} disabled{% endif %}><span class="form-check-label" data-tip="The previous default stays allowed">Make it the default image of a {% if recipe.kind %}<span class="ns-mono">{{ recipe.kind }}</span> {% endif %}template</span></label>
+  {% if form.update_template.value and recipe.kind %}{% advanced_select %}<select class="form-select mt-2" name="template" data-search-placeholder="Search a template..." aria-label="Template to update">{% for item in form.fields.template.queryset %}<option value="{{ item.pk }}"{% if form.template_obj and item.pk == form.template_obj.pk %} selected{% endif %}>{{ item.name }} ({{ item.default_image }})</option>{% empty %}<option value="">Create the template {{ recipe.label }}</option>{% endfor %}</select>{% endadvanced_select %}{% endif %}
+</div>
+
+<input type="hidden" name="advanced" value="{% if advanced_open %}on{% endif %}" data-build-advanced>
+<div class="acc">
+  <details{% if advanced_open %} open{% endif %} _="on toggle if my.open set (previous <input[data-build-advanced]/>).value to 'on' else set (previous <input[data-build-advanced]/>).value to '' end">
+    <summary>Advanced: Makefile file name, push to a registry{% ic "chev" "caret" %}</summary>
+    <div class="body">
+      <div class="mb-3">
+        <label class="form-label" for="build-disk">File name expected by the Makefile</label>
+        <input type="text" class="form-control ns-mono{% if form.disk_filename.errors %} is-invalid{% endif %}" id="build-disk" name="disk_filename" value="{{ form.disk_filename.value|default_if_none:'' }}" maxlength="255" autocomplete="off">
+        {% for error in form.disk_filename.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        <div class="form-text">A vendor zip is opened{% if recipe.disk_pattern %} and its <code>{{ recipe.disk_pattern }}</code> extracted{% endif %}; <code>{name}</code> keeps the name of the disk image.</div>
+      </div>
+      <div class="ar-grid-2">
+        <div>
+          <label class="form-label" for="build-registry">Push to registry</label>
+          {% advanced_select %}<select class="form-select" id="build-registry" data-search-placeholder="Search a registry..." name="push_registry" data-rerender><option value="">No push</option>{% for item in form.fields.push_registry.queryset %}<option value="{{ item.pk }}"{% if form.push_registry.value|stringformat:"s" == item.pk|stringformat:"s" %} selected{% endif %}>{{ item.name }} ({{ item.url }})</option>{% endfor %}</select>{% endadvanced_select %}
+        </div>
+        <div>
+          <label class="form-label" for="build-push-ref">Reference in the registry</label>
+          <input type="text" class="form-control ns-mono{% if form.push_reference.errors %} is-invalid{% endif %}" id="build-push-ref" name="push_reference" value="{{ form.push_reference.value|default_if_none:'' }}" maxlength="500" autocomplete="off"{% if not form.push_registry.value %} disabled{% endif %} placeholder="netos/{{ form.target_reference.value|default:'vrnetlab/image:tag' }}">
+          {% for error in form.push_reference.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}
+        </div>
+      </div>
+    </div>
+  </details>
+</div>
+<input type="hidden" name="auto_version" value="{{ form.auto_version.value|default_if_none:'' }}"><input type="hidden" name="auto_disk" value="{{ form.auto_disk.value|default_if_none:'' }}"><input type="hidden" name="auto_target" value="{{ form.auto_target.value|default_if_none:'' }}"><input type="hidden" name="auto_push" value="{{ form.auto_push.value|default_if_none:'' }}">
+{% endif %}

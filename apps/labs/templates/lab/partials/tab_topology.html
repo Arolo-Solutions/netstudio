@@ -1,0 +1,11 @@
+{% load ui %}{% if not lab.is_editable %}
+<div class="callout callout--info lab-gap-bottom">{% ic "lock" %}<div><b>The topology is read-only while the lab is deployed</b><p>To add or remove nodes or links, stop the lab, edit it in the studio, and start it again. Port forwards can still change while the lab runs, from the Access tab.</p></div><div class="callout__actions"><a class="btn btn-sm btn-outline-secondary" href="{% url 'labs:studio' lab.pk %}">{% ic "eye" %}Open studio (read-only)</a></div></div>
+{% endif %}
+<div class="panel">
+  <div class="phead"><h2>Generated topology</h2><span class="spacer"></span>{% if node_count %}<a class="btn btn-ghost btn-sm" href="{% url 'labs:clab-yaml' lab.pk %}" download>{% ic "down" %}Download .clab.yml</a>{% endif %}{% if lab.is_editable %}<a class="btn btn-outline-secondary btn-sm" href="{% url 'labs:studio' lab.pk %}">{% ic "cable" %}Open studio</a>{% endif %}</div>
+  {% if not node_count %}
+  <div class="empty">{% ic "topology" %}<h3>The topology is empty</h3><p>Add nodes and links in the studio. The <code>.clab.yml</code> NetStudio generates for the host shows here.</p></div>
+  {% else %}
+<pre class="lab-code">{{ clab_yaml }}</pre>
+  {% endif %}
+</div>

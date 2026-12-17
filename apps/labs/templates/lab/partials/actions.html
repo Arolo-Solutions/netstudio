@@ -1,0 +1,67 @@
+{% load ui %}{# Lifecycle buttons of the lab page head and its More menu: restart a node, refresh the state, Git pull, commit and push (when a repository is linked), duplicate, export, delete (admin access only). Disabled while an operation runs. Read access keeps the menu for Export, and Duplicate shown disabled: it needs write access, the copy carries the licenses. #}
+{% with state=lab.state %}
+<div class="actions" id="lab-actions">
+  {# Open studio: always, read-only when the user cannot edit the topology (read access, or a deployed lab). #}
+  {% if can_write and lab.is_editable %}<a class="btn btn-outline-secondary" href="{% url 'labs:studio' lab.pk %}" data-action="open-studio">{% ic "cable" %}Open studio</a>
+  {% else %}<a class="btn btn-outline-secondary" href="{% url 'labs:studio' lab.pk %}" data-action="open-studio" title="{% if not can_write %}Read-only access: the studio shows the topology without changes{% else %}Read-only while the lab is {{ lab.get_state_display|lower }}: the topology changes only when the lab is stopped{% endif %}">{% ic "eye" %}Open studio (read-only)</a>{% endif %}
+  {% if not can_write %}
+  {% elif lab.host_unreachable %}
+    <a class="btn btn-outline-secondary" href="{% url 'labs:force-stop' lab.pk %}" hx-get="{% url 'labs:force-stop' lab.pk %}" hx-target="#modal-container" data-action="force-stop">{% ic "x" %}Force stop</a>
+    <button class="btn btn-outline-secondary" type="button" disabled title="Host {{ lab.host.name }} is offline: the lab state is unknown">{% ic "stop" %}Stop</button>
+  {% elif state == "running" or state == "degraded" %}
+    {# An operation that never ends (a step stuck on a node) blocks Stop: Force stop is the way out. An automatic run after a start does not: Stop cancels it. #}
+    {% if busy %}<a class="btn btn-outline-secondary" href="{% url 'labs:force-stop' lab.pk %}" hx-get="{% url 'labs:force-stop' lab.pk %}" hx-target="#modal-container" data-action="force-stop">{% ic "x" %}Force stop</a>{% endif %}
+    {% if blocks_stop %}<button class="btn btn-outline-secondary" type="button" disabled title="Wait for the operation in progress to end, or force stop">{% ic "stop" %}Stop</button>
+    {% else %}<a class="btn btn-outline-secondary" href="{% url 'labs:stop' lab.pk %}" hx-get="{% url 'labs:stop' lab.pk %}" hx-target="#modal-container" data-action="stop">{% ic "stop" %}Stop</a>{% endif %}
+  {% elif state == "paused" %}
+    {% if busy %}<a class="btn btn-outline-secondary" href="{% url 'labs:force-stop' lab.pk %}" hx-get="{% url 'labs:force-stop' lab.pk %}" hx-target="#modal-container" data-action="force-stop">{% ic "x" %}Force stop</a><button class="btn btn-outline-secondary" type="button" disabled title="Wait for the operation in progress to end, or force stop">{% ic "stop" %}Stop</button><button class="btn btn-primary" type="button" disabled title="Wait for the operation in progress to end, or force stop">{% ic "play" %}Resume</button>
+    {% else %}<a class="btn btn-outline-secondary" href="{% url 'labs:stop' lab.pk %}" hx-get="{% url 'labs:stop' lab.pk %}" hx-target="#modal-container" data-action="stop">{% ic "stop" %}Stop</a>
+    <form method="post" action="{% url 'labs:resume' lab.pk %}" hx-post="{% url 'labs:resume' lab.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="btn btn-primary" type="submit" data-action="resume">{% ic "play" %}Resume</button></form>{% endif %}
+  {% elif state == "draft" or state == "stopped" %}
+    {% if busy %}<button class="btn btn-primary" type="button" disabled title="Wait for the operation in progress to end">{% ic "play" %}Start</button>
+    {% elif not node_count %}<button class="btn btn-primary" type="button" disabled title="Add nodes in the studio first">{% ic "play" %}Start</button>
+    {% else %}<a class="btn btn-primary" href="{% url 'labs:start' lab.pk %}" hx-get="{% url 'labs:start' lab.pk %}" hx-target="#modal-container" data-action="start">{% ic "play" %}Start</a>{% endif %}
+  {% elif state == "failed" %}
+    <a class="btn btn-outline-secondary" href="{% url 'labs:force-stop' lab.pk %}" hx-get="{% url 'labs:force-stop' lab.pk %}" hx-target="#modal-container" data-action="force-stop">{% ic "x" %}Force stop</a>
+    {% if failed_stop %}{% if busy %}<button class="btn btn-primary" type="button" disabled title="Wait for the operation in progress to end, or force stop">{% ic "stop" %}Retry stop</button>
+    {% else %}<a class="btn btn-primary" href="{% url 'labs:stop' lab.pk %}" hx-get="{% url 'labs:stop' lab.pk %}" hx-target="#modal-container" data-action="retry-stop">{% ic "stop" %}Retry stop</a>{% endif %}
+    {% elif busy %}<button class="btn btn-primary" type="button" disabled title="Wait for the operation in progress to end, or force stop">{% ic "refresh" %}Retry start</button>
+    {% else %}<a class="btn btn-primary" href="{% url 'labs:start' lab.pk %}" hx-get="{% url 'labs:start' lab.pk %}" hx-target="#modal-container" data-action="retry">{% ic "refresh" %}Retry start</a>{% endif %}
+  {% elif state == "deploying" %}
+    {# Stop while the start runs: the start is cancelled and its containers removed. #}
+    <a class="btn btn-outline-secondary" href="{% url 'labs:stop' lab.pk %}" hx-get="{% url 'labs:stop' lab.pk %}" hx-target="#modal-container" data-action="stop">{% ic "stop" %}Stop</a>
+  {% else %}
+    {% if not host_online or busy %}<a class="btn btn-outline-secondary" href="{% url 'labs:force-stop' lab.pk %}" hx-get="{% url 'labs:force-stop' lab.pk %}" hx-target="#modal-container" data-action="force-stop">{% ic "x" %}Force stop</a>{% endif %}
+    <button class="btn btn-outline-secondary" type="button" disabled title="The lab is {{ lab.get_state_display|lower }}: wait for it to end{% if not host_online or busy %}, or force stop{% endif %}">{% ic "stop" %}Stop</button>
+  {% endif %}
+  <details class="ns-menu" id="lab-more" _="on click from elsewhere remove @open">
+    <summary class="btn btn-outline-secondary" aria-label="More actions" title="More actions">{% ic "more" %}</summary>
+    <div class="menu">
+      {% if can_write %}
+      {% if state == "running" or state == "degraded" %}
+      {% if blocks_stop or lab.host_unreachable %}<a aria-disabled="true" title="{% if lab.host_unreachable %}Host {{ lab.host.name }} is offline: the lab state is unknown{% else %}Wait for the operation in progress to end{% endif %}">{% ic "refresh" %}Restart node…</a>
+      {% else %}<a href="{% url 'labs:restart-node' lab.pk %}" hx-get="{% url 'labs:restart-node' lab.pk %}" hx-target="#modal-container" data-action="restart-node" _="on click remove @open from closest <details/>">{% ic "refresh" %}Restart node…</a>{% endif %}
+      {% if has_extraction %}{% if not extract_blocker %}<a href="{% url 'labs:configs-extract' lab.pk %}" hx-get="{% url 'labs:configs-extract' lab.pk %}" hx-target="#modal-container" data-action="extract-menu" _="on click remove @open from closest <details/>">{% ic "save" %}Extract all configurations</a>{% endif %}{% endif %}
+      {% endif %}
+      {% if state == "draft" %}<a aria-disabled="true" title="The lab was never started: nothing of it is on the host">{% ic "refresh" %}Refresh state</a>
+      {% else %}<a role="button" tabindex="0" hx-post="{% url 'labs:refresh' lab.pk %}" hx-swap="none" data-action="refresh" _="on click remove @open from closest <details/>">{% ic "refresh" %}Refresh state</a>{% endif %}
+      <div class="sep"></div>
+      {% if head_git %}<a href="{% url 'gitsync:pull' lab.pk %}" hx-get="{% url 'gitsync:pull' lab.pk %}" hx-target="#modal-container" data-action="git-pull-menu" _="on click remove @open from closest <details/>">{% ic "down" %}Git pull…</a>
+      <a href="{% url 'gitsync:commit' lab.pk %}" hx-get="{% url 'gitsync:commit' lab.pk %}" hx-target="#modal-container" data-action="git-commit-menu" _="on click remove @open from closest <details/>">{% ic "git" %}Git commit…</a>
+      {% if head_git.read_only %}<a aria-disabled="true" title="The last connection test found read-only access: NetStudio cannot push" data-action="git-push-menu">{% ic "up" %}Git push (read-only access)</a>
+      {% else %}<a href="{% url 'gitsync:push' lab.pk %}" hx-get="{% url 'gitsync:push' lab.pk %}" hx-target="#modal-container" data-action="git-push-menu" _="on click remove @open from closest <details/>">{% ic "up" %}Git push…</a>{% endif %}
+      <div class="sep"></div>{% endif %}
+      {% endif %}
+      {% if can_create %}{% if not can_write %}<a aria-disabled="true" title="Write access to this lab is needed: the copy carries its node licenses" data-action="duplicate">{% ic "copy" %}Duplicate (write access needed)</a>
+      {% else %}<a href="{% url 'labs:duplicate' lab.pk %}" hx-get="{% url 'labs:duplicate' lab.pk %}" hx-target="#modal-container" data-action="duplicate" _="on click remove @open from closest <details/>">{% ic "copy" %}Duplicate…</a>{% endif %}{% endif %}
+      {% edition_lab_menu as edition_menu %}{% for name in edition_menu %}{% include name %}{% endfor %}
+      {% if can_write %}{% if state == "draft" or state == "stopped" or state == "running" or state == "degraded" %}<a href="{% url 'labs:import-into' lab.pk %}" hx-get="{% url 'labs:import-into' lab.pk %}" hx-target="#modal-container" data-action="import-into" _="on click remove @open from closest <details/>">{% ic "upload" %}Import into this lab…</a>{% endif %}{% endif %}
+      <a href="{% url 'labs:export' lab.pk %}" download data-action="export" _="on click remove @open from closest <details/>">{% ic "down" %}Export .clab.yml and configs</a>
+      {% if can_delete %}<div class="sep"></div>
+      {% if state == "draft" or state == "stopped" %}{% if delete_busy %}<a aria-disabled="true" title="Wait for the operation in progress to end">{% ic "trash" %}Delete…</a>
+      {% else %}<a class="danger" href="{% url 'labs:delete' lab.pk %}" hx-get="{% url 'labs:delete' lab.pk %}" hx-target="#modal-container" data-action="delete" _="on click remove @open from closest <details/>">{% ic "trash" %}Delete…</a>{% endif %}
+      {% else %}<a aria-disabled="true" title="Stop the lab first">{% ic "trash" %}Delete (stop the lab first)</a>{% endif %}{% endif %}
+    </div>
+  </details>
+</div>
+{% endwith %}

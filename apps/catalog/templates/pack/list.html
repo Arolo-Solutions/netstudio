@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Packs{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><span class="cur">Packs</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Packs</h1><p class="page-sub">{% url 'packs:howto' as howto_url %}<a href="{{ howto_url }}" hx-get="{{ howto_url }}" hx-target="#modal-container" data-action="pack-howto">How to write a pack</a></p></div>
+  <div class="actions"><a class="btn btn-ghost" href="{% url 'packs:new' %}">{% ic "plus" %}New pack</a>{% url 'packs:source-new' as new_url %}<a class="btn btn-primary" href="{{ new_url }}" hx-get="{{ new_url }}" hx-target="#modal-container">{% ic "plus" %}Add a source</a></div>
+</div>
+
+{% url 'packs:list' as list_url %}
+<form method="get" action="{{ list_url }}" class="pk-toolbar" id="pack-filter" role="search" hx-get="{{ list_url }}" hx-target="#pack-list" hx-select="#pack-list" hx-swap="outerHTML" hx-push-url="true" hx-trigger="submit, input changed delay:400ms from:find input[type=search]">
+  <div class="search pk-toolbar__search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ search }}" placeholder="Search a pack, a description, a folder" autocomplete="off" aria-label="Search packs" data-pack-search></div>
+  {% if stack_filter %}<input type="hidden" name="stack" value="{{ stack_filter.slug }}">{% endif %}{% if used_filter %}<input type="hidden" name="used" value="{{ used_filter }}">{% endif %}
+  <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Search</button></noscript>
+</form>
+
+{% include "pack/partials/packs.html" %}
+{% endblock %}

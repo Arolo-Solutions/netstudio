@@ -1,0 +1,27 @@
+{% load ui labs %}{# Lab map: drawn by static/js/labmap.js from map.json, live state polled from map-state.json. #}
+<div class="lab-map" id="lab-map" data-lab-map="map-config">
+  <div class="lab-maptools">
+    {# In full screen only (labmap.js is-full): the page head is out of sight, so the map says which lab it is and its state; the state follows the legend (map_legend_state.html). #}<span class="lab-map-full-head"><span class="ns-mono">{{ lab.name }}</span><span id="map-full-state">{% lab_badge lab %}</span></span>
+    {# Export: an SVG image that looks like the screen, or a Draw.io diagram to edit. #}<details class="ns-menu lab-export" _="on click from elsewhere remove @open">
+      <summary class="btn btn-sm btn-outline-secondary">{% ic "down" %}Export{% ic "chev-d" %}</summary>
+      <div class="menu"><a href="#" data-map-export="svg">{% ic "map" %}SVG image</a><a href="#" data-map-export="drawio">{% ic "edit" %}Draw.io diagram</a></div>
+    </details>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-map-fullscreen aria-pressed="false"><span class="lab-if-normal">{% ic "maximize" %}Full screen</span><span class="lab-if-full">{% ic "x" %}Exit full screen</span></button>
+    <button class="btn btn-sm btn-outline-secondary" type="button" data-map-mgmt aria-pressed="false">{% ic "topology" %}Management network</button>
+    {% if node_count %}<button class="btn btn-sm btn-outline-secondary" type="button" data-map-reset disabled title="Nodes can be dragged to tidy the map; the layout lasts while this browser tab is open{% if can_write %}, unless it is saved{% endif %}. Reset puts back the saved positions.">{% ic "refresh" %}Reset layout</button>
+    {% if can_write %}<button class="btn btn-sm btn-outline-secondary" type="button" data-map-save disabled title="Keep this layout for everyone: every map and the studio use it">{% ic "save" %}Save layout</button>{% endif %}{% endif %}
+  </div>
+  {# The lab state apart, then what the colours of the nodes mean: each colour once, as the badges of the Nodes tab. #}<div class="lab-legend">
+    {% include "lab/partials/map_legend_state.html" %}
+    <span class="lab-legend-nodes" role="group" aria-label="Node states"><b>Nodes</b>
+    <span><i class="dot-green"></i>Running</span>
+    <span title="The container runs, its Docker health is starting or unhealthy"><i class="dot-blue"></i>Booting</span>
+    <span><i class="dot-rose"></i>Exited</span>
+    <span title="Paused with the lab, or stopped from NetStudio"><i class="dot-amber"></i>Paused</span>
+    <span><i class="dot-gray"></i>Unknown</span>
+    <span data-map-legend-mgmt hidden><i class="lab-dash"></i>Management link</span></span>
+  </div>
+  <div class="lab-side" id="map-side" hidden></div>
+  {% if not node_count %}<div class="empty lab-map-empty">{% ic "topology" %}<h3>No node yet</h3><p>Nodes and links are added in the studio.</p></div>{% endif %}
+</div>
+{{ map_config|json_script:"map-config" }}

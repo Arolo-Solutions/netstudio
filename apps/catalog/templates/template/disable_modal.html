@@ -1,0 +1,8 @@
+{% load ui %}{% modal "template-disable-modal" %}
+  <form method="post" action="{% url 'templates:disable' template.pk %}" hx-post="{% url 'templates:disable' template.pk %}" hx-swap="none" hx-disabled-elt="find button">
+    {% csrf_token %}{% if from_page %}<input type="hidden" name="from_page" value="1">{% endif %}
+    {% modal_header "eye" tone="amber" %}Disable {{ template.name }}?{% modal_sub %}{% if usage.lab_count %}Used by {{ usage.lab_count }} lab{{ usage.lab_count|pluralize }}.{% else %}No lab uses it.{% endif %}{% endmodal_header %}
+    <div class="modal-body">{% include "template/partials/disable_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary">Disable template</button></div>
+  </form>
+{% endmodal %}

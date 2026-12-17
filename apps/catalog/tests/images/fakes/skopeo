@@ -1,0 +1,100 @@
+#!/usr/bin/env python3
+"""Fake skopeo for the pull tests, put first on PATH.
+
+``copy ... docker://<src> docker-archive:<path>:<ref>`` writes a small docker-archive (a
+``manifest.json`` naming a config file by its sha256, one layer); ``inspect --format
+'{{.Digest}}'`` prints a digest. Driven by the environment:
+
+- ``FAKE_SKOPEO_FAIL``: error line printed on stderr, exit 1 (``FAKE_SKOPEO_FAIL_ON``:
+  ``copy``, the default, or ``inspect``);
+- ``FAKE_SKOPEO_DIGEST``: digest printed by inspect;
+- ``FAKE_SKOPEO_CONFIG``: content of the image config (default: the source reference), so
+  two pulls give the same image id or not;
+- ``FAKE_SKOPEO_BLOB_BYTES``: size of a layer file written in ``--tmpdir`` before the
+  archive, kept ``FAKE_SKOPEO_DELAY`` seconds (default 0.5), so the pull shows progress;
+- ``FAKE_SKOPEO_LOG``: file where each call appends a JSON line with its arguments and the
+  mode and content of the auth file it was given.
+"""
+
+import hashlib
+import io
+import json
+import os
+import stat
+import sys
+import tarfile
+import time
+
+
+def log(args: list[str]) -> None:
+    """Record the call and its auth file."""
+    path = os.environ.get("FAKE_SKOPEO_LOG")
+    if not path:
+        return
+    entry = {"argv": args, "authfile": None}
+    for flag in ("--authfile", "--src-authfile"):
+        if flag in args:
+            auth = args[args.index(flag) + 1]
+            with open(auth) as handle:
+                entry["authfile"] = {
+                    "mode": oct(stat.S_IMODE(os.stat(auth).st_mode)),
+                    "content": json.load(handle),
+                }
+    with open(path, "a") as handle:
+        handle.write(json.dumps(entry) + "\n")
+
+
+def add(tar: tarfile.TarFile, name: str, data: bytes) -> None:
+    """Add a file to the archive."""
+    info = tarfile.TarInfo(name)
+    info.size = len(data)
+    tar.addfile(info, io.BytesIO(data))
+
+
+def copy(args: list[str]) -> None:
+    """Write the docker-archive destination."""
+    source = next(arg for arg in args if arg.startswith("docker://"))
+    dest = next(arg for arg in args if arg.startswith("docker-archive:"))
+    path, _, reference = dest.removeprefix("docker-archive:").partition(":")
+    if os.path.exists(path):
+        sys.exit("fake skopeo: destination exists")
+    blob_bytes = int(os.environ.get("FAKE_SKOPEO_BLOB_BYTES", "0"))
+    if blob_bytes and "--tmpdir" in args:
+        blob = os.path.join(args[args.index("--tmpdir") + 1], "layer-blob")
+        with open(blob, "wb") as handle:
+            handle.write(b"\0" * blob_bytes)
+        time.sleep(float(os.environ.get("FAKE_SKOPEO_DELAY", "0.5")))
+        os.remove(blob)
+    config = json.dumps(
+        {"architecture": args[args.index("--override-arch") + 1], "os": "linux",
+         "seed": os.environ.get("FAKE_SKOPEO_CONFIG", source)}
+    ).encode()
+    digest = hashlib.sha256(config).hexdigest()
+    layer = b"layer of " + source.encode()
+    manifest = [{"Config": f"{digest}.json", "RepoTags": [reference], "Layers": ["l1/layer.tar"]}]
+    with tarfile.open(path, "w") as tar:
+        add(tar, f"{digest}.json", config)
+        add(tar, "l1/layer.tar", layer)
+        add(tar, "manifest.json", json.dumps(manifest).encode())
+    print("Copying blob sha256:l1 done")
+
+
+def main() -> None:
+    """Dispatch on the sub-command."""
+    args = sys.argv[1:]
+    log(args)
+    command = args[0] if args else ""
+    if os.environ.get("FAKE_SKOPEO_FAIL") and command == os.environ.get(
+        "FAKE_SKOPEO_FAIL_ON", "copy"
+    ):
+        print(os.environ["FAKE_SKOPEO_FAIL"], file=sys.stderr)
+        sys.exit(1)
+    if command == "copy":
+        copy(args)
+    elif command == "inspect":
+        print(os.environ.get("FAKE_SKOPEO_DIGEST", "sha256:" + "d" * 64))
+    else:
+        sys.exit(f"fake skopeo: unknown command {command}")
+
+
+main()

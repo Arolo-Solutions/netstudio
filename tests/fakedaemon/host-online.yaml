@@ -1,0 +1,24 @@
+# Host comes online: the daemon enrolls with the token of the
+# host page, heartbeats, answers "Refresh" (host.facts) and runs until it is revoked.
+name: host-online
+daemon:
+  daemon_version: 0.1.0
+  docker_version: 29.0.2
+  clab_version: 0.81.1
+  facts:
+    cpu_count: 4
+    cpu_percent: 12.5
+    memory_total_bytes: 4294967296
+    memory_free_bytes: 2147483648
+    disk_total_bytes: 107374182400
+    disk_free_bytes: 64424509440
+    kernel: 6.8.12-4-pve
+    docker_ok: true
+jobs:
+  host.facts:
+    log: ["fakedaemon: reading host facts"]
+    result: report
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - serve: {}

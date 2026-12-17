@@ -1,0 +1,8 @@
+{% load ui %}{% modal "m-share-remove" %}
+  <form novalidate method="post" action="{% url 'labs:share-remove' lab.pk share.pk %}" hx-post="{% url 'labs:share-remove' lab.pk share.pk %}" hx-target="#lab-shares" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% modal_header "x" tone="rose" %}Stop sharing {{ lab.name }} with {{ name }}?{% modal_sub %}{% if share.team %}Team, {{ share.member_count }} member{{ share.member_count|pluralize }}{% else %}User{% endif %} · {% if share.user_is_viewer %}viewer: read-only{% else %}{{ share.get_access_display|lower }}{% endif %}{% endmodal_header %}
+    <div class="modal-body"><p>{% if share.team %}Members of {{ name }} lose the access this share gives them{% else %}{{ name }} loses the access this share gives{% endif %}, unless another share still gives it. Open pages of the lab stop working for them.</p></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit">Remove the share</button></div>
+  </form>
+{% endmodal %}

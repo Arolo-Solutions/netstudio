@@ -1,0 +1,151 @@
+# NetStudio production stack. The dev services are in
+# docker-compose.dev.yml; this file is for a server.
+#
+#   cp deploy/netstudio.env.example .env    # then fill it in, next to this file
+#   docker compose up -d --wait
+#
+# Compose reads .env twice: for the ${...} values below and, through env_file, as the
+# environment of the NetStudio containers. NETSTUDIO_ENV_FILE points both containers and
+# PostgreSQL at another file (`docker compose --env-file <file>` must name it too).
+#
+# One image (NETSTUDIO_IMAGE) runs web (gunicorn), celery (the worker) and celery-beat.
+# Only web migrates and collects the static files (deploy/entrypoint.sh); celery and
+# celery-beat wait until it is healthy.
+# Volumes to back up: pgdata, node-configs (the tar configurations) and git (unpushed commits);
+# images can be pulled again.
+
+x-netstudio: &netstudio
+  image: ${NETSTUDIO_IMAGE:-registry.arolo-solutions.com/arolo-public/netstudio:latest}
+  restart: unless-stopped
+  env_file: ${NETSTUDIO_ENV_FILE:-.env}
+  environment: &netstudio-env
+    DB_HOST: db
+    DB_PORT: "5432"
+    CELERY_BROKER_URL: redis://redis:6379/0
+    CACHE_URL: redis://redis:6379/1
+    # Lab gateway: the worker writes the routes snippet into the gateway volume and has
+    # Caddy load it through its admin API, on this network only (never published). The domain
+    # (GATEWAY_DOMAIN) comes from .env; empty: the gateway is off.
+    GATEWAY_CONFIG_DIR: /srv/gateway
+    GATEWAY_CADDY_ADMIN: http://caddy:2019
+    GATEWAY_CADDYFILE: /etc/caddy/Caddyfile
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:?set DB_NAME in .env}
+      POSTGRES_USER: ${DB_USER:?set DB_USER in .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  web:
+    <<: *netstudio
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - images:/srv/images
+      - git:/srv/git
+      - static:/srv/static
+      # Read once, by the migration that moves the tar configurations of an older version to
+      # node-configs. Can be removed (here and below) once the upgrade is done.
+      - media:/srv/media
+      # The pcaps of the captures and the tar configurations: not mounted in caddy, never
+      # served without the lab access.
+      - captures:/srv/captures
+      - node-configs:/srv/node-configs
+    healthcheck:
+      test: ["CMD", "python", "deploy/healthcheck.py"]
+      interval: 10s
+      timeout: 6s
+      start_period: 120s
+      retries: 3
+
+  celery:
+    <<: *netstudio
+    command: ["celery", "-A", "config", "worker", "--loglevel=INFO"]
+    environment:
+      <<: *netstudio-env
+      NETSTUDIO_SETUP: "false"
+    depends_on:
+      web:
+        condition: service_healthy
+    volumes:
+      - images:/srv/images
+      - git:/srv/git
+      - captures:/srv/captures
+      - node-configs:/srv/node-configs
+      # The lab gateway routes, and the very Caddyfile Caddy runs: the worker posts it to the
+      # admin API, which applies it to the whole of Caddy.
+      - gateway:/srv/gateway
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+
+  celery-beat:
+    <<: *netstudio
+    command: ["celery", "-A", "config", "beat", "--loglevel=INFO"]
+    environment:
+      <<: *netstudio-env
+      NETSTUDIO_SETUP: "false"
+    depends_on:
+      web:
+        condition: service_healthy
+
+  caddy:
+    # 2.11 or later: 2.10 ignores default_sni, and an IP site address gets no TLS handshake.
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    environment:
+      NETSTUDIO_SITE_ADDRESS: ${NETSTUDIO_SITE_ADDRESS:-:80}
+      NETSTUDIO_TLS: ${NETSTUDIO_TLS:-auto}
+      # Lab gateway: the wildcard domain and how its certificate comes (internal:
+      # Caddy's own authority; files: /certs/gateway.pem and /certs/gateway.key, mounted by an
+      # override file).
+      GATEWAY_DOMAIN: ${GATEWAY_DOMAIN:-}
+      GATEWAY_TLS: ${GATEWAY_TLS:-internal}
+    ports:
+      - "${NETSTUDIO_HTTP_PUBLISH:-80}:80"
+      - "${NETSTUDIO_HTTPS_PUBLISH:-443}:443"
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - images:/srv/images:ro
+      - static:/srv/static:ro
+      - caddy_data:/data
+      - caddy_config:/config
+      - gateway:/etc/caddy/gateway:ro
+
+volumes:
+  pgdata:
+  redisdata:
+  images:
+  git:
+  static:
+  media:
+  captures:
+  node-configs:
+  caddy_data:
+  caddy_config:
+  gateway:

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Delete {{ source.name }}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}?tab=builds">Images</a><span class="sep">/</span><span class="cur">Delete {{ source.name }}</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ source.name }}?</h1><p class="page-sub ns-mono">{{ source.url }}</p></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="">{% csrf_token %}
+    <p>NetStudio forgets the repository and its credentials. Images built from it stay in the library, with the recipe and the commit they came from.</p>
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=builds">Cancel</a><button type="submit" class="btn btn-danger">Delete build source</button></div>
+  </form>
+</div>
+{% endblock %}

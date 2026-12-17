@@ -1,0 +1,9 @@
+{% comment %}One step of the Steps tab of a Git pack page (git_steps.html): a line that opens on its request or its JSON. Context: row (pack_layout.step_row).{% endcomment %}<details class="pg-st{% if row.depth %} pg-st--in{% endif %}" id="step-{{ row.key }}">
+  <summary><span class="pg-st__n ns-mono">{{ row.number }}</span><span class="pg-st__name">{{ row.name|default:"(no name)" }}</span><span class="pg-st__req ns-mono">{% if row.type == "http" %}<span class="pg-verb pg-verb--{{ row.verb|lower }}">{{ row.verb }}</span> {{ row.target }}{% else %}<span class="pg-type pg-type--{{ row.type }}">{{ row.type_label }}</span>{% endif %}</span><span class="pg-st__end">{% for name in row.files %}<span class="pg-ref ns-mono">{{ name }}</span> {% endfor %}{% for name in row.keeps %}<span class="pg-keep ns-mono">{{ name }}</span> {% endfor %}</span></summary>
+  <div class="pg-st__body">{% if row.http %}{% with h=row.http %}<dl class="pg-http">
+    <dt>Request</dt><dd class="ns-mono"><span class="pg-verb pg-verb--{{ h.verb|lower }}">{{ h.verb }}</span> {{ h.target }}</dd>
+    <dt>Accepted</dt><dd>{% for code in h.accept %}<span class="badge--soft ns-mono">{{ code }}</span> {% endfor %}</dd>
+    {% if h.body %}<dt>Body</dt><dd><pre class="ns-mono pk-code">{{ h.body }}</pre></dd>{% endif %}
+    {% if h.other %}<dt>Other</dt><dd><pre class="ns-mono pk-code">{{ h.other }}</pre></dd>{% endif %}
+  </dl>{% endwith %}{% else %}<pre class="ns-mono pk-code">{{ row.json }}</pre>{% endif %}</div>
+</details>

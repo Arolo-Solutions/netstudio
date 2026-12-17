@@ -1,0 +1,10 @@
+{% load ui %}{% modal "build-modal" wide=True %}
+  {% url 'images:build' as action %}<form method="post" action="{{ action }}" hx-post="{{ action }}" hx-target="#build-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "box" %}Build an image{% modal_sub %}A vrnetlab recipe and a vendor disk image, built on a host.{% endmodal_header %}
+    <div class="modal-body">{% include "image_build/partials/build_form_body.html" %}</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary"{% if not source %} disabled{% endif %}>Build</button>
+    </div>
+  </form>
+{% endmodal %}

@@ -1,0 +1,8 @@
+{% load ui %}{% modal "image-repull-modal" %}
+  <form method="post" action="{% url 'images:repull' image.pk %}" hx-post="{% url 'images:repull' image.pk %}" hx-swap="none" hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% modal_header "refresh" tone="amber" %}Pull {{ image.reference }} again?{% modal_sub %}{% include "image/partials/repull_sub.html" %}{% endmodal_header %}
+    <div class="modal-body">{% include "image/partials/repull_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>{% if can_repull %}<button type="submit" class="btn btn-primary">Pull again</button>{% endif %}</div>
+  </form>
+{% endmodal %}

@@ -1,0 +1,8 @@
+{% load ui %}{# The filter of a table column (design book, prelude tables: filter-component): a filter icon in the header opens a menu of choices; the chosen value goes into a hidden field of the form of the table (``form``), which is sent. Context: name, label, choices ([(value, text)]; the first one, "All ...", stands apart unless all_choice is False), current, form, id (of the icon button: htmx gives it the focus back after the swap), active (the icon turns blue; without it, any current value does). static/js/table-filter.js opens the menu and sends the form. #}{% if active is None %}{% if current %}{% firstof "1" as is_active %}{% endif %}{% elif active %}{% firstof "1" as is_active %}{% endif %}<span class="dropdown table-filter">
+  <input type="hidden" name="{{ name }}" value="{{ current|default:'' }}" class="dashboard-filter"{% if form %} form="{{ form }}"{% endif %}>
+  <button type="button" class="table-filter__toggle{% if is_active %} text-primary{% endif %}"{% if id %} id="{{ id }}"{% endif %} data-table-filter aria-expanded="false" aria-haspopup="true" aria-label="Filter {{ label }}{% if is_active %} (filtered){% endif %}">{% ic "filter" %}</button>
+  <ul class="dropdown-menu" role="menu">{% for value, text in choices %}
+    {% if forloop.counter == 2 and all_choice is not False %}<li role="separator"><hr class="dropdown-divider"></li>{% endif %}
+    <li role="none"><button type="button" class="dropdown-item" role="menuitemradio" aria-checked="{% if value == current|default:'' %}true{% else %}false{% endif %}" data-value="{{ value }}"><input class="form-check-input-custom" type="radio" tabindex="-1" aria-hidden="true"{% if value == current|default:'' %} checked{% endif %}> {{ text }}</button></li>{% endfor %}
+  </ul>
+</span>

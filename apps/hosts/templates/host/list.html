@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}NetStudio, Hosts{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/hosts.css' %}">{% endblock %}
+{% block crumb %}<a>Infrastructure</a><span class="sep">/</span><span class="cur">Hosts</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div><h1>Hosts</h1></div>
+  <div class="actions">{% if can_add_host %}{% url 'hosts:new' as new_url %}<a class="btn btn-primary" href="{{ new_url }}" hx-get="{{ new_url }}" hx-target="#modal-container">{% ic "plus" %}Add host</a>{% endif %}</div>
+</div>
+
+<div class="kpis kpis--5">
+  <div class="kpi kpi--green"><div><div class="k">Online</div><div class="n">{{ counts.online }}</div><div class="sub">daemons reporting</div></div><span class="badge-ic">{% ic "server" %}</span></div>
+  <div class="kpi {% if counts.offline %}kpi--rose{% else %}kpi--gray{% endif %}" id="hosts-offline"><div><div class="k">Offline</div><div class="n">{{ counts.offline }}</div><div class="sub">{% if counts.offline %}no heartbeat: lab states unknown{% else %}all reporting{% endif %}</div></div><span class="badge-ic">{% ic "alert" %}</span></div>
+  <div class="kpi kpi--amber"><div><div class="k">Maintenance</div><div class="n">{{ counts.maintenance }}</div><div class="sub">no new deployment</div></div><span class="badge-ic">{% ic "gear" %}</span></div>
+  <div class="kpi kpi--gray"><div><div class="k">Pending</div><div class="n">{{ counts.pending }}</div><div class="sub">daemon not installed yet</div></div><span class="badge-ic">{% ic "clock" %}</span></div>
+  <div class="kpi kpi--blue"><div><div class="k">Deployed labs</div><div class="n">{{ deployed_labs }}</div><div class="sub">across all hosts</div></div><span class="badge-ic">{% ic "flask" %}</span></div>
+</div>
+
+{# The search; status and containerlab version are column filters. #}
+<form class="ar-toolbar" id="{{ table.form }}" method="get" action="{{ table.page_url }}" hx-get="{{ table.url }}" hx-target="{{ table.target }}" hx-swap="{{ table.swap }}" hx-trigger="input changed delay:200ms from:input[name=q], submit" novalidate>
+  <div class="search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ table.search }}" placeholder="Search hosts" aria-label="Search hosts" autocomplete="off" _="on keydown[key is '/'] from window if document.activeElement is not me halt the event then call me.focus()"><kbd>/</kbd></div>
+  <a class="btn btn-ghost btn-sm" href="{{ table.clear_url }}">Clear</a>
+</form>
+
+{% include "host/partials/table.html" %}
+{% endblock %}

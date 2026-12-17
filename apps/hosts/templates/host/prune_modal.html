@@ -1,0 +1,4 @@
+{% load ui %}{% modal "m-prune" %}
+  {% modal_header "trash" %}Free disk space{% modal_sub %}<span class="ns-mono">{{ host.name }}</span>{% if host.host_facts.disk %} · {{ host.host_facts.disk.used }} / {{ host.host_facts.disk.total }} GB used{% endif %}{% endmodal_header %}
+  {% include "host/partials/prune_body.html" %}
+{% endmodal %}

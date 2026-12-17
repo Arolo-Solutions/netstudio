@@ -1,0 +1,8 @@
+{% load ui %}{% modal "source-modal" %}
+  {% if source %}{% url 'packs:source-edit' source.pk as action_url %}{% else %}{% url 'packs:source-new' as action_url %}{% endif %}
+  <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#source-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate autocomplete="off">
+    {% modal_header "git" %}{% if source %}Edit {{ source.name }}{% else %}Add a source{% endif %}{% modal_sub %}{% if source %}The packs already added keep the versions they read.{% else %}A Git repository that holds packs, one folder each.{% endif %}{% endmodal_header %}
+    <div class="modal-body">{% include "pack/partials/source_fields.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary">{% if source %}Save{% else %}Add source{% endif %}</button></div>
+  </form>
+{% endmodal %}

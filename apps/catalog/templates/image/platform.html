@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Vendor and OS of {{ image.reference }}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}">Images</a><span class="sep">/</span><span class="cur">Vendor and OS</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Vendor and OS of {{ image.reference }}</h1></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="{% url 'images:platform' image.pk %}" novalidate>
+    {% include "image/partials/platform_fields.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=library">Cancel</a><button type="submit" class="btn btn-primary">Save</button></div>
+  </form>
+</div>
+{% endblock %}

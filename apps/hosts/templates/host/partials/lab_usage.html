@@ -1,0 +1,16 @@
+{% load ui %}{# "Use by lab": each lab with containers in the last stats report, with the charts of the lab page (one line per node and the total), one period for all. #}
+<div class="panel ns-gap" id="host-lab-usage" data-usage-group data-range="{{ default_range }}">
+  <div class="phead"><h2>Use by lab</h2>{% if usage.sampled_at %}<span class="ns-muted ns-small">report {{ usage.sampled_at|ago }}</span>{% endif %}<span class="spacer"></span>
+    {% if usage.labs %}{% include "host_sample/partials/range_picker.html" %}{% endif %}
+  </div>
+  {% for lab in usage.labs %}
+  <section class="ns-usage ns-lab-usage" data-usage-src="{% url 'metrics:host-lab-series' host.pk %}?lab={{ lab.series_key|urlencode }}">
+    <h3 class="ns-lab-usage__head">{% if lab.lab %}<a class="p2-model ns-mono" href="{% url 'labs:detail' lab.lab.pk %}">{{ lab.name }}</a>{% elif lab.managed_as %}<a class="p2-model ns-mono" href="{% url 'labs:detail' lab.managed_as.pk %}">{{ lab.name }}</a> <span class="badge--amber">Run by hand</span>{% else %}<span class="ns-mono">{{ lab.name }}</span> <span class="badge--gray">Unmanaged</span>{% endif %}
+      <span class="ns-muted ns-small">{{ lab.nodes|length }} node{{ lab.nodes|length|pluralize }}</span></h3>
+    {% if lab.managed_as %}<div class="ns-sub">Still the containers of the hand-run lab <span class="ns-mono">{{ lab.clab_labs|join:", " }}</span>, managed as {{ lab.name }}</div>{% elif lab.also %}<div class="ns-sub">also <span class="ns-mono">{{ lab.also|join:", " }}</span></div>{% endif %}
+    {% include "node_sample/partials/lab_charts.html" with label=lab.name %}
+  </section>
+  {% empty %}
+  <div class="empty">{% ic "cpu" %}<h3>No lab container running</h3><p>{% if usage.sampled_at %}No containerlab container runs on this host.{% else %}The daemon reports the CPU and memory of the lab containers every minute; no recent report.{% endif %}</p></div>
+  {% endfor %}
+</div>

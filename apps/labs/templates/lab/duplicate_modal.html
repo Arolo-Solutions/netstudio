@@ -1,0 +1,14 @@
+{% load ui %}{% url 'labs:duplicate' lab.pk as duplicate_url %}{% modal "m-duplicate" %}
+  {% modal_header "copy" %}Duplicate {{ lab.name }}{% modal_sub %}A new draft lab with the same topology, port forwards, volumes and saved configurations.{% endmodal_header %}
+  <form novalidate method="post" action="{{ duplicate_url }}" hx-post="{{ duplicate_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {% include "lab/partials/no_host.html" %}{% include "lab/partials/form_errors.html" %}
+      <div class="mb-3"><label class="form-label" for="{{ form.name.id_for_label }}">Name</label>{{ form.name }}{% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}<div class="form-text">Letters, digits and <code>-</code>, unique on the host.</div>{% endfor %}</div>
+      <div class="mb-3"><label class="form-label" for="{{ form.host.id_for_label }}">Host</label>{% include "lab/partials/host_select.html" with field=form.host same_host=lab.host_id %}{% for error in form.host.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}{% if same_host_denied and not no_allowed_host %}<div class="form-text">You cannot create a lab on {{ lab.host.name }}: pick another host.</div>{% elif same_host_closed %}<div class="form-text" id="duplicate-same-closed">{{ lab.host.name }} takes no new lab ({{ lab.host.get_status_display|lower }}): pick another host.</div>{% elif not form.host.errors %}<div class="form-text">The copy stays on this host for its whole life. Host ports are allocated again.</div>{% endif %}</div>
+      {% if fixed_nodes %}<div class="callout callout--info lab-gap-bottom" id="duplicate-fixed">{% ic "info" %}<div><p>Fixed management addresses ({% for item in fixed_nodes %}<code>{{ item }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}): the copy gets its own management subnet, and each of them keeps its last byte in it. On another host, those outside its management pool become automatic in the copy.</p></div></div>{% endif %}
+      {% if volume_apps %}<div class="callout callout--info">{% ic "info" %}<div><p>Volume data is not copied: {% for app in volume_apps %}<code>{{ app }}</code>{% if not forloop.last %}{% if forloop.revcounter == 2 %} and {% else %}, {% endif %}{% endif %}{% endfor %} start{% if volume_apps|length == 1 %}s{% endif %} with empty volumes in the copy.</p></div></div>{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% ic "copy" %}Duplicate</button></div>
+  </form>
+{% endmodal %}

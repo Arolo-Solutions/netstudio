@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Delete {{ image.reference }}{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}">Images</a><span class="sep">/</span><span class="cur">Delete image</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Delete {{ image.reference }}?</h1>{% if not refused %}<p class="page-sub">No template and no lab uses it. It is on no host.</p>{% endif %}</div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="{% url 'images:delete' image.pk %}">
+    {% csrf_token %}
+    {% include "image/partials/delete_text.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=library">Cancel</a>{% if not refused %}<button type="submit" class="btn btn-danger">Delete image</button>{% endif %}</div>
+  </form>
+</div>
+{% endblock %}

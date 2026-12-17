@@ -1,0 +1,8 @@
+{% load ui %}{% modal "image-delete-modal" %}
+  <form method="post" action="{% url 'images:delete' image.pk %}" hx-post="{% url 'images:delete' image.pk %}" hx-swap="none" hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% modal_header "trash" tone="rose" title_id="image-delete-title" %}Delete {{ image.reference }}?{% modal_sub %}{% if not refused %}No template and no lab uses it. It is on no host.{% endif %}{% endmodal_header %}
+    <div class="modal-body">{% include "image/partials/delete_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>{% if not refused %}<button type="submit" class="btn btn-danger">Delete image</button>{% endif %}</div>
+  </form>
+{% endmodal %}

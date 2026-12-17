@@ -1,0 +1,18 @@
+{% load ui %}{% url 'images:list' as list_url %}
+{% include "image/partials/unfinished_uploads.html" %}
+{# The search, the vendor (its column folds under OS / model below 1600 px) and the update state; OS / model and source are column filters. #}
+<form class="ar-toolbar" id="{{ table.form }}" hx-get="{{ table.url }}" hx-target="{{ table.target }}" hx-swap="{{ table.swap }}" hx-trigger="input changed delay:200ms from:input[name=q], change from:select, submit" action="{{ table.page_url }}" method="get" novalidate>
+  <input type="hidden" name="tab" value="library">
+  <div class="search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ filters.search }}" placeholder="Search images" autocomplete="off" aria-label="Search images"></div>
+  {% advanced_select %}<select class="form-select" name="vendor" data-search-placeholder="Search a vendor..." aria-label="Vendor">
+    <option value="">All vendors</option>
+    {% for vendor in vendor_choices %}<option value="{{ vendor }}"{% if filters.vendor == vendor %} selected{% endif %}>{{ vendor }}</option>{% endfor %}
+  </select>{% endadvanced_select %}
+  <select class="form-select" name="update" aria-label="Update state">
+    <option value="">Any update state</option>
+    <option value="{{ UPDATE_AVAILABLE }}"{% if filters.update == UPDATE_AVAILABLE %} selected{% endif %}>Update available</option>
+  </select>
+  <a class="btn btn-ghost btn-sm" href="{{ table.clear_url }}" hx-get="{{ table.clear_url }}" hx-target="#tab-content" hx-push-url="true">Clear</a>
+</form>
+{# An upload added an image (upload_status.html sends image-added): the table, the KPI row and the Library count come back, with the query of the table. #}<div hidden hx-get="{{ table.current_url }}" hx-target="{{ table.target }}" hx-swap="{{ table.swap }}" hx-trigger="image-added from:body"></div>
+{% include "image/partials/table.html" %}

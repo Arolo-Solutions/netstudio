@@ -1,0 +1,11 @@
+{% load ui %}<tr class="p2-row" id="user-{{ u.pk }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% url 'accounts:user_edit' u.pk as edit_url %}<td><div class="p2-entity"><i>{{ u|initials }}</i><a class="p2-model" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container">{{ u.get_full_name|default:u.get_username }}</a>{% if not u.is_active %} <span class="badge badge--gray">Deactivated</span>{% endif %}</div>{% if u.email %}<div class="p2-desc">{{ u.email }}</div>{% endif %}</td>
+  <td>{% url 'accounts:user_role' u.pk as role_url %}<form class="tm-role" method="post" action="{{ role_url }}" hx-post="{{ role_url }}" hx-trigger="change" hx-target="#user-{{ u.pk }}" hx-swap="outerHTML">{% csrf_token %}
+    <select class="form-select form-select-sm" name="role" aria-label="Role of {{ u.get_full_name|default:u.get_username }}"{% if u.pk == me.pk %} disabled title="You cannot change your own role"{% endif %}>{% if not u.role %}<option value="" selected>No role</option>{% endif %}{% for value, label in role_choices %}<option value="{{ value }}"{% if u.role == value %} selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+    <noscript><button class="btn btn-sm btn-outline-secondary" type="submit">Save</button></noscript>
+  </form></td>
+  <td>{% for team in u.teams.all %}<span class="chip">{{ team.name }}</span> {% empty %}<span class="p2-muted">–</span>{% endfor %}</td>
+  <td class="p2-num">{{ u.owned_lab_count }}</td>
+  <td class="p2-muted"{% if u.last_login %} title="{{ u.last_login|local_datetime }}"{% endif %}>{{ u.last_login|day_time }}</td>
+  <td><div class="p2-actions"><a class="iconbtn" href="{{ edit_url }}" hx-get="{{ edit_url }}" hx-target="#modal-container" data-tip="Edit" aria-label="Open the account of {{ u.get_full_name|default:u.get_username }}">{% ic "edit" %}</a></div></td>
+</tr>

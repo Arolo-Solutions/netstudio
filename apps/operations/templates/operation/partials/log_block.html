@@ -1,0 +1,7 @@
+{% load ui operations %}{# Log of one operation in the activity; polled every 2 s while the operation runs. #}
+<div class="ns-oplog"{% if operation.is_active %} hx-get="{{ detail_url }}?part=log" hx-trigger="every 2s" hx-target="this" hx-ext="morph" hx-swap="morph:outerHTML"{% endif %}>
+  {% if operation.status == "failed" and operation.summary %}<div class="callout callout--danger ns-oplog__summary">{% ic "alert" %}<div><b>{{ operation|op_title }} failed</b><p>{{ operation.summary }}</p></div></div>{% endif %}
+  {% if operation.is_active %}{% include "operation/partials/steps.html" %}{% endif %}
+  <div class="detail-head">Log output</div>
+  {% include "operation/partials/log.html" %}
+</div>

@@ -1,0 +1,4 @@
+{% load operations %}{# Log of an operation: local time, then the line; colour from its level. Scrolled to the end. #}
+<pre class="ns-log" _="init set my scrollTop to my scrollHeight">{% for line in lines %}{% if line.time %}{{ line.time|log_time }} {% endif %}{% if line.level %}<span class="{{ line.level }}">{{ line.text }}</span>{% else %}{{ line.text }}{% endif %}
+{% empty %}No log line yet.
+{% endfor %}</pre>

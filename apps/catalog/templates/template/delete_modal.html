@@ -1,0 +1,8 @@
+{% load ui %}{% modal "template-delete-modal" %}
+  <form method="post" action="{% url 'templates:delete' template.pk %}" hx-post="{% url 'templates:delete' template.pk %}" hx-swap="none" hx-disabled-elt="find button">
+    {% csrf_token %}{% if from_page %}<input type="hidden" name="from_page" value="1">{% endif %}
+    {% modal_header "trash" tone="rose" %}Delete {{ template.name }}?{% modal_sub %}{% if usage.locked %}Used by {{ usage.reason }}.{% else %}No lab or stack uses it.{% endif %}{% endmodal_header %}
+    <div class="modal-body">{% include "template/partials/delete_text.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>{% if not usage.locked %}<button type="submit" class="btn btn-danger">Delete template</button>{% endif %}</div>
+  </form>
+{% endmodal %}

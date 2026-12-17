@@ -1,0 +1,9 @@
+{% load ui %}{# Versions tab of a Git pack: the versions read, the one shown, the labs that apply each; read another one. #}
+<section class="panel pg-versions" id="pack-versions">
+  <div class="phead"><h2>Versions read</h2><span class="ns-muted">{{ versions|length }}</span><span class="pk-group__fill"></span><span class="ns-muted pg-hint">A lab pins the version it applies, in its Packs tab.</span></div>
+  {% if versions %}<div class="p2-scroll-x"><table class="p2-table"><thead><tr><th>Commit</th><th>Names</th><th>Holds</th><th>Read</th><th>Applied by</th></tr></thead><tbody>
+  {% for item in versions %}{% with v=item.version %}<tr class="p2-row pg-vrow{% if v == shown %} is-shown{% endif %}"><td><a class="ns-mono" href="?tab=versions&amp;version={{ v.commit }}"{% if v == shown %} aria-current="true"{% endif %}>{{ v.commit|slice:":7" }}</a>{% if v == shown %} <span class="badge--blue">shown</span>{% endif %}</td><td>{% for name in v.refs %}<span class="pg-ref ns-mono">{{ name }}</span> {% empty %}<span class="ns-muted">no name</span>{% endfor %}</td><td class="ns-muted">{{ v.files.all|length }} file{{ v.files.all|length|pluralize }} · {{ v.step_count }} step{{ v.step_count|pluralize }}</td><td class="ns-muted">{{ v.read_at|local_date }}</td><td>{% for lab in item.labs %}<a href="{% url 'labs:detail' lab.pk %}?tab=packs">{{ lab.name }}</a>{% if not forloop.last %}, {% endif %}{% empty %}<span class="ns-muted">no lab</span>{% endfor %}</td></tr>{% endwith %}{% endfor %}
+  </tbody></table></div>
+  {% else %}<p class="ns-muted ct-none">No version read yet: read one below.</p>{% endif %}
+  {% include "pack/partials/git_read_form.html" %}
+</section>

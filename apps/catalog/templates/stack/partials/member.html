@@ -1,0 +1,48 @@
+{% comment %}One member card. Context: m (the row), i (its index, or __i__ in the template), app_templates, icon_choices.{% endcomment %}
+<details class="sf-member{% if m.has_error %} sf-member--error{% endif %}" data-member data-member-index="{{ i }}" data-row{% if open or m.has_error %} open{% endif %}>
+  <summary><span class="sf-chevron" aria-hidden="true"></span><span class="ns-mono sf-member-name" data-member-name>{{ m.key|default:"new member" }}</span><span class="badge--blue sf-web-badge"{% if not m.web %} hidden{% endif %}>web</span><small class="ns-mono sf-member-sub">{{ m.image|default:m.template }}</small><button class="sf-x sf-remove" type="button" data-row-remove aria-label="Remove the member">&times;</button></summary>
+  <div class="sf-member-body">
+    {# Parts of a member (stack-form.js shows one at a time; without the script they follow each other). #}
+    <div class="tabs sf-subtabs" role="tablist" aria-label="Parts of the member" data-subtabs hidden>
+      <button type="button" role="tab" class="tab" data-sub-target="general">General</button>
+      <button type="button" role="tab" class="tab" data-sub-target="env">Environment <span class="cnt" data-sub-count="env">{{ m.env|length }}</span></button>
+      <button type="button" role="tab" class="tab" data-sub-target="vol">Volumes <span class="cnt" data-sub-count="vol">{{ m.volumes|length }}</span></button>
+      <button type="button" role="tab" class="tab" data-sub-target="fwd">Ports <span class="cnt" data-sub-count="fwd">{{ m.forwards|length }}</span></button>
+      <button type="button" role="tab" class="tab" data-sub-target="file">Files <span class="cnt" data-sub-count="file">{{ m.files|length }}</span></button>
+      <button type="button" role="tab" class="tab" data-sub-target="adv">Advanced</button>
+    </div>
+    <div class="sf-grid" data-sub="general">
+      <div class="sf-f"><label for="m{{ i }}_key">Name</label><input class="form-control ns-mono" id="m{{ i }}_key" name="m{{ i }}_key" value="{{ m.key }}" autocomplete="off" data-key-input></div>
+      <div class="sf-f"><label for="m{{ i }}_template">Template</label><select class="form-select" id="m{{ i }}_template" name="m{{ i }}_template">{% for t in app_templates %}<option value="{{ t.slug }}"{% if t.slug == m.template %} selected{% endif %}>{{ t.name }}</option>{% empty %}<option value="{{ m.template }}">{{ m.template }}</option>{% endfor %}</select></div>
+      <div class="sf-f"><label for="m{{ i }}_icon">Icon on the map</label><select class="form-select" id="m{{ i }}_icon" name="m{{ i }}_icon">{% for value, label in icon_choices %}<option value="{{ value }}"{% if value == m.icon %} selected{% endif %}>{{ label }}</option>{% endfor %}</select></div>
+      <div class="sf-f sf-wide"><label for="m{{ i }}_image">Image <span class="ns-muted">(template default if none)</span></label><select class="form-select ns-mono" id="m{{ i }}_image" name="m{{ i }}_image" data-image-input><option value=""{% if not m.image %} selected{% endif %}>Template default</option>{% for ref in form.library %}<option value="{{ ref }}"{% if ref == m.image %} selected{% endif %}>{{ ref }}</option>{% endfor %}{% if m.image and m.image not in form.library %}<option value="{{ m.image }}" selected>{{ m.image }} (not in the library)</option>{% endif %}</select><div class="form-text">Only the images of the library. {% if not form.library %}The library has none yet. {% endif %}<a href="{% url 'images:list' %}" target="_blank" rel="noopener">Add an image</a> on the Images page, then reload this list.</div></div>
+      <div class="sf-f"><label for="m{{ i }}_cpu">CPU</label><input class="form-control" id="m{{ i }}_cpu" name="m{{ i }}_cpu" value="{{ m.cpu }}" inputmode="decimal" autocomplete="off"></div>
+      <div class="sf-f"><label for="m{{ i }}_memory_mb">Memory (MB)</label><input class="form-control" id="m{{ i }}_memory_mb" name="m{{ i }}_memory_mb" value="{{ m.memory_mb }}" inputmode="numeric" autocomplete="off"></div>
+      <div class="sf-f"><label for="m{{ i }}_wait_for">Starts after</label><input class="form-control ns-mono" id="m{{ i }}_wait_for" name="m{{ i }}_wait_for" value="{{ m.wait_for }}" placeholder="e.g. db, cache" autocomplete="off"></div>
+    </div>
+    <label class="sf-check" data-sub="general"><input type="radio" name="web" value="{{ i }}"{% if m.web %} checked{% endif %} data-web-radio> Web member: its port forward is the address of the tool</label>
+
+    <div class="sf-sect" data-sub="env"><span>Environment variables</span>
+      <div class="sf-pairs" data-pairs id="m{{ i }}-env">{% for k, v in m.env %}{% include "stack/partials/pair.html" with kname="env_k" vname="env_v" kph="NAME" vph="value or ${node:db}" %}{% endfor %}</div>
+      <button class="sf-add" type="button" data-row-add="pair-template-env" data-row-into="#m{{ i }}-env" data-row-index="{{ i }}">+ Variable</button></div>
+    <div class="sf-sect" data-sub="vol"><span>Volumes</span>
+      <div class="sf-pairs" data-pairs id="m{{ i }}-vol">{% for k, v in m.volumes %}{% include "stack/partials/pair.html" with kname="vol_n" vname="vol_p" kph="name" vph="/mount/path" %}{% endfor %}</div>
+      <button class="sf-add" type="button" data-row-add="pair-template-vol" data-row-into="#m{{ i }}-vol" data-row-index="{{ i }}">+ Volume</button></div>
+    <div class="sf-sect" data-sub="fwd"><span>Port forwards</span>
+      <div class="sf-pairs sf-fwd" data-pairs id="m{{ i }}-fwd">{% for f in m.forwards %}<div class="sf-pair sf-fwd-row" data-row><input class="form-control ns-mono" type="number" min="1" max="65535" name="m{{ i }}_fwd_port" value="{{ f.port }}" placeholder="e.g. 4030" aria-label="Port" autocomplete="off"><select class="form-select" name="m{{ i }}_fwd_proto" aria-label="Protocol"><option value="tcp"{% if f.protocol != "udp" %} selected{% endif %}>tcp</option><option value="udp"{% if f.protocol == "udp" %} selected{% endif %}>udp</option></select><input class="form-control" name="m{{ i }}_fwd_desc" value="{{ f.description }}" placeholder="e.g. HTTPS" aria-label="Description" autocomplete="off"><button class="sf-x" type="button" data-row-remove aria-label="Remove the line">&times;</button></div>{% endfor %}</div>
+      <button class="sf-add" type="button" data-row-add="pair-template-fwd" data-row-into="#m{{ i }}-fwd" data-row-index="{{ i }}">+ Port forward</button></div>
+    <div class="sf-sect" data-sub="file"><span>Files</span>
+      <div class="sf-pairs" data-pairs id="m{{ i }}-file">{% for k, v in m.files %}<div class="sf-pair sf-file" data-row><input class="form-control ns-mono" name="m{{ i }}_file_p" value="{{ k }}" placeholder="e.g. /path/in/container" aria-label="File path" autocomplete="off"><textarea class="form-control ns-mono" name="m{{ i }}_file_c" rows="3" placeholder="e.g. content" aria-label="File content" spellcheck="false">{{ v }}</textarea><button class="sf-x" type="button" data-row-remove aria-label="Remove the file">&times;</button></div>{% endfor %}</div>
+      <button class="sf-add" type="button" data-row-add="pair-template-file" data-row-into="#m{{ i }}-file" data-row-index="{{ i }}">+ File</button></div>
+
+    <details class="sf-more" data-sub="adv"><summary>More: commands, management network, advanced</summary>
+      <div class="sf-grid">
+        <div class="sf-f"><label for="m{{ i }}_entrypoint">Entrypoint</label><input class="form-control ns-mono" id="m{{ i }}_entrypoint" name="m{{ i }}_entrypoint" value="{{ m.entrypoint }}" autocomplete="off"></div>
+        <div class="sf-f"><label for="m{{ i }}_cmd">Cmd</label><input class="form-control ns-mono" id="m{{ i }}_cmd" name="m{{ i }}_cmd" value="{{ m.cmd }}" autocomplete="off"></div>
+      </div>
+      <div class="sf-f"><label for="m{{ i }}_exec">Exec <span class="ns-muted">(one command per line, run after the node starts)</span></label><textarea class="form-control ns-mono" id="m{{ i }}_exec" name="m{{ i }}_exec" rows="3" spellcheck="false">{{ m.exec }}</textarea></div>
+      <div class="sf-f"><label for="m{{ i }}_advanced">Advanced <span class="ns-muted">(healthcheck, sysctls and the other node Advanced settings, as YAML)</span></label><textarea class="form-control ns-mono" id="m{{ i }}_advanced" name="m{{ i }}_advanced" rows="5" spellcheck="false">{{ m.advanced }}</textarea></div>
+      <label class="sf-check"><input type="checkbox" name="m{{ i }}_mgmt"{% if m.mgmt %} checked{% endif %}> On the management network</label>
+    </details>
+  </div>
+</details>

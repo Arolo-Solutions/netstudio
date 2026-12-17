@@ -1,0 +1,39 @@
+{% load static ui %}<div class="ct-section" id="stack-section">
+  <h2>{% ic "layers" %}Stacks</h2>
+  <p class="ns-muted ct-none">Several apps dropped in a lab in one go, already wired (a Prelude Collector and its Postgres). Defined with a form.</p>
+  {% if stack_rows %}
+  <div class="p2-scroll-x"><table class="p2-table">
+    <thead><tr><th>Stack</th><th>Vendor</th><th>Members</th><th>Tool port</th><th>Login</th><th class="p2-num">Labs</th><th></th></tr></thead>
+    <tbody>
+    {% for row in stack_rows %}{% with s=row.stack %}
+      <tr class="p2-spacer"><td colspan="7"></td></tr>
+      <tr class="p2-row{% if not s.enabled %} ct-row-off{% endif %}" id="stack-{{ s.pk }}">
+        <td><span class="ct-stack-name"><img class="ct-stack-logo" src="{% static s.logo_static %}" alt=""><a
+ class="p2-model" href="{% url 'stacks:detail' s.pk %}">{{ s.name }}</a>{% if not s.enabled %} <span class="badge--gray">Disabled</span>{% endif %}</span>{% if s.description %}<div class="p2-desc">{{ s.description }}</div>{% endif %}</td>
+        <td class="p2-muted">{{ s.vendor }}</td>
+        <td>{% for member in s.members %}<span class="chip ns-mono">{{ member.key }}</span> {% endfor %}</td>
+        <td class="p2-mono p2-muted">{% if s.web %}{{ s.web }}{% for f in row.web_forwards %} {{ f.port }}/{{ f.protocol }}{% endfor %}{% else %}none{% endif %}</td>
+        <td class="p2-mono p2-muted ns-nowrap">{{ s.login_hint|default:"none" }}</td>
+        <td class="p2-num">{{ row.usage.lab_count }}</td>
+        <td><div class="p2-actions">
+          <a class="iconbtn" href="{% url 'stacks:detail' s.pk %}" data-tip="Edit" aria-label="Edit {{ s.name }}">{% ic "edit" %}</a>
+          {% if s.enabled %}
+          <form method="post" action="{% url 'stacks:disable' s.pk %}" hx-post="{% url 'stacks:disable' s.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="iconbtn" type="submit" data-tip="Disable" aria-label="Disable {{ s.name }}">{% ic "eye" %}</button></form>
+          {% else %}
+          <form method="post" action="{% url 'stacks:enable' s.pk %}" hx-post="{% url 'stacks:enable' s.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="iconbtn" type="submit" data-tip="Enable" aria-label="Enable {{ s.name }}">{% ic "check" %}</button></form>
+          {% endif %}
+          {% if row.usage.lab_count %}
+          <button class="iconbtn ct-disabled" type="button" aria-disabled="true" data-tip="Used by {{ row.usage.lab_count }} lab{{ row.usage.lab_count|pluralize }}: disable it instead" aria-label="{{ s.name }} cannot be deleted">{% ic "trash" %}</button>
+          {% else %}
+          {% url 'stacks:delete' s.pk as delete_url %}<a class="iconbtn danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container" data-tip="Delete" aria-label="Delete {{ s.name }}">{% ic "trash" %}</a>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  {% if is_filtered %}{% url 'templates:list' as clear_url %}<div class="panel">{% include "shell/partials/no_match.html" with what="stack" %}</div>
+  {% else %}<div class="panel"><div class="empty">{% ic "layers" %}<h3>No stack yet</h3><p>A stack is a set of apps dropped together on a lab, with their settings and provisioning steps.</p></div></div>{% endif %}
+  {% endif %}
+</div>

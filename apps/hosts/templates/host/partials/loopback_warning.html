@@ -1,0 +1,2 @@
+{% load ui %}{# NETSTUDIO_PUBLIC_URL on a loopback address: no host can run the commands below. #}
+{% if loopback_host %}<div class="callout callout--warning hs-callout-gap" id="loopback-warning" role="alert">{% ic "alert" %}<div><b>Hosts cannot reach {{ loopback_host }}</b><p>The commands below point at <code>{{ loopback_host }}</code>, the host's own address. Set <code>NETSTUDIO_PUBLIC_URL</code> to an address the host can reach (in development: the overlay address of the Mac) and restart NetStudio.</p></div></div>{% endif %}

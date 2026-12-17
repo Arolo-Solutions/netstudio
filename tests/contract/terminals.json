@@ -1,0 +1,719 @@
+{
+  "name": "terminals",
+  "description": "Web terminal relay: a terminal.session job (payload with the password opened only in the answer to the daemon) runs on the daemon while the terminal is open; every session of the host goes through one long-poll, POST /terminals/poll (wait 0 to 20 s: input after input_seq, the size the browser shows, close with the reason; unlisted: sessions claimed and not listed yet) and POST /terminals/output (numbered chunks, base64, stored once; state open with the host key; the answer acknowledges seq and says close). The job result (reason, duration, bytes, host key, prompt) ends the session.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41,
+    "session_id": 5
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "a user opens a terminal on r1",
+      "server": "open_terminal",
+      "lab": "dc",
+      "node": "r1",
+      "address": "172.20.20.3",
+      "capture": "job_id",
+      "capture_session": "session_id"
+    },
+    {
+      "name": "the long-poll gives the terminal job, its password opened",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/jobs/next?wait=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "terminal.session",
+          "payload": {
+            "session_id": 5,
+            "method": "ssh",
+            "lab": "dc",
+            "node": "r1",
+            "kind": "nokia_srlinux",
+            "container": "clab-dc-r1",
+            "container_id": "c-r1",
+            "address": "172.20.20.3",
+            "port": 22,
+            "username": "admin",
+            "known_host_key": "",
+            "cols": 80,
+            "rows": 24,
+            "max_seconds": 14460,
+            "connect_seconds": 30,
+            "password": "NokiaSrl1!"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 0,
+          "status": "queued"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.session_id": "integer"
+      }
+    },
+    {
+      "name": "claim the terminal job",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "terminal.session",
+          "payload": {
+            "session_id": 5,
+            "method": "ssh",
+            "lab": "dc",
+            "node": "r1",
+            "kind": "nokia_srlinux",
+            "container": "clab-dc-r1",
+            "container_id": "c-r1",
+            "address": "172.20.20.3",
+            "port": 22,
+            "username": "admin",
+            "known_host_key": "",
+            "cols": 80,
+            "rows": 24,
+            "max_seconds": 14460,
+            "connect_seconds": 30,
+            "password": "NokiaSrl1!"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.session_id": "integer"
+      }
+    },
+    {
+      "name": "a poll that does not list it yet is told to",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/poll",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wait": 0,
+          "sessions": []
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [],
+          "unlisted": [
+            5
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.unlisted": "any"
+      }
+    },
+    {
+      "name": "the daemon lists the session: nothing new",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/poll",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wait": 0,
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "input_seq": 0,
+              "cols": 80,
+              "rows": 24
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": []
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "the shell is open: state, host key and the banner",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/output",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "seq": 1,
+              "data": "V2VsY29tZQ0KQTphZG1pbkByMSMg",
+              "state": "open",
+              "host_key": "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8"
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "seq": 1,
+              "close": false
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "the user types show version",
+      "server": "terminal_input",
+      "session": "${session_id}",
+      "data": "show version\r"
+    },
+    {
+      "name": "the poll gives the input",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/poll",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wait": 0,
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "input_seq": 0,
+              "cols": 80,
+              "rows": 24
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "input": [
+                {
+                  "seq": 1,
+                  "data": "c2hvdyB2ZXJzaW9uDQ=="
+                }
+              ],
+              "cols": 80,
+              "rows": 24,
+              "close": false
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "the answer, a call sent again is stored once",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/output",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "seq": 2,
+              "data": "c2hvdyB2ZXJzaW9uDQpTUiBMaW51eCAyNS43LjENCkE6YWRtaW5AcjEjIA=="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "seq": 2,
+              "close": false
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "sent again after a lost answer",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/output",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "seq": 2,
+              "data": "c2hvdyB2ZXJzaW9uDQpTUiBMaW51eCAyNS43LjENCkE6YWRtaW5AcjEjIA=="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "seq": 2,
+              "close": false
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "the user closes the terminal",
+      "server": "terminal_close",
+      "session": "${session_id}"
+    },
+    {
+      "name": "the poll says close, with the reason",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/poll",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wait": 0,
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "input_seq": 1,
+              "cols": 80,
+              "rows": 24
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "input": [],
+              "cols": 80,
+              "rows": 24,
+              "close": true,
+              "reason": "closed by the user"
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "the last output, answered with the close",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/output",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "seq": 3,
+              "data": "YnllDQo="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "seq": 3,
+              "close": true,
+              "reason": "closed by the user"
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "the result of the job ends the session",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "reason": "closed by the user",
+            "duration_seconds": 42,
+            "bytes_in": 13,
+            "bytes_out": 61,
+            "host_key": "SHA256:nThbg6kXUpJWGl7E1IGOCspRomTxdCARLviKw6E5SY8",
+            "prompt": "A:admin@r1#"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "terminal.session",
+          "payload": {
+            "session_id": 5,
+            "method": "ssh",
+            "lab": "dc",
+            "node": "r1",
+            "kind": "nokia_srlinux",
+            "container": "clab-dc-r1",
+            "container_id": "c-r1",
+            "address": "172.20.20.3",
+            "port": 22,
+            "username": "admin",
+            "known_host_key": "",
+            "cols": 80,
+            "rows": 24,
+            "max_seconds": 14460,
+            "connect_seconds": 30,
+            "password": "NokiaSrl1!"
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.session_id": "integer"
+      }
+    },
+    {
+      "name": "a session that is over is closed with nothing of it",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/poll",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wait": 0,
+          "sessions": [
+            {
+              "id": "${session_id}",
+              "input_seq": 1,
+              "cols": 80,
+              "rows": 24
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 5,
+              "input": [],
+              "cols": 80,
+              "rows": 24,
+              "close": true,
+              "reason": "the session is over"
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.sessions.0.id": "integer"
+      }
+    },
+    {
+      "name": "output of a session NetStudio does not know",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/output",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 999999,
+              "seq": 4,
+              "data": "eA=="
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "sessions": [
+            {
+              "id": 999999,
+              "seq": 4,
+              "close": true,
+              "reason": "the session is over"
+            }
+          ]
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "a wait over 20 s is refused",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/terminals/poll",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "wait": 30,
+          "sessions": []
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "bad_request",
+          "message": "'wait' must be an integer from 0 to 20."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    }
+  ]
+}

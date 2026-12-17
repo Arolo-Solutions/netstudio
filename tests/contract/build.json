@@ -1,0 +1,543 @@
+{
+  "name": "build",
+  "description": "Image build from a vrnetlab recipe: image.build carries the recipe archive NetStudio exported at the commit (the host never talks to the Git server), the vendor file with its SHA-256 and the name the Makefile expects, the make target, the reference make produces and the library reference, the time limit and the free disk asked. The daemon downloads both files from /daemon/v1/builds/<id>/ (Range resumes), sends the docker save archive back in chunks (POST then PUT ?offset=N, 409 with the state at another offset), then posts the result. Only the daemon of the build host, while it holds the job, reaches these files. Every key is new; result keys are optional for NetStudio.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41,
+    "build_id": 5
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "an administrator builds FortiGate 7.6.7 on the host (image.build queued)",
+      "server": "queue_build",
+      "recipe": "fortinet/fortigate",
+      "commit": "3f6c2a9e1b7d4c8a0e5f9b2d6a1c7e3f8b4d0a92",
+      "vendor_name": "fortios.qcow2",
+      "vendor_size": 1000,
+      "recipe_size": 10240,
+      "version": "7.6.7",
+      "disk_name": "fortios-v7.6.7.qcow2",
+      "target_reference": "vrnetlab/fortinet_fortigate:7.6.7",
+      "capture": "job_id",
+      "capture_build": "build_id"
+    },
+    {
+      "name": "long-poll returns the image.build job",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/jobs/next?wait=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "image.build",
+          "payload": {
+            "build_id": 5,
+            "recipe": {
+              "url": "https://netstudio.example.com/daemon/v1/builds/5/recipe",
+              "commit": "3f6c2a9e1b7d4c8a0e5f9b2d6a1c7e3f8b4d0a92",
+              "path": "fortinet/fortigate",
+              "size_bytes": 10240
+            },
+            "vendor_file": {
+              "url": "https://netstudio.example.com/daemon/v1/builds/5/vendor-file",
+              "name": "fortios.qcow2",
+              "size_bytes": 1000,
+              "sha256": "dfacc21aae3e1d2f6e8bf85ed6dfc9b80ce7d642836a2745387d2aa853799bb5",
+              "disk_pattern": "*.qcow2",
+              "disk_name": "fortios-v7.6.7.qcow2",
+              "max_disk_bytes": 21474836480
+            },
+            "make_target": "docker-image",
+            "version": "7.6.7",
+            "built_reference": "vrnetlab/fortinet_fortios:7.6.7",
+            "image_glob": "vrnetlab/*:*",
+            "target_reference": "vrnetlab/fortinet_fortigate:7.6.7",
+            "kvm_required": false,
+            "upload_url": "https://netstudio.example.com/daemon/v1/builds/5/archive",
+            "timeout_seconds": 7200,
+            "min_free_bytes": 3000,
+            "keep_on_host": false
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 0,
+          "status": "queued"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.build_id": "integer",
+        "body.payload.recipe.url": "string",
+        "body.payload.vendor_file.url": "string",
+        "body.payload.upload_url": "string"
+      }
+    },
+    {
+      "name": "claim the build",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/claim",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "image.build",
+          "payload": {
+            "build_id": 5,
+            "recipe": {
+              "url": "https://netstudio.example.com/daemon/v1/builds/5/recipe",
+              "commit": "3f6c2a9e1b7d4c8a0e5f9b2d6a1c7e3f8b4d0a92",
+              "path": "fortinet/fortigate",
+              "size_bytes": 10240
+            },
+            "vendor_file": {
+              "url": "https://netstudio.example.com/daemon/v1/builds/5/vendor-file",
+              "name": "fortios.qcow2",
+              "size_bytes": 1000,
+              "sha256": "dfacc21aae3e1d2f6e8bf85ed6dfc9b80ce7d642836a2745387d2aa853799bb5",
+              "disk_pattern": "*.qcow2",
+              "disk_name": "fortios-v7.6.7.qcow2",
+              "max_disk_bytes": 21474836480
+            },
+            "make_target": "docker-image",
+            "version": "7.6.7",
+            "built_reference": "vrnetlab/fortinet_fortios:7.6.7",
+            "image_glob": "vrnetlab/*:*",
+            "target_reference": "vrnetlab/fortinet_fortigate:7.6.7",
+            "kvm_required": false,
+            "upload_url": "https://netstudio.example.com/daemon/v1/builds/5/archive",
+            "timeout_seconds": 7200,
+            "min_free_bytes": 3000,
+            "keep_on_host": false
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "claimed"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.build_id": "integer",
+        "body.payload.recipe.url": "string",
+        "body.payload.vendor_file.url": "string",
+        "body.payload.upload_url": "string"
+      }
+    },
+    {
+      "name": "download the recipe repository archive (git archive at the commit)",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": false
+      },
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/builds/${build_id}/recipe",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/x-tar",
+          "Content-Length": "10240",
+          "Accept-Ranges": "bytes"
+        },
+        "body_length": 10240
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "recipe through Caddy: X-Accel-Redirect into the build folder",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": true
+      },
+      "side": "django",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/builds/${build_id}/recipe",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "X-Accel-Redirect": "/_protected/images/.builds/5/recipe.tar"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "headers.X-Accel-Redirect": "string"
+      }
+    },
+    {
+      "name": "resume the download of the vendor file with Range",
+      "settings": {
+        "IMAGE_ACCEL_REDIRECT": false
+      },
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/builds/${build_id}/vendor-file",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Range": "bytes=400-"
+        }
+      },
+      "response": {
+        "status": 206,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Range": "bytes 400-999/1000",
+          "Content-Length": "600",
+          "Accept-Ranges": "bytes"
+        },
+        "body_length": 600
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "start the upload of the built archive",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/builds/${build_id}/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "size_bytes": 81
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 9,
+          "size_bytes": 81,
+          "received_bytes": 0,
+          "chunk_size": 67108864,
+          "status": "receiving",
+          "status_message": ""
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer"
+      }
+    },
+    {
+      "name": "asked again (daemon restart): the same upload, nothing received yet",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/builds/${build_id}/archive",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "size_bytes": 81
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 9,
+          "size_bytes": 81,
+          "received_bytes": 0,
+          "chunk_size": 67108864,
+          "status": "receiving",
+          "status_message": ""
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer"
+      }
+    },
+    {
+      "name": "send the archive (one chunk, raw body)",
+      "request": {
+        "method": "PUT",
+        "path": "/daemon/v1/builds/${build_id}/archive?offset=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/octet-stream"
+        },
+        "body": "docker save output of vrnetlab/fortinet_fortigate:7.6.7, the archive in one chunk"
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 9,
+          "size_bytes": 81,
+          "received_bytes": 81,
+          "chunk_size": 67108864,
+          "status": "verifying",
+          "status_message": ""
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer"
+      }
+    },
+    {
+      "name": "a chunk sent again once the archive is whole: 409 with the state",
+      "request": {
+        "method": "PUT",
+        "path": "/daemon/v1/builds/${build_id}/archive?offset=0",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/octet-stream"
+        },
+        "body": "docker save output of vrnetlab/fortinet_fortigate:7.6.7, the archive in one chunk"
+      },
+      "response": {
+        "status": 409,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "offset_conflict",
+          "message": "Send the chunk at received_bytes.",
+          "id": 9,
+          "size_bytes": 81,
+          "received_bytes": 81,
+          "chunk_size": 67108864,
+          "status": "verifying",
+          "status_message": ""
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer"
+      }
+    },
+    {
+      "name": "post the result: built, sent, removed from the host",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/jobs/${job_id}/result",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "status": "succeeded",
+          "result": {
+            "reference": "vrnetlab/fortinet_fortigate:7.6.7",
+            "built_reference": "vrnetlab/fortinet_fortios:7.6.7",
+            "image_id": "sha256:abababababababababababababababababababababababababababababababab",
+            "archive_bytes": 81,
+            "kept_on_host": false,
+            "log_tail": [
+              "make: docker build -t vrnetlab/fortinet_fortios:7.6.7 .",
+              "make: done"
+            ]
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "id": 41,
+          "type": "image.build",
+          "payload": {
+            "build_id": 5,
+            "recipe": {
+              "url": "https://netstudio.example.com/daemon/v1/builds/5/recipe",
+              "commit": "3f6c2a9e1b7d4c8a0e5f9b2d6a1c7e3f8b4d0a92",
+              "path": "fortinet/fortigate",
+              "size_bytes": 10240
+            },
+            "vendor_file": {
+              "url": "https://netstudio.example.com/daemon/v1/builds/5/vendor-file",
+              "name": "fortios.qcow2",
+              "size_bytes": 1000,
+              "sha256": "dfacc21aae3e1d2f6e8bf85ed6dfc9b80ce7d642836a2745387d2aa853799bb5",
+              "disk_pattern": "*.qcow2",
+              "disk_name": "fortios-v7.6.7.qcow2",
+              "max_disk_bytes": 21474836480
+            },
+            "make_target": "docker-image",
+            "version": "7.6.7",
+            "built_reference": "vrnetlab/fortinet_fortios:7.6.7",
+            "image_glob": "vrnetlab/*:*",
+            "target_reference": "vrnetlab/fortinet_fortigate:7.6.7",
+            "kvm_required": false,
+            "upload_url": "https://netstudio.example.com/daemon/v1/builds/5/archive",
+            "timeout_seconds": 7200,
+            "min_free_bytes": 3000,
+            "keep_on_host": false
+          },
+          "operation_id": 12,
+          "sequence": 0,
+          "attempt": 1,
+          "status": "succeeded"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.id": "integer",
+        "body.operation_id": "integer",
+        "body.payload.build_id": "integer",
+        "body.payload.recipe.url": "string",
+        "body.payload.vendor_file.url": "string",
+        "body.payload.upload_url": "string"
+      }
+    },
+    {
+      "name": "the files of the build are no longer served once its job ended",
+      "request": {
+        "method": "GET",
+        "path": "/daemon/v1/builds/${build_id}/recipe",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}"
+        }
+      },
+      "response": {
+        "status": 404,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "build_not_found",
+          "message": "No build of this host is running with this id."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    }
+  ]
+}

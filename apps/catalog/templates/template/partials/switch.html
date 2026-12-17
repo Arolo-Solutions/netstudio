@@ -1,0 +1,1 @@
+<label class="form-check form-switch" for="{{ field.id_for_label }}">{{ field }}{{ field.label }}{% if field.name in marks %} {% include "template/partials/kind_mark.html" %}{% endif %}{% if note %} <span class="ns-muted">{{ note }}</span>{% endif %}</label>{% for error in field.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}

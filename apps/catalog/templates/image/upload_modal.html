@@ -1,0 +1,8 @@
+{% load ui %}{% modal "upload-modal" %}
+  {% modal_header "upload" %}Upload an image archive{% modal_sub %}For vendor images that are not on a public registry: cEOS, XRd, vrnetlab builds.{% endmodal_header %}
+  <div class="modal-body">{% include "image/partials/upload_fields.html" %}</div>
+  <div class="modal-footer">
+    <button type="button" class="btn btn-outline-secondary" data-upload-cancel data-idle-label="Close">Close</button>
+    <button type="button" class="btn btn-primary" data-upload-background disabled hidden>Continue in background</button>
+  </div>
+{% endmodal %}

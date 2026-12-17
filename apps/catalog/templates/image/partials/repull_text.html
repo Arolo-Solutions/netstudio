@@ -1,0 +1,7 @@
+{% load ui %}<dl class="dl dl--stack">
+  <dt>In the library</dt><dd>image id <code>{{ image.short_id|default:"-" }}</code>{% if image.manifest_digest %} · manifest digest <code>{{ image.short_manifest_digest }}</code>{% endif %} · pulled {{ image.created_at|local_date }}</dd>
+  <dt>In the registry</dt><dd>{% if image.remote_digest and image.checked_at %}manifest digest <code>{{ image.short_remote_digest }}</code> · checked {{ image.checked_at|local_datetime }}{% else %}<span class="ns-muted">not checked yet</span>{% endif %}</dd>
+  <dt>Used by</dt><dd>{% if usage.total %}{{ usage.total }} template{{ usage.total|pluralize }} or lab{{ usage.total|pluralize }}, {{ usage.deployed_labs }} of them deployed{% else %}no template and no lab{% endif %}</dd>
+</dl>
+{% if can_repull %}<p class="ns-gap">The new copy replaces the old one in the library. Labs use it from their next start; deployed labs keep running on the old copy, which is removed from a host once no deployed lab uses it.</p>
+{% else %}<div class="callout callout--warning">{% ic "alert" %}<div><b>Cannot be pulled again</b><p>{% if not image.registry %}The registry of this image was deleted: declare it again to pull the image.{% else %}Only the live copy of an image pulled from a registry can be pulled again.{% endif %}</p></div></div>{% endif %}

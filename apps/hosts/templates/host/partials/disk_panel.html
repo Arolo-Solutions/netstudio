@@ -1,0 +1,9 @@
+{% load ui operations %}{# Disk panel of the Overview tab: use, the warning above 85 %, Free disk space, the last prune. #}
+<div class="panel ns-gap" id="host-disk">
+  <div class="phead"><h2>Disk</h2><span class="spacer"></span><a class="btn btn-sm btn-outline-secondary" href="{% url 'hosts:prune' host.pk %}" hx-get="{% url 'hosts:prune' host.pk %}" hx-target="#modal-container">{% ic "trash" %}Free disk space</a></div>
+  <div class="hs-disk">
+    <div>{% if facts.disk %}{% include "host/partials/meter.html" with usage=facts.disk label="Used" %}<p class="ns-muted ns-small hs-disk__free">{{ facts.disk_free_gb }} GB free on the disk of Docker's data{% if facts.disk.percent > disk_warn_percent %}: <b class="hs-warn">above {{ disk_warn_percent }} %</b>{% endif %}.</p>{% else %}<p class="ns-muted">The daemon did not report the disk yet.</p>{% endif %}</div>
+    <div class="hs-disk__last">{% if last_prune %}<span class="ns-muted ns-small">Last freed {{ last_prune.created_at|ago }}</span><div class="hs-disk__op">{% result_badge last_prune %} {{ last_prune|op_title }}</div>{% else %}<span class="ns-muted ns-small">Images, build cache and stopped containers can fill the disk: free them here.</span>{% endif %}
+      <a class="p2-link ns-small" href="{% url 'operations:activity' %}?target=host&amp;q={{ host.name|urlencode }}">Host activity</a></div>
+  </div>
+</div>

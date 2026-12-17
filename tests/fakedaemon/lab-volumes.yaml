@@ -1,0 +1,37 @@
+# Volumes and lab deletion on a fake host, results shaped as tests/contract/labs.json:
+# answers the jobs of the one-app lab (app1, volumes data and logs) of
+# apps/operations/tests/test_e2e_volumes.py. Start, stop, clear data, remove logs from the
+# topology (6 jobs), then 4 s without any call (the host goes offline while the lab deletion is
+# asked), then the daemon loop: the deletion runs when the host is back.
+name: lab-volumes
+jobs:
+  host.facts:
+    result: report
+  images.ensure:
+    result: {images: [{id: "${payload.images.0.id}", status: present}]}
+  lab.deploy:
+    log: ["containerlab deploy ${payload.name}"]
+    result:
+      nodes:
+        - {name: app1, container_id: c-app1, state: running}
+      volumes:
+        - {id: "${payload.volumes.0.id}", docker_name: "${payload.volumes.0.docker_name}", status: created}
+        - {id: "${payload.volumes.1.id}", docker_name: "${payload.volumes.1.docker_name}", status: created}
+  lab.inspect:
+    result:
+      nodes:
+        - {name: app1, container_id: c-app1, state: running}
+  lab.destroy:
+    log: ["containerlab destroy ${payload.name}"]
+    result: {ok: true, leftovers: []}
+  volumes.remove:
+    log: ["docker volume rm ${payload.volumes.0.docker_name}"]
+    result:
+      volumes:
+        - {docker_name: "${payload.volumes.0.docker_name}", status: removed}
+steps:
+  - enroll: {}
+  - heartbeat: {expect_host_status: online}
+  - jobs: {count: 6, timeout: 60}
+  - sleep: {seconds: 4}
+  - serve: {}

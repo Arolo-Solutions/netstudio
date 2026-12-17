@@ -1,0 +1,4 @@
+{% comment %}The steps of a pack, one block per stack it sets up (steps_readonly.sections): a Git pack page, the folder preview of a pack source.{% endcomment %}{% for section in sections %}<div class="ps-section" data-stack="{{ section.slug }}">
+  <h3 class="ps-section__head">{{ section.name }} <span class="ns-muted">· {{ section.count }} step{{ section.count|pluralize }}</span></h3>
+  {% if section.count %}{% include "pack/partials/steps_readonly.html" with steps_rows=section.rows steps_count=section.count %}{% else %}<p class="ns-muted">No step for this stack.</p>{% endif %}
+</div>{% empty %}<p class="ns-muted">No step.</p>{% endfor %}

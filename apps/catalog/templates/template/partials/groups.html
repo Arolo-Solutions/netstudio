@@ -1,0 +1,51 @@
+{% load ui catalog_ui %}<div id="template-groups"{% if oob %} hx-swap-oob="true"{% endif %}>
+{% if is_empty %}
+  {% if is_filtered %}
+  {% url 'templates:list' as clear_url %}<div class="panel ct-section">{% include "shell/partials/no_match.html" with what="template" %}</div>
+  {% else %}
+  <div class="panel ct-section"><div class="empty">{% ic "box" %}<h3>No templates yet</h3><p>A template is what one makes of an image: containerlab kind, interfaces, resources and defaults. Users drop it in their labs from the studio palette, where it becomes a node.</p></div></div>
+  {% endif %}
+{% else %}
+{% for group in groups %}
+<div class="ct-section">
+  <h2>{% ic group.icon %}{{ group.title }}</h2>
+  {% if group.rows %}
+  <div class="p2-scroll-x"><table class="p2-table ct-tpl-table{% if has_access %} ct-tpl-table--access{% endif %}">
+    <thead><tr><th>Template</th><th>Image</th><th>Interfaces</th><th>Resources</th><th>Forwards</th><th>Config</th>{% if has_access %}<th>Access</th>{% endif %}<th class="p2-num">Labs</th><th></th></tr></thead>
+    <tbody>
+    {% for row in group.rows %}{% with t=row.template %}
+      <tr class="p2-spacer"><td colspan="{% if has_access %}9{% else %}8{% endif %}"></td></tr>
+      <tr class="p2-row{% if not t.enabled %} ct-row-off{% endif %}" id="template-{{ t.pk }}">
+        <td><a class="p2-model" href="{% url 'templates:detail' t.pk %}">{{ t.name }}</a>{% if not t.enabled %} <span class="badge--gray">Disabled</span>{% endif %}<div class="p2-desc ns-nowrap">{{ t.vendor }} · <span class="ns-mono">{{ t.kind }}</span></div></td>
+        <td class="p2-mono p2-muted">{% if t.default_image %}{{ t.default_image|image_ref }}{% else %}<span class="badge--amber" title="Upload the image or pull it from your registry, then choose it in the template">No image yet</span>{% endif %}</td>
+        <td class="p2-mono ns-nowrap">{{ t.if_pattern }} <span class="p2-muted">× {{ t.if_max }}{% if t.if_start != 1 %} from {{ t.if_start }}{% endif %}</span></td>
+        <td class="p2-muted ns-nowrap">{{ t.cpu_display }} vCPU · {{ t.memory_display }} GB</td>
+        <td>{% for service in t.services.all %}<span class="chip" title="{{ service }}{% if not service.default_on %}, off by default{% endif %}">{{ service.get_service_display }}</span> {% endfor %}{% for forward in t.port_forwards.all %}<span class="chip ns-mono">{{ forward }}</span> {% endfor %}{% if not t.services.all and not t.port_forwards.all %}<span class="ns-muted">none</span>{% endif %}</td>
+        <td>{% if t.config_extraction %}<span class="badge--green">Extract</span>{% else %}<span class="badge--gray">None</span>{% endif %}</td>
+        {% if has_access %}<td>{% if row.access is None %}<span class="p2-muted">Everyone</span>{% else %}{% for icon, name in row.access|slice:":3" %}<span class="chip">{% ic icon %}{{ name }}</span> {% empty %}<span class="p2-muted">Administrators</span>{% endfor %}{% if row.access|length > 3 %}<span class="p2-muted" title="{% for icon, name in row.access|slice:"3:" %}{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}">+{{ row.access|slice:"3:"|length }}</span>{% endif %}{% endif %}</td>{% endif %}
+        <td class="p2-num">{{ row.usage.lab_count }}</td>
+        <td><div class="p2-actions">
+          <a class="iconbtn" href="{% url 'templates:detail' t.pk %}" data-tip="Edit" aria-label="Edit {{ t.name }}">{% ic "edit" %}</a>
+          {% if t.enabled %}
+            {% url 'templates:disable' t.pk as disable_url %}<a class="iconbtn" href="{{ disable_url }}" hx-get="{{ disable_url }}" hx-target="#modal-container" data-tip="Disable" aria-label="Disable {{ t.name }}">{% ic "eye" %}</a>
+          {% else %}
+            <form method="post" action="{% url 'templates:enable' t.pk %}" hx-post="{% url 'templates:enable' t.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<button class="iconbtn" type="submit" data-tip="Enable" aria-label="Enable {{ t.name }}">{% ic "check" %}</button></form>
+          {% endif %}
+          {% if row.usage.locked %}
+            <button class="iconbtn ct-disabled" type="button" aria-disabled="true" data-tip="Used by {{ row.usage.reason }}: disable it instead" aria-label="{{ t.name }} cannot be deleted">{% ic "trash" %}</button>
+          {% else %}
+            {% url 'templates:delete' t.pk as delete_url %}<a class="iconbtn danger" href="{{ delete_url }}" hx-get="{{ delete_url }}" hx-target="#modal-container" data-tip="Delete" aria-label="Delete {{ t.name }}">{% ic "trash" %}</a>
+          {% endif %}
+        </div></td>
+      </tr>
+    {% endwith %}{% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <p class="ns-muted ct-none">{% if is_filtered %}No template of this category matches.{% else %}No template in this category.{% endif %}</p>
+  {% endif %}
+</div>
+{% endfor %}
+{% endif %}
+{% include "stack/partials/section.html" %}
+</div>

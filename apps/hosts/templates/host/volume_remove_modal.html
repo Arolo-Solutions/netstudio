@@ -1,0 +1,9 @@
+{% load ui %}{% url 'hosts:volume-remove' host.pk orphan.name as remove_url %}{% modal "m-volume-remove" %}
+  {% modal_header "trash" tone="rose" sub_cls="ns-mono" %}Remove the orphan volume?{% modal_sub %}{{ orphan.name }} · {{ host.name }}{% endmodal_header %}
+  <form method="post" action="{{ remove_url }}" hx-post="{{ remove_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body"><p>The daemon deletes the volume and its {% if orphan.size_bytes is not None %}<b>{{ orphan.size_bytes|filesizeformat }}</b> of {% endif %}data from Docker on the host. No lab of NetStudio uses it. This cannot be undone.</p>
+      {% if refused %}<div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The volume cannot be removed</b><p>{{ refused }}</p></div></div>{% endif %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit"{% if refused %} disabled{% endif %}>{% ic "trash" %}Remove</button></div>
+  </form>
+{% endmodal %}

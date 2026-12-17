@@ -1,0 +1,7 @@
+{% load ui %}{# The host of a deployed lab is offline: why the state reads Unknown, since when, and the last state NetStudio knew. Shown instead of the degraded callout, whose "not running" would point at the wrong cause. #}<div class="callout callout--warning mb-3" id="host-offline-callout">
+  {% ic "wifi-off" %}
+  <div>{% with host=lab.host %}
+    <b>Host {{ host.name }} is offline{% if host.last_seen_at %} since {{ host.last_seen_at|clock_time }} ({{ host.last_seen_at|ago }}){% endif %}: the lab state is unknown</b>
+    <p>Last known state: {{ lab.get_state_display|lower }}. The nodes may still run on the host: NetStudio shows their state again as soon as the daemon of {{ host.name }} reports.{% if can_write %} Force stop marks the lab stopped now; the host is cleaned when it comes back.{% endif %}</p>
+  {% endwith %}</div>
+</div>

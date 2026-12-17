@@ -1,0 +1,17 @@
+{% load ui %}{# Web app setting of a port forward (issue #4): applies at once, the lab gateway follows after the commit. No access check on the gateway: the app's own login is the only barrier. #}{% modal "m-forward-web" %}
+  {% modal_header "link" %}{{ rule.node.name }} · {{ rule.node_port }}/{{ rule.protocol }}{% modal_sub %}Applies at once: no restart, the gateway follows in a few seconds.{% endmodal_header %}
+  <form novalidate method="post" action="{% url 'labs:forward-web' lab.pk rule.pk %}" hx-post="{% url 'labs:forward-web' lab.pk rule.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}<input type="hidden" name="next" value="{{ next }}">
+    <div class="modal-body">
+      {% if rule.protocol != "tcp" %}<p class="ns-muted">A UDP port is never a web app: the gateway publishes TCP ports only.</p>{% else %}
+      <fieldset{% if error %} aria-describedby="fw-web-error"{% endif %}><legend class="form-label">Web app</legend>
+        <div class="ar-choice">
+          {% for value, label in choices %}<label><input type="radio" name="web" value="{{ value }}"{% if rule.web == value %} checked{% endif %}{% if error %} aria-invalid="true"{% endif %}><div><b>{{ label }}</b><small>{% if value == "none" %}No gateway address.{% elif address %}{{ address }}{% if value == "https" %} · the app's own certificate is not checked{% endif %}{% else %}No address: its name is used by another forward of this lab.{% endif %}</small></div></label>{% endfor %}
+        </div>
+        {% if error %}<div class="invalid-feedback d-block" id="fw-web-error">{{ error }}</div>{% endif %}
+        <div class="form-text">Anyone who reaches the gateway can open it; the app keeps its own login.</div>
+      </fieldset>{% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>{% if rule.protocol != "tcp" %}Close{% else %}Cancel{% endif %}</button>{% if rule.protocol == "tcp" %}<button class="btn btn-primary" type="submit">Save</button>{% endif %}</div>
+  </form>
+{% endmodal %}

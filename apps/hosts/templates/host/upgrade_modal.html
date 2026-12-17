@@ -1,0 +1,15 @@
+{% load ui %}{# Update now: the daemon updates itself; open terminals are cut. #}{% modal "m-upgrade" %}
+  {% modal_header "refresh" %}Update the daemon of {{ host.name }}{% modal_sub %}<code>{{ host.daemon_version }}</code> to <code>{{ served }}</code>{% endmodal_header %}
+  <form method="post" action="{% url 'hosts:upgrade' host.pk %}" hx-post="{% url 'hosts:upgrade' host.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}{% if return_tab %}<input type="hidden" name="tab" value="{{ return_tab }}">{% endif %}
+    <div class="modal-body">
+      {% if refused %}<div class="callout callout--warning">{% ic "alert" %}<div><b>The update cannot be asked</b><p>{{ refused }}</p></div></div>
+      {% else %}
+      <p>The daemon downloads the binary NetStudio serves, checks it, replaces itself and starts again. Labs keep running; the host shows Updating until the new daemon reports.</p>
+      {% if host_busy %}<p class="form-text">An operation runs on this host: the update starts when it ends.</p>{% endif %}
+      {% if sessions %}<div class="callout callout--warning">{% ic "alert" %}<div><b>{{ sessions }} web terminal{{ sessions|pluralize }} or capture{{ sessions|pluralize }} open</b><p>The update cuts {{ sessions|pluralize:"it,them" }}. A capture in progress is lost.</p></div></div>{% endif %}
+      {% endif %}
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button>{% if not refused %}<button class="btn btn-primary" type="submit">{% ic "refresh" %}Update now</button>{% endif %}</div>
+  </form>
+{% endmodal %}

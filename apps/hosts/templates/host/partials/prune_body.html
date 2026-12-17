@@ -1,0 +1,26 @@
+{% load ui %}{# Body of "Free disk space": polls until the daemon read the disk usage, then the types with their sizes. #}
+<div id="prune-body"{% if not report and not failure %} hx-get="{% url 'hosts:prune' host.pk %}?operation={{ operation.pk }}" hx-trigger="every {{ poll }}" hx-swap="outerHTML"{% endif %}>
+{% if refused %}<div class="modal-body hs-prune__refused"><div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>Nothing was freed</b><p>{{ refused }}</p></div></div></div>{% endif %}
+{% if report %}
+  <form method="post" action="{% url 'hosts:prune' host.pk %}" hx-post="{% url 'hosts:prune' host.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% csrf_token %}
+    <div class="modal-body">
+      {% if busy and not refused %}<div class="callout callout--warning hs-callout-gap">{% ic "alert" %}<div><b>A prune is already queued</b><p>Wait for it to end: its result shows in the host activity.</p></div></div>{% endif %}
+      <div class="hs-prune">{% for choice in report.choices %}
+        <label class="hs-prune__item"><input class="form-check-input" type="checkbox" name="types" value="{{ choice.key }}"{% if chosen is None and choice.checked or choice.key in chosen %} checked{% endif %}>
+          <span class="hs-prune__text"><span class="hs-prune__head"><b>{{ choice.label }}</b><span class="ns-mono">{{ choice.size_bytes|filesizeformat }}</span></span>
+            <small>{{ choice.help }}</small>
+            {% if choice.names %}<small class="ns-mono hs-prune__names">{{ choice.names|join:", "|truncatechars:220 }}</small>{% endif %}</span></label>
+      {% endfor %}</div>
+      <p class="ns-muted ns-small hs-prune__never">Never touched: running containers, the containers of every lab (NetStudio or unmanaged), NetStudio volumes, and any image a container uses{% if report.kept %} ({{ report.kept|length }} image{{ report.kept|length|pluralize }} kept){% endif %}.</p>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-danger" type="submit"{% if busy %} disabled{% endif %}>{% ic "trash" %}Free space</button></div>
+  </form>
+{% elif failure %}
+  <div class="modal-body"><div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The disk usage could not be read</b><p>{{ failure }}</p></div></div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Close</button></div>
+{% else %}
+  <div class="modal-body"><div class="hs-wait"><span class="hs-pulse"></span>{% if waiting_daemon %}The daemon is not online: the disk usage is read when it reconnects.{% else %}Reading the disk usage of Docker on the host (docker system df)…{% endif %}</div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button></div>
+{% endif %}
+</div>

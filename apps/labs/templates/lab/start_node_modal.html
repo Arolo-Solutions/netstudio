@@ -1,0 +1,8 @@
+{% load ui %}{# Start a node stopped from NetStudio: its links come back from where containerlab parked them. #}{% url 'labs:start-node' lab.pk as start_url %}{% modal "m-start-node" %}
+  {% modal_header "play" %}Start a node{% modal_sub %}A node stopped from NetStudio starts again with its links.{% endmodal_header %}
+  <form novalidate method="post" action="{{ start_url }}" hx-post="{{ start_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">{% if blocker %}<div class="callout callout--warning lab-gap-bottom" id="start-node-blocker" role="alert">{% ic "alert" %}<div><b>No node can start now</b><p>{{ blocker }}</p></div></div>{% endif %}{% if nodes %}<label class="form-label" for="start-node">Node</label>{% advanced_select %}<select class="form-select{% if error %} is-invalid{% endif %}" name="node" data-search-placeholder="Search a node..." id="start-node" hx-get="{{ start_url }}" hx-trigger="change" hx-target="#modal-container">{% for node in nodes %}<option value="{{ node.pk }}"{% if node.pk == chosen.pk %} selected{% endif %}>{{ node.name }}</option>{% endfor %}</select>{% endadvanced_select %}{% if error %}<div class="invalid-feedback">{{ error }}</div>{% endif %}{% include "lab/partials/restart_config.html" with config=restart_config %}{% endif %}</div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if blocker %} disabled{% endif %}>Start</button></div>
+  </form>
+{% endmodal %}

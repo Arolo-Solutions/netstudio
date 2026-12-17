@@ -1,0 +1,29 @@
+{% load ui %}{% url 'labs:stop' lab.pk as stop_url %}{% if lab.state == "paused" %}{% modal "m-stop-paused" %}
+  {% modal_header "stop" tone="amber" %}Stop {{ lab.name }}{% modal_sub %}{{ node_count }} paused node{{ node_count|pluralize }} on {{ lab.host.name }}.{% endmodal_header %}
+  <form novalidate method="post" action="{{ stop_url }}" hx-post="{{ stop_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}<input type="hidden" name="mode" value="destroy">
+    <div class="modal-body"><p>Nodes are rebuilt at the next start, with the configurations saved before the pause.</p></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% ic "stop" %}Stop</button></div>
+  </form>
+{% endmodal %}{% elif lab.state == "deploying" %}{% modal "m-stop-start" %}
+  {% modal_header "stop" tone="rose" %}Stop {{ lab.name }}{% modal_sub %}The start is in progress on {{ lab.host.name }}.{% endmodal_header %}
+  <form novalidate method="post" action="{{ stop_url }}" hx-post="{{ stop_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}<input type="hidden" name="mode" value="destroy">
+    <div class="modal-body"><p>The start is cancelled. No configuration is saved: the nodes are not all up.</p></div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Keep starting</button><button class="btn btn-danger" type="submit">{% ic "stop" %}Stop</button></div>
+  </form>
+{% endmodal %}{% else %}{% modal "m-stop" %}
+  {% modal_header "stop" tone="amber" %}Stop {{ lab.name }}{% modal_sub %}{{ node_count }} node{{ node_count|pluralize }} on {{ lab.host.name }}.{% endmodal_header %}
+  <form novalidate method="post" action="{{ stop_url }}" hx-post="{{ stop_url }}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {# The value "destroy" is the stop mode of the API, kept for its clients: the page says Stop. #}
+      <div class="ar-choice" role="radiogroup" aria-label="Stop or pause">
+      <label><input type="radio" name="mode" value="destroy" checked _="on change put 'Stop' into #stop-submit-label"><div><b>Stop</b><small>Nodes are rebuilt at the next start. Unsaved state is lost.</small></div></label>
+      <label><input type="radio" name="mode" value="pause" _="on change put 'Pause' into #stop-submit-label"><div><b>Pause</b><small>Nodes are frozen as they are. Resume is faster.</small></div></label>
+      </div>
+      <div class="form-check ns-gap">{% if extractable %}<input class="form-check-input" type="checkbox" name="extract_configs" id="stop-extract" checked><label class="form-check-label" for="stop-extract">Save configurations before stopping <span class="p2-muted">({% if extractable == 1 %}1 router or firewall{% else %}{{ extractable }} routers and firewalls{% endif %})</span></label>{% else %}<input class="form-check-input" type="checkbox" id="stop-extract" disabled><label class="form-check-label p2-muted" for="stop-extract">Save configurations before stopping (no router or firewall in this lab)</label>{% endif %}</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% ic "stop" %}<span id="stop-submit-label">Stop</span></button></div>
+  </form>
+{% endmodal %}{% endif %}

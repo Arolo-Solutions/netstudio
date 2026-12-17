@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" width="40" height="40">
+<ellipse cx="20" cy="10" rx="12" ry="4.5" fill="currentColor"/>
+<path d="M8 10v20c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5V10c0 2.5-5.4 4.5-12 4.5S8 12.5 8 10Z" fill="currentColor"/>
+<path d="M8 17.5c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5M8 25c0 2.5 5.4 4.5 12 4.5s12-2 12-4.5" stroke="#fff" stroke-width="1.6" fill="none"/>
+</svg>

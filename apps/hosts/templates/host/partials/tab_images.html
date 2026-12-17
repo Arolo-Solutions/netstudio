@@ -1,0 +1,19 @@
+{% load ui %}{% url 'hosts:detail' host.pk as detail_url %}
+<form class="ar-toolbar" hx-get="{{ detail_url }}" hx-target="#host-images" hx-trigger="input delay:200ms, change, submit" hx-push-url="true" action="{{ detail_url }}" method="get" novalidate>
+  <input type="hidden" name="tab" value="images">
+  <div class="search">{% ic "search" %}<input class="form-control" type="search" name="q" value="{{ image_filters.q }}" placeholder="Search images" autocomplete="off" aria-label="Search images"></div>
+  <div class="seg ns-seg" role="radiogroup" aria-label="Images shown">
+    {% for value, label in show_choices %}<label class="ns-seg__opt"><input type="radio" name="show" value="{{ value }}"{% if image_filters.show == value %} checked{% endif %}>{{ label }}</label>{% endfor %}
+  </div>
+  {% advanced_select %}<select class="form-select" name="vendor" data-search-placeholder="Search a vendor..." aria-label="Vendor">
+    <option value="">All vendors</option>
+    {% for vendor in vendor_choices %}<option value="{{ vendor }}"{% if image_filters.vendor == vendor %} selected{% endif %}>{{ vendor }}</option>{% endfor %}
+  </select>{% endadvanced_select %}
+  {% advanced_select %}<select class="form-select" name="os" data-search-placeholder="Search an OS or model..." aria-label="OS or model">
+    <option value="">All OS and models</option>
+    {% for os in os_choices %}<option value="{{ os }}"{% if image_filters.os == os %} selected{% endif %}>{{ os }}</option>{% endfor %}
+  </select>{% endadvanced_select %}
+  <span class="spacer"></span>
+  <span class="chip">Free disk <b>{% if facts.disk_free_gb is not None %}{{ facts.disk_free_gb }} GB{% else %}unknown{% endif %}</b></span>
+</form>
+{% include "host/partials/image_list.html" %}

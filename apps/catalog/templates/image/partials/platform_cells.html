@@ -1,0 +1,2 @@
+{# Vendor and OS / model cells of an image: the value, muted when unknown, where it came from on hover. #}<td class="ns-nowrap" data-platform="vendor"><span{% if platform.vendor == "Unknown" %} class="ns-muted"{% endif %} data-tip="{{ platform.source_label }}">{{ platform.vendor }}</span></td>
+<td class="ns-nowrap" data-platform="os"><span{% if platform.os == "Unknown" %} class="ns-muted"{% endif %} data-tip="{{ platform.source_label }}">{{ platform.os }}</span><div class="ns-sub ns-vendor-under">{{ platform.vendor }}</div></td>

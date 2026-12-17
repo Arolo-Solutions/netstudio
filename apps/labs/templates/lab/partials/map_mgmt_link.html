@@ -1,0 +1,9 @@
+{% load ui %}{# Management network link of the lab map. Same layout as the node panel. #}
+{% with title=node.name|add:" ↔ mgmt" %}{% include "lab/partials/map_side_head.html" with subtitle="Management link" %}{% endwith %}
+<div class="lab-side-box">
+<dl class="lab-side-kv">
+  <dt>Node</dt><dd><a class="p2-link ns-mono" href="#" hx-get="{% url 'labs:map-panel' lab.pk %}?device=node-{{ node.pk }}" hx-target="#map-side">{{ node.name }}</a></dd>
+  <dt>Address</dt><dd>{% include "lab/partials/map_mgmt_cell.html" %}</dd>
+  <dt>Network</dt><dd class="ns-mono">{{ lab.mgmt_subnet|default:"allocated at first start" }}</dd>
+</dl>
+</div>

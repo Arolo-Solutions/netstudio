@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}NetStudio, Push {{ image.reference }} to hosts{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'images:list' %}">Images</a><span class="sep">/</span><span class="cur">Push to hosts</span>{% endblock %}
+{% block content %}
+<div class="page-head"><div><h1>Push {{ image.reference }} to hosts</h1><p class="page-sub">{{ image.size_bytes|filesizeformat }}. Optional: missing images are also sent at lab start.</p></div></div>
+<div class="panel ns-form-panel">
+  <form method="post" action="{% url 'images:push' image.pk %}" novalidate>
+    {% include "image/partials/push_fields.html" %}
+    <div class="ns-form-actions"><a class="btn btn-ghost" href="{% url 'images:list' %}?tab=library">Cancel</a><button type="submit" class="btn btn-primary"{% if not selectable %} disabled{% endif %}>Push</button></div>
+  </form>
+</div>
+{% endblock %}

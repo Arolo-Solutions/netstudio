@@ -1,0 +1,7 @@
+{# The host table: swapped whole by the search, the column filters, the sort links and the pager. #}<div id="{{ table.id }}">
+<div class="p2-scroll-x"><table class="p2-table">
+  {% include "tables/head.html" %}
+  <tbody>{% include "host/partials/rows.html" %}</tbody>
+</table></div>
+{% include "tables/pager.html" %}
+</div>

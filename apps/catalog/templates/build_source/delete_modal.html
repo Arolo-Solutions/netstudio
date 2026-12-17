@@ -1,0 +1,8 @@
+{% load ui %}{% modal "build-source-delete-modal" %}
+  <form method="post" action="{% url 'images:build_source_delete' source.pk %}" hx-post="{% url 'images:build_source_delete' source.pk %}" hx-target="#build-source-delete-modal" hx-swap="outerHTML" hx-disabled-elt="find button">
+    {% csrf_token %}
+    {% modal_header "trash" tone="rose" sub_cls="ns-mono" %}Delete {{ source.name }}?{% modal_sub %}{{ source.url }}{% endmodal_header %}
+    <div class="modal-body"><p>NetStudio forgets the repository and its credentials. Images built from it stay in the library, with the recipe and the commit they came from.</p></div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-danger">Delete build source</button></div>
+  </form>
+{% endmodal %}

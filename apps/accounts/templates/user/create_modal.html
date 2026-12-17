@@ -1,0 +1,8 @@
+{% load ui %}{% modal "user-modal" %}
+  {% url 'accounts:user_new' as action_url %}
+  <form method="post" action="{{ action_url }}" hx-post="{{ action_url }}" hx-target="#user-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "user" %}New user{% modal_sub %}A local account: the user signs in with this username and password.{% endmodal_header %}
+    <div class="modal-body">{% include "user/partials/create_fields.html" %}</div>
+    <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-close>Cancel</button><button type="submit" class="btn btn-primary">Create user</button></div>
+  </form>
+{% endmodal %}

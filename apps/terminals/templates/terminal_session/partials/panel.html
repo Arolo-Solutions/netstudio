@@ -1,0 +1,16 @@
+{% load ui %}{# Terminal panel: xterm.js, driven by static/js/terminal.js through the URLs below. The credentials never reach the page. #}
+<div class="ns-term" data-terminal data-status="{{ session.status }}" data-node="{{ node.name }}" data-output-url="{{ urls.output }}" data-input-url="{{ urls.input }}" data-resize-url="{{ urls.resize }}" data-close-url="{{ urls.close }}" data-ended-url="{{ urls.ended }}" data-page-url="{{ urls.page }}"{% if session.is_capture %} data-capture="1"{% endif %}>
+  <div class="ns-term__bar">
+    <span class="{{ state.badge }}" data-term-state>{{ state.label }}</span>
+    <span class="ns-term__target ns-mono" title="{{ session.get_method_display }}">{{ session.target }}</span>
+    {% if session.is_capture %}<span class="ns-mono ns-muted" id="term-count-{{ session.pk }}" data-term-count>0 packets</span>{% endif %}
+    <span class="ns-term-grow"></span>
+    {% if session.is_capture %}<button class="btn btn-sm btn-outline-secondary" type="button" data-term-stop data-action="capture-stop">{% ic "stop" %}Stop</button>{% endif %}
+    <button class="iconbtn" type="button" data-term-copy data-tip="Copy the selection (Ctrl+Shift+C)" aria-label="Copy the selection">{% ic "copy" %}</button>
+    {% if not session.is_capture %}<button class="iconbtn" type="button" data-term-paste data-tip="Paste (Ctrl+Shift+V)" aria-label="Paste">{% ic "paperclip" %}</button>{% endif %}
+    <a class="iconbtn" data-term-popout href="{{ urls.page }}" target="_blank" rel="noopener" data-tip="Open in a new tab" aria-label="Open in a new tab">{% ic "ext" %}</a>
+  </div>
+  <div class="callout callout--warning ns-term__warn" data-term-warning hidden>{% ic "alert" %}<div><b>The SSH host key of {{ node.name }} changed</b><p>The same container presented another key in the previous terminal (now <code data-term-key></code>). A lab image can do that when it regenerates its keys; otherwise something else answers at {{ node.name }}'s address.</p></div></div>
+  <div class="ns-term__screen" data-term-screen></div>
+  <div class="ns-term__ended" data-term-ended hidden></div>
+</div>

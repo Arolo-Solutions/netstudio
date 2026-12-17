@@ -1,0 +1,11 @@
+{% comment %}Settings of an instance on the stack page (StackForm.settings, a formset): one row per setting, name, default and label, checked by the server on save. form-rows.js only adds a row from the <template> (index __prefix__) and removes one; a row left empty declares nothing.{% endcomment %}
+<div class="ct-full" id="sf-settings-field"><span class="form-label" id="sf-settings-label">Settings of an instance <span class="ns-opt">(optional)</span></span>
+  {{ formset.management_form }}
+  <div class="sf-settings" id="sf-settings" role="group" aria-labelledby="sf-settings-label">
+    <span class="sf-settings-h">Name</span><span class="sf-settings-h">Default</span><span class="sf-settings-h">Label on the instance panel</span><span class="sf-settings-h"></span>
+    {% for row in formset %}{% include "stack/partials/setting_row.html" %}{% endfor %}
+    <button type="button" class="sf-add" data-row-add="setting-template" data-row-total="input[name='setting-TOTAL_FORMS']">+ Add a setting</button>
+  </div>
+  <template id="setting-template">{% include "stack/partials/setting_row.html" with row=formset.empty_form %}</template>
+  <div class="form-text">A value the user chooses per instance, read by the steps as <code>${setting:name}</code>. Name: lower case letters, digits and <code>_</code>; default: letters, digits and <code>. _ : / @ -</code> only. Example: <code>bgp_as</code>, <code>65000</code>, AS number of the routers.</div>
+</div>

@@ -1,0 +1,225 @@
+{
+  "name": "inventory",
+  "description": "Inventory: images, labs, containers, volumes and ports of the host, accepted with 202; networks are the Docker networks a lab may use as its external management network (optional both ways). Each container may carry health (Docker healthcheck of a running container) and ssh_ready (the SSH probe of its management address), optional both ways.",
+  "vars": {
+    "token": "nse_contract-enrollment-token-000000",
+    "daemon_id": 7,
+    "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+    "job_id": 41
+  },
+  "setup": {
+    "host": "contract-host",
+    "enrollment_token": "${token}"
+  },
+  "steps": [
+    {
+      "name": "enroll with the token of the install command",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/enroll",
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "token": "${token}",
+          "daemon_version": "0.1.0",
+          "docker_version": "29.0.2",
+          "clab_version": "0.81.1",
+          "facts": {
+            "cpu_count": 4,
+            "cpu_percent": 12.5,
+            "memory_total_bytes": 4294967296,
+            "memory_free_bytes": 2147483648,
+            "disk_total_bytes": 107374182400,
+            "disk_free_bytes": 64424509440,
+            "kernel": "6.8.12-4-pve",
+            "docker_ok": true
+          }
+        }
+      },
+      "response": {
+        "status": 201,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "daemon_id": 7,
+          "agent_id": 7,
+          "secret": "Xq2c9mB0r4Tz7Lw1Np5Hs8Kd3Fv6Gy0Ja2Ue4Oi6Ql8",
+          "host": {
+            "id": 7,
+            "name": "contract-host"
+          },
+          "heartbeat_interval": 15
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string",
+        "body.daemon_id": "integer",
+        "body.agent_id": "integer",
+        "body.secret": "string",
+        "body.host.id": "integer"
+      },
+      "capture": {
+        "daemon_id": "body.daemon_id",
+        "secret": "body.secret"
+      }
+    },
+    {
+      "name": "send the inventory",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/inventory",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "images": [
+            {
+              "reference": "ghcr.io/hellt/network-multitool:latest",
+              "id": "sha256:4f1c",
+              "size_bytes": 47185920,
+              "layers": [
+                "sha256:97e4ece8f8a4d01b66df2c55c1f1e8a2860597b54dffbbc0df2f9942062cb34d"
+              ]
+            }
+          ],
+          "labs": [
+            {
+              "name": "demo",
+              "netstudio_lab_id": null,
+              "nodes": [
+                "n1"
+              ],
+              "network": "clab",
+              "subnet": "172.20.20.0/24",
+              "topology_file": "/opt/demo/demo.clab.yml",
+              "topology_nodes": [
+                "n1",
+                "n2"
+              ]
+            },
+            {
+              "name": "dc-fabric",
+              "netstudio_lab_id": 12,
+              "nodes": [
+                "leaf1"
+              ],
+              "network": "lab-dc-fabric",
+              "subnet": "172.20.0.0/24"
+            }
+          ],
+          "containers": [
+            {
+              "id": "9d2f",
+              "name": "clab-demo-n1",
+              "state": "running",
+              "lab": "demo",
+              "node": "n1",
+              "kind": "nokia_srlinux",
+              "image_id": "sha256:cc",
+              "topology_file": "/opt/demo/demo.clab.yml",
+              "health": "starting",
+              "ssh_ready": false
+            },
+            {
+              "id": "c-leaf1",
+              "name": "clab-dc-fabric-leaf1",
+              "state": "exited",
+              "lab": "dc-fabric",
+              "node": "leaf1"
+            }
+          ],
+          "volumes": [
+            {
+              "name": "netstudio-12-31",
+              "lab_id": 12,
+              "size_bytes": 1048576,
+              "ref_count": 1
+            }
+          ],
+          "ports": [
+            {
+              "port": 22,
+              "protocol": "tcp",
+              "holder": "sshd (pid 812)"
+            }
+          ],
+          "networks": [
+            {
+              "name": "clab-devmgmt",
+              "driver": "bridge",
+              "subnet": "172.31.0.0/24",
+              "gateway": "172.31.0.250",
+              "ip_range": "172.31.0.128/26",
+              "bridge": "br-9e0a2a7bb79a",
+              "interfaces": [
+                "ens19"
+              ],
+              "masquerade": false,
+              "containers": [
+                {
+                  "name": "clab-multivendor-r1-srl",
+                  "ipv4": "172.31.0.20"
+                },
+                {
+                  "name": "pe1",
+                  "ipv4": "172.31.0.5"
+                }
+              ],
+              "clab_rules": [
+                "-A DOCKER-USER -i br-9e0a2a7bb79a -m comment --comment \"set by containerlab\" -j ACCEPT",
+                "-A DOCKER-USER -o br-9e0a2a7bb79a -m comment --comment \"set by containerlab\" -j ACCEPT"
+              ]
+            }
+          ]
+        }
+      },
+      "response": {
+        "status": 202,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0"
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    },
+    {
+      "name": "a list that is not a list",
+      "request": {
+        "method": "POST",
+        "path": "/daemon/v1/inventory",
+        "headers": {
+          "Authorization": "Bearer ${daemon_id}.${secret}",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "images": {}
+        }
+      },
+      "response": {
+        "status": 400,
+        "headers": {
+          "X-NetStudio-Version": "0.1.0",
+          "X-NetStudio-Min-Daemon-Version": "0.1.0",
+          "Content-Type": "application/json"
+        },
+        "body": {
+          "code": "bad_request",
+          "message": "'images' must be a list."
+        }
+      },
+      "dynamic": {
+        "headers.X-NetStudio-Version": "string",
+        "headers.X-NetStudio-Min-Daemon-Version": "string"
+      }
+    }
+  ]
+}

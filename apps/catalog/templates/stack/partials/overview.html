@@ -1,0 +1,36 @@
+{% load ui %}{# Overview tab of the stack page: the saved stack read as a sheet (stack_overview.context), nothing to fill. Shown first; the other tabs edit it. #}
+<div data-tab="overview" class="ar-stack so" id="stack-overview">
+  <section class="panel so-kpis" aria-label="The stack in four figures">
+    <div class="so-kpi"><span class="pg-sum__label">Members</span><b>{{ overview.members|length }}</b><span class="ns-muted">{% if overview.cpu %}{{ overview.cpu }} vCPU{% endif %}{% if overview.cpu and overview.memory_gb %} · {% endif %}{% if overview.memory_gb %}{{ overview.memory_gb }} GB{% endif %}{% if not overview.cpu and not overview.memory_gb %}resources of the templates{% endif %}</span></div>
+    <div class="so-kpi"><span class="pg-sum__label">Tool address</span>{% if overview.tool %}<b class="ns-mono so-kpi__text">{{ overview.tool.member }}{% if overview.tool.forward %} :{{ overview.tool.forward.port }}{% endif %}</b><span class="ns-muted">{% if overview.tool.forward.description %}{{ overview.tool.forward.description }} · {% endif %}{% if stack.login %}login <span class="ns-mono">{{ stack.login.username }}</span>{% else %}no login{% endif %}</span>{% else %}<b class="so-kpi__text">none</b><span class="ns-muted">no web member</span>{% endif %}</div>
+    <div class="so-kpi"><span class="pg-sum__label">Provisioning</span><b>{{ overview.step_count }} step{{ overview.step_count|pluralize }}</b><span class="ns-muted">{% if overview.step_count %}at the first start, then on demand{% else %}nothing runs after the start{% endif %}</span></div>
+    <div class="so-kpi"><span class="pg-sum__label">Used by</span><b>{{ usage.lab_count }} lab{{ usage.lab_count|pluralize }}</b><span class="ns-muted">{{ usage.instances }} instance{{ usage.instances|pluralize }}</span></div>
+  </section>
+
+  <section class="panel" id="stack-gets"><div class="phead"><h2>What a lab gets</h2><span class="ns-muted">instance <span class="ns-mono">{{ stack.instance_name }}1</span>, then <span class="ns-mono">{{ stack.instance_name }}2</span></span><span class="spacer"></span><a class="p2-link" href="#members" data-tab-go="members">Edit the members</a></div>
+    <div class="so-members">
+      {% for card in overview.members %}<div class="so-member{% if card.web %} so-member--web{% endif %}">
+        <div class="so-member__head"><b class="ns-mono">{{ card.key }}</b>{% if card.web %}<span class="badge--blue">web</span>{% endif %}{% if card.icon %}<span class="badge--soft">{{ card.icon }}</span>{% endif %}<span class="spacer"></span><span class="ns-muted">{% if card.cpu %}{{ card.cpu }} vCPU{% endif %}{% if card.cpu and card.memory_mb %} · {% endif %}{% if card.memory_mb %}{{ card.memory_mb }} MB{% endif %}</span></div>
+        <div class="ns-mono ns-muted so-member__image">{{ card.image|default:card.template }}</div>
+        <dl class="so-kv">
+          <dt>Ports</dt><dd>{% for f in card.forwards %}<span class="ns-mono">{{ f.port }}/{{ f.protocol }}</span>{% if f.description %} {{ f.description }}{% endif %}{% if card.web and forloop.first %}, the address of the tool{% endif %}{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="ns-muted">none</span>{% endfor %}</dd>
+          <dt>Volumes</dt><dd>{% for v in card.volumes %}<span class="ns-mono">{{ v.name }} → {{ v.path }}</span>{% if not forloop.last %}<br>{% endif %}{% empty %}<span class="ns-muted">none</span>{% endfor %}</dd>
+          <dt>Variables</dt><dd>{{ card.env_count }}{% if card.file_count %} · {{ card.file_count }} file{{ card.file_count|pluralize }}{% endif %}{% if card.nodes or card.secrets %}, of which {% for name in card.nodes %}<span class="so-ph so-ph--node">${node:{{ name }}}</span> {% endfor %}{% for name in card.secrets %}<span class="so-ph so-ph--secret">${secret:{{ name }}}</span> {% endfor %}{% endif %}</dd>
+          <dt>Starts after</dt><dd>{% for name in card.wait_for %}<span class="ns-mono">{{ name }}</span>{% if not forloop.last %}, {% endif %}{% empty %}<span class="ns-muted">nothing</span>{% endfor %}</dd>
+          {% if card.health %}<dt>Health</dt><dd class="ns-mono so-health">{{ card.health }}</dd>{% endif %}
+        </dl>
+      </div>{% endfor %}
+    </div>
+    <p class="ct-side-note">{% if stack.secrets %}Secrets generated per instance: {% for name in stack.secrets %}<span class="so-ph so-ph--secret">{{ name }}</span> {% endfor %}. {% endif %}Changes apply to instances dropped after saving: each instance keeps the definition it was dropped with.</p>
+  </section>
+
+  <section class="panel" id="stack-steps-sum"><div class="phead"><h2>Provisioning</h2><span class="ns-muted">{{ overview.step_count }} step{{ overview.step_count|pluralize }}</span><span class="spacer"></span><a class="p2-link" href="#provisioning" data-tab-go="provisioning">Edit the sequence</a></div>
+    {% if stack.api.url %}<dl class="so-kv so-kv--wide"><dt>API address</dt><dd class="ns-mono">{{ stack.api.url }}</dd>{% if stack.api.auth %}<dt>Header</dt><dd class="ns-mono">{{ stack.api.auth }}</dd>{% endif %}</dl>{% endif %}
+    {% for entry in overview.steps %}<div class="pg-line"><span class="pg-line__n">{{ entry.count }}</span>
+      <span>{% if entry.kind == "loop" %}{{ entry.title|default:"Steps" }}, for each {{ entry.each|default:"routers"|slice:":-1" }}{% else %}{{ entry.title|default:"(no name)" }}{% endif %}
+        <small>{% if entry.kind == "loop" %}{{ entry.count }} step{{ entry.count|pluralize }} inside, run once per item{% elif entry.kind == "group" %}{{ entry.count }} requests to <span class="ns-mono">{{ entry.target }}</span>{% elif entry.rows.0.type == "http" %}<span class="ns-mono">{{ entry.verb }} {{ entry.target }}</span>{% else %}{{ entry.rows.0.type_label }}{% endif %}{% if entry.keeps %} · keeps {{ entry.keeps|join:", " }}{% endif %}</small></span>
+      <span class="ns-mono ns-muted">{{ entry.numbers }}</span></div>
+    {% empty %}<p class="ct-side-note">No step: the tool is used as it starts.</p>{% endfor %}
+    <p class="ct-side-note">Then, on each instance, the section of this stack of each pack of the lab.</p>
+  </section>
+</div>

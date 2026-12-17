@@ -1,0 +1,14 @@
+{% load ui %}{% comment %}Pack and File lists of a request of the steps editor (views/step_file.py), swapped into .se-file-pick. Picking a pack asks the server again for its files; each file carries the content type it is sent with.{% endcomment %}
+<input type="hidden" name="packs" value="{{ packs_value }}">
+<div class="se-field"><span class="se-label" id="se-pack-label">Pack</span>
+  {% advanced_select %}<select class="form-select" name="pack" aria-label="Pack" data-search-placeholder="Search a pack..."
+          hx-get="{% url 'packs:step-file' %}" hx-trigger="change" hx-target="closest .se-file-pick" hx-include="closest .se-file-pick">
+    <option value="">{% if offered %}Pick a pack{% else %}No pack applied{% endif %}</option>
+    {% for p in offered %}<option value="{{ p.id }}"{% if chosen and chosen.id == p.id %} selected{% endif %}>{{ p.name }}</option>{% endfor %}
+  </select>{% endadvanced_select %}</div>
+<div class="se-field"><span class="se-label" id="se-file-label">File</span>
+  {% advanced_select %}<select class="form-select" name="file" aria-label="File" data-search-placeholder="Search a file..."{% if not chosen %} disabled{% endif %}>
+    <option value="">{% if chosen %}Pick a file{% endif %}</option>
+    {% for f in files %}<option value="{{ f.name }}" data-content-type="{{ f.content_type }}"{% if f.name == file %} selected{% endif %}>{{ f.name }}</option>{% endfor %}
+  </select>{% endadvanced_select %}</div>
+<label class="se-field"><span class="se-label">Content type (from the file)</span><input type="text" class="form-control" readonly aria-label="Content type" value="{{ content_type }}"></label>

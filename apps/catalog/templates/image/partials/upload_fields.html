@@ -1,0 +1,16 @@
+{% load ui %}{% url 'images:upload' as upload_url %}{% url 'images:list' as list_url %}<div data-uploader data-create-url="{{ upload_url }}" data-list-url="{{ list_url }}">
+  {% include "image/partials/unfinished_uploads.html" with in_dialog=True %}
+  <label class="drop mb-3" data-upload-drop>
+    {% ic "upload" %}<div>Drop a <code>docker save</code> archive here or <b>browse</b></div><small><code>.tar</code> or <code>.tar.gz</code>, up to {{ max_gb }} GB</small>
+    <input class="visually-hidden" type="file" accept=".tar,.gz,.tgz" data-upload-file>
+  </label>
+  <div data-upload-progress hidden>
+    <div class="mb-1 d-flex gap-2"><span class="ns-mono" data-upload-name></span><span class="flex-grow-1"></span><span class="ns-muted ns-mono" data-upload-bytes></span></div>
+    <progress class="ns-meter" max="100" value="0" data-upload-meter></progress>
+    <div class="form-text mb-3" data-upload-text></div>
+  </div>
+  <div data-upload-status hidden></div>
+  <div class="callout callout--warning mb-3" data-upload-retry hidden role="status">{% ic "alert" %}<div><p data-upload-retry-text></p></div></div>
+  <div class="callout callout--danger mb-3" data-upload-error hidden>{% ic "alert" %}<div><p data-upload-error-text></p></div></div>
+  <div class="callout callout--info">{% ic "info" %}<div><b>Name and tag read from the archive</b><p>NetStudio reads them from the archive once it has the whole file, then shows the image in the library. Hosts get it at the first lab start that needs it, or when you push it.</p></div></div>
+</div>

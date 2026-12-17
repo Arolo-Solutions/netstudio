@@ -1,0 +1,316 @@
+/* Cabling studio page (apps/labs studio.html). Tokens only. */
+.st-content { padding-bottom: 16px; }
+/* One row: title, state, host and the buttons, stable while editing: the row breaks
+   only when the buttons and 200 px of title do not fit, never because "Unsaved changes"
+   appears. The chip always shows in full; a long lab or host name gives way to it, cut with a
+   tooltip. When the bar is too narrow for every label, the view toggles show their icon only
+   (name in the tooltip), from the bar width alone, so it does not change while editing. */
+.st-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; container-type: inline-size; }
+.st-title { display: flex; align-items: center; gap: 10px; flex: 1 1 200px; min-width: 0; overflow: hidden; }
+.st-title > * { flex: none; }
+.st-title h1 { font-size: 1.35rem; font-weight: 600; margin: 0; flex: 0 1 auto; min-width: 3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-title .st-host { flex: 0 1 auto; min-width: 3em; overflow: hidden; }
+.st-title .st-host > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-actions { display: flex; gap: 8px; flex-wrap: wrap; flex: none; max-width: 100%; }
+/* Validate and YAML keep their short labels longest: an icon alone (a check, <>) says little.
+   The long Management network label goes first (its topology icon is unique in the bar). */
+@container (max-width: 1100px) { #st-mgmt .st-lbl { display: none; } }
+@container (max-width: 640px) { #st-validate .st-lbl, #st-yaml .st-lbl { display: none; } }
+.st-dirty { white-space: nowrap; }
+.st-dirty i { display: inline-block; flex: none; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.st-dirty[hidden], .st-hint[hidden], .st-modal[hidden], .st-pal-group[hidden], .st-pal-item[hidden], .st-note[hidden] { display: none; }
+.st-save--dirty::after { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--amber); margin-left: 6px; }
+.st-on { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
+.st-locked, .st-draft { margin-bottom: 12px; }
+.st-draft[hidden] { display: none; }
+.st-note { font-size: 12.5px; color: var(--muted); margin: 6px 0 4px; }
+
+/* ---------- Layout: palette | canvas | panel ---------- */
+/* Inspector width: --st-inspector. */
+.st-grid { --st-inspector: clamp(360px, 30vw, 440px); display: grid; grid-template-columns: 216px minmax(0, 1fr) var(--st-inspector); gap: 12px; height: calc(100vh - 150px); min-height: 520px; }
+/* With the read-only or the draft callout, whose height depends on its text and the width, the
+   page is a column as tall as the window and the grid takes what the bar and callouts leave
+   (a fixed offset cut the canvas bottom at 1440x900). */
+.st-is-locked.st-content, .st-content:has(.st-draft:not([hidden])) { display: flex; flex-direction: column; box-sizing: border-box; height: calc(100vh - var(--topbar-h)); }
+.st-is-locked .st-grid, .st-content:has(.st-draft:not([hidden])) .st-grid { flex: 1 1 0; height: auto; }
+.st-grid > aside { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px; overflow-y: auto; }
+/* Under 1600 px the app rail folds to its icons on this page (data-rail-compact, main.js),
+   and the inspector stays at 360 px or less: at 1440 px the canvas gets about 730 px instead
+   of 545. The palette keeps its names and its search down to 1200 px. */
+@media (max-width: 1440px) { .st-grid { --st-inspector: 360px; grid-template-columns: 200px minmax(0, 1fr) var(--st-inspector); } }
+@media (max-width: 1280px) { .st-grid { --st-inspector: 340px; grid-template-columns: 184px minmax(0, 1fr) var(--st-inspector); } }
+@media (max-width: 1199.98px) { .st-grid { grid-template-columns: 84px minmax(0, 1fr) var(--st-inspector); } }
+/* Under 1100 px: the palette as its icon rail next to the canvas, both at the top of the page
+   so a template drags onto the canvas without scrolling, and the inspector under them at full
+   width; the page scrolls. (The rail, rather than the palette stacked over the canvas, keeps the
+   canvas in view at 1024 px.) */
+@media (max-width: 1100px) {
+  .st-is-locked.st-content, .st-content:has(.st-draft:not([hidden])) { display: block; height: auto; }
+  .st-grid { grid-template-columns: 84px minmax(0, 1fr); height: auto; min-height: 0; }
+  .st-is-locked .st-grid { grid-template-columns: 64px minmax(0, 1fr); height: auto; min-height: 0; }
+  .st-is-locked .st-pal-txt { display: none; }
+  .st-canvas, .st-grid > .st-palette { height: max(420px, calc(100vh - 200px)); }
+  .st-grid > .st-props { grid-column: 1 / -1; overflow: visible; }
+  .st-ins-body { overflow: visible; }
+  /* The buttons keep one row at 1024 px. */
+  .st-actions { gap: 6px; }
+  .st-actions > .btn { padding-left: .6rem; padding-right: .6rem; }
+}
+
+/* ---------- Palette ---------- */
+.st-search { margin-bottom: 4px; }
+.st-search .form-control { width: 100%; }
+.st-pal-title { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 12px 0 6px; }
+.st-pal-item { position: relative; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border: 1px solid var(--line); border-radius: 8px; margin-bottom: 6px; cursor: grab; background: var(--card); font-size: 13px; }
+.st-pal-item:hover { border-color: var(--blue); }
+.st-pal-ic { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; flex: none; background: var(--blue-bg); }
+.st-pal-ic .ic { width: 16px; height: 16px; color: var(--blue); }
+.st-pal--firewall .st-pal-ic { background: var(--amber-bg); }
+.st-pal--firewall .st-pal-ic .ic { color: var(--amber-ink); }
+.st-pal--app .st-pal-ic { background: var(--line-soft); }
+.st-pal--app .st-pal-ic .ic { color: var(--muted); }
+/* The name on two lines at most, so "Cisco Catalyst 8000v" shows in full in the 200 px palette. */
+.st-pal-txt { flex: 1 1 auto; min-width: 0; line-height: 1.25; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+/* The + button floats over the end of the row and shows on hover or keyboard focus. */
+/* A template without an image yet: an amber dot on the icon and "No image yet" under the name. */
+.st-pal--noimage .st-pal-ic { position: relative; }
+.st-pal--noimage .st-pal-ic::after { content: ""; position: absolute; top: -3px; right: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--amber-ink); border: 2px solid var(--card); }
+.st-pal--noimage .st-pal-txt { -webkit-line-clamp: 3; }
+.st-pal-sub { display: block; font-size: 11px; color: var(--amber-ink); }
+.st-pal-item .iconbtn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); background: var(--card); opacity: 0; }
+.st-pal-item .iconbtn .ic { width: 15px; height: 15px; color: var(--muted); }
+.st-pal-item:hover .iconbtn, .st-pal-item:focus-within .iconbtn { opacity: 1; }
+.st-is-locked .st-pal-item { cursor: not-allowed; opacity: .55; }
+/* A disabled icon button (Delete node, Remove a forward or a volume) looks disabled. */
+.st-grid .iconbtn:disabled { opacity: .4; cursor: not-allowed; }
+.st-grid .iconbtn:disabled:hover { background: var(--card); color: inherit; border-color: var(--line); }
+.st-grid .iconbtn:disabled[data-tip]::after, .st-grid .iconbtn:disabled[data-tip]::before { display: none; }
+@media (min-width: 1200px) { .st-pal-item[data-tip]::after, .st-pal-item[data-tip]::before { display: none; } }
+/* The narrow palette (under 1200 px): the icon with its name under it, small, on up to three
+   lines, so that four routers with the same icon stay apart. */
+@media (max-width: 1199.98px) {
+  .st-palette { padding: 8px 6px; }
+  .st-palette .st-search, .st-palette .form-text, .st-pal-item .iconbtn { display: none; }
+  .st-pal-title { font-size: 0; height: 1px; background: var(--line); margin: 8px 6px; }
+  .st-pal-item { flex-direction: column; justify-content: center; gap: 3px; padding: 6px 2px; border-color: transparent; }
+  .st-pal-txt { flex: none; width: 100%; font-size: 10.5px; line-height: 1.2; text-align: center; color: var(--muted); -webkit-line-clamp: 3; overflow-wrap: normal; word-break: break-word; }
+  .st-pal-sub { display: none; }
+}
+/* Read-only topology: no node can be added, so the palette keeps only its icon rail (the
+   1280 px layout) and the canvas gets the room, for a fit as large as the lab map's. */
+@media (min-width: 1101px) {
+  .st-is-locked .st-grid { grid-template-columns: 64px minmax(0, 1fr) var(--st-inspector); }
+  .st-is-locked .st-palette { padding: 8px 6px; }
+  .st-is-locked .st-palette .st-search, .st-is-locked .st-palette .form-text, .st-is-locked .st-pal-txt, .st-is-locked .st-pal-item .iconbtn { display: none; }
+  .st-is-locked .st-pal-title { font-size: 0; height: 1px; background: var(--line); margin: 8px 6px; }
+  .st-is-locked .st-pal-item { justify-content: center; padding: 6px; border-color: transparent; }
+  .st-is-locked .st-pal-item[data-tip]::after, .st-is-locked .st-pal-item[data-tip]::before { display: revert; }
+}
+
+/* ---------- Canvas ---------- */
+.st-canvas { position: relative; border: 1px solid var(--line); border-radius: 10px; background: var(--card); overflow: hidden; outline: none; user-select: none; }
+.st-canvas.is-drop { outline: 2px dashed var(--blue); outline-offset: -2px; }
+.st-canvas.is-linking { outline: 2px solid var(--blue); outline-offset: -2px; }
+.st-hint { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); background: var(--navy); color: #fff; font-size: 12.5px; border-radius: 8px; padding: 6px 12px; z-index: 6; pointer-events: none; }
+/* A link in progress (Shift + click on a node): one cursor language. Crosshair on the
+   canvas, "cell" on a node you can cable, not-allowed on the source itself and on a node the
+   link is refused to. */
+.st-canvas.is-linking svg, .st-canvas.is-linking .netmap-link-hover { cursor: crosshair; }
+.st-canvas.is-linking .netmap-device, .st-canvas.is-linking .netmap-device * { cursor: cell; }
+.st-canvas.is-linking .netmap-device.netmap-device-selected,
+.st-canvas.is-linking .netmap-device.netmap-device-selected *,
+.st-canvas.is-refused .netmap-device, .st-canvas.is-refused .netmap-device * { cursor: not-allowed; }
+/* The node name stays readable over the selection frame, which NetMap draws through it (the
+   frame is 46 px, the name starts 19 px from the icon centre, on any side): a halo of the
+   canvas colour masks the frame line behind the letters. */
+.st-canvas .netmap-device-label { paint-order: stroke fill; stroke: var(--netmap-bg, var(--card)); stroke-width: 5px; stroke-linejoin: round; }
+/* The link preview as a rubber band: same width at any zoom, thicker when snapped. */
+.st-canvas .netmap-link-preview { vector-effect: non-scaling-stroke; }
+.st-canvas .netmap-link-preview-snap { stroke-width: 2.5; }
+
+/* ---------- Panel ---------- */
+.st-grid > .st-props { padding: 0; display: flex; flex-direction: column; overflow: hidden; }
+.st-ins-head { display: flex; align-items: center; gap: 12px; padding: 16px 16px 14px; border-bottom: 1px solid var(--line-soft); }
+.st-ins-tile { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--blue-bg); color: var(--blue); }
+.st-ins-tile .ic { width: 22px; height: 22px; }
+.st-ins-tile--firewall { background: var(--amber-bg); color: var(--amber-ink); }
+.st-ins-tile--app { background: var(--line-soft); color: var(--muted); }
+.st-ins-tile--navy { background: var(--navy); color: #fff; }
+.st-ins-tile--link { background: var(--canvas); color: var(--ink); border: 1px solid var(--line); }
+.st-ins-id { min-width: 0; flex: 1 1 auto; }
+.st-ins-title { font-size: 1.15rem; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.st-ins-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.st-ins-sub code { font-size: 12px; }
+.st-ins-body { flex: 1 1 auto; overflow-y: auto; padding: 4px 16px 20px; }
+.st-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px 0 14px; }
+.st-stat { border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.st-stat .ic { width: 16px; height: 16px; color: var(--muted); }
+.st-stat b { font-size: 1.25rem; font-weight: 600; line-height: 1.2; }
+.st-stat span { font-size: 12px; color: var(--muted); }
+.st-kv { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 13px; margin: 0 0 12px; }
+.st-kv dt { font-weight: 400; color: var(--muted); }
+.st-kv dd { margin: 0; overflow-wrap: anywhere; }
+.st-keys { padding-top: 14px; border-top: 1px solid var(--line-soft); margin-top: 8px; }
+.st-keys h3 { font-size: 14px; font-weight: 600; margin: 0; }
+.st-keys dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 13px; margin: 10px 0 0; }
+.st-keys dt { font-weight: 400; color: var(--muted); }
+.st-keys dd { margin: 0; }
+.st-sel-list { list-style: none; padding: 0; margin: 12px 0 0; font-size: 13px; }
+.st-sel-list li { padding: 5px 0; }
+.st-sel-list li + li { border-top: 1px solid var(--line-soft); }
+
+/* Delete confirmation: the shell overlay, shown with `hidden` (not loaded through htmx). */
+.st-modal > .modal-content { width: 100%; max-width: 520px; }
+
+/* ---------- Inspector ---------- */
+/* The node name is edited in place, like a title. */
+.st-ins-head .st-name { width: 100%; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--ink); font-size: 1.15rem; font-weight: 600; padding: 1px 6px; margin-left: -7px; box-shadow: none; }
+.st-ins-head .st-name:hover:not(:disabled) { border-color: var(--line); }
+.st-ins-head .st-name:focus { outline: none; border-color: var(--blue); background: var(--card); }
+.st-ins-head .st-name.is-invalid { border-color: var(--rose); }
+.st-ins-name-issues { padding: 0 16px 10px; margin-top: -8px; }
+.st-ins-issues { display: inline-flex; align-items: center; gap: 4px; flex: none; font-size: 12px; font-weight: 600; border-radius: 10px; padding: 2px 8px; }
+.st-ins-issues .ic { width: 13px; height: 13px; }
+.st-ins-issues.is-error { background: var(--rose-bg); color: var(--rose-ink); }
+.st-ins-issues.is-warning { background: var(--amber-bg); color: var(--amber-ink); }
+
+/* Apps have a fourth tab (Volumes): tight spacing, horizontal scroll as a last resort. */
+/* The tabs of the inspector: the book's .tabs, one row that scrolls, tighter. */
+.st-ins-tabs { gap: 0; padding: 0 8px; margin-bottom: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; flex: none; }
+.st-ins-tabs .tab { font-size: 13.5px; padding: 8px 6px 10px; white-space: nowrap; }
+.st-ins-tabs .tab:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; border-radius: 4px; }
+.st-ins-tabs .cnt, .st-more .cnt { font-size: 11px; background: var(--line-soft); color: var(--muted); border-radius: 10px; padding: 0 5px; }
+.st-tab-mark { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+.st-tab-mark--error { background: var(--rose); }
+.st-tab-mark--warning { background: var(--amber); }
+
+.st-group { padding: 14px 0 6px; }
+.st-group + .st-group, .st-more { border-top: 1px solid var(--line-soft); }
+.st-group-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.st-group-head h3 { font-size: 14px; font-weight: 600; margin: 0; }
+.st-group-aside { font-size: 12.5px; color: var(--muted); }
+.st-field { margin-bottom: 12px; }
+.st-field .form-label { font-size: 13px; margin-bottom: 4px; }
+.st-field .form-select, .st-field > .form-control { width: 100%; }
+.st-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.st-pair .input-group .form-control { min-width: 0; }
+.st-more { padding: 12px 0 4px; }
+.st-more summary { cursor: pointer; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; list-style: none; }
+.st-more summary::-webkit-details-marker { display: none; }
+.st-more summary .ic { width: 14px; height: 14px; color: var(--muted); transition: transform .15s; }
+.st-more[open] summary .ic { transform: rotate(90deg); }
+.st-more-none { font-size: 12.5px; font-weight: 400; color: var(--muted); margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .st-more summary .ic { transition: none; } }
+
+/* The whole image reference under its select, which cuts a long one. */
+.st-image-full { font-size: 12px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+
+/* Validation issues of the server, on the field they concern. */
+.form-select.is-invalid { border-color: var(--rose); }
+.st-feedback { font-size: 12.5px; margin-top: 4px; }
+.st-feedback-error { color: var(--rose-ink); }
+.st-feedback-warning { color: var(--amber-ink); }
+.st-feedback-link { display: inline-block; margin-top: 4px; }
+.st-issues { display: flex; flex-direction: column; gap: 6px; padding-top: 12px; }
+.st-issue-list { list-style: none; margin: 0; padding: 0; }
+.st-issue { width: 100%; display: grid; grid-template-columns: 16px auto 1fr; gap: 8px; align-items: start; border: 0; background: none; padding: 6px 4px; border-radius: 6px; font: inherit; font-size: 12.5px; color: var(--ink); text-align: left; cursor: pointer; }
+.st-issue:hover:not(:disabled) { background: var(--line-soft); }
+.st-issue:disabled { cursor: default; }
+.st-issue .ic { width: 14px; height: 14px; margin-top: 2px; }
+.st-issue--error .ic { color: var(--rose); }
+.st-issue--warning .ic { color: var(--amber); }
+.st-issue-where { font-weight: 500; max-width: 140px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-issue-list li + li { border-top: 1px solid var(--line-soft); }
+
+/* Lab summary. */
+.st-mem .bar { height: 8px; border-radius: 4px; }
+.st-mem-txt { font-size: 13px; color: var(--muted); margin-top: 6px; }
+.st-mem-txt b { color: var(--ink); }
+.st-switch { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 12px; cursor: pointer; }
+.st-switch .form-check-input { margin: 3px 0 0; flex: none; }
+.st-switch b { display: block; font-size: 13.5px; font-weight: 500; }
+.st-switch small { display: block; font-size: 12.5px; color: var(--muted); }
+.st-iplist { list-style: none; padding: 0; margin: 0; }
+.st-iplist li { display: grid; grid-template-columns: minmax(80px, auto) 1fr auto; align-items: center; gap: 8px; font-size: 12.5px; padding: 5px 0; }
+.st-iplist li + li { border-top: 1px solid var(--line-soft); }
+.st-iplist .st-ip { color: var(--muted); }
+.st-linkish { border: 0; background: none; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.st-linkish:hover { color: var(--blue); text-decoration: underline; }
+.st-muted { color: var(--muted); }
+
+/* The faceplate: one port per interface, like the front of the box. */
+.st-face { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; padding: 10px; background: var(--canvas); border: 1px solid var(--line); border-radius: 10px; }
+.st-port { aspect-ratio: 1.15; border: 1px solid var(--line); border-radius: 5px; background: var(--card); padding: 0; display: grid; place-items: center; font: 500 10px/1 var(--mono); color: var(--muted2); cursor: default; position: relative; }
+.st-port.is-used { background: var(--blue); border-color: var(--blue); color: #fff; cursor: pointer; }
+.st-port.is-used:hover, .st-port.is-used:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.st-cables { list-style: none; margin: 10px 0 0; padding: 0; }
+.st-cables button { width: 100%; display: grid; grid-template-columns: 64px 1fr auto auto; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 4px; border-radius: 6px; font: inherit; font-size: 12.5px; color: var(--ink); cursor: pointer; text-align: left; }
+.st-cables button:hover { background: var(--line-soft); }
+.st-cables code { font-size: 12px; }
+.st-wire { height: 2px; background: var(--blue); border-radius: 1px; }
+
+.st-addr { display: flex; gap: 8px; align-items: center; }
+.st-seg { flex: none; }
+.st-addr .form-control { flex: 1 1 auto; min-width: 0; }
+.st-ip--big { font-size: 14px; flex: 1 1 auto; padding: 6px 10px; border: 1px dashed var(--line); border-radius: 6px; }
+
+/* Port forwards and volumes. */
+/* Management services of the node: one checkbox per service of its template. */
+.st-svcs { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0 0 12px; }
+.st-svc { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.st-svc input { margin: 0; }
+.st-svc small { color: var(--muted); }
+.st-fws { list-style: none; margin: 0 0 12px; padding: 0; border: 1px solid var(--line); border-radius: 10px; }
+.st-fws li { display: flex; align-items: center; gap: 10px; padding: 10px 12px; }
+.st-fw-to > [class^="badge--"] { display: inline-block; margin-top: 4px; white-space: nowrap; }
+.st-fws li + li { border-top: 1px solid var(--line-soft); }
+/* A volume or port forward row: the element, then its validation issues under it. */
+.st-fws li[data-volume], .st-fws li[data-forward], .st-fws li[data-file] { display: block; }
+/* Node files: the content editor goes under the row. */
+.st-file-edit { margin-top: 6px; }
+.st-file-edit summary { cursor: pointer; font-size: 12.5px; color: var(--muted); margin-bottom: 6px; }
+.st-fws .st-row { display: flex; align-items: center; gap: 10px; }
+.st-fws li > .st-feedback { margin-top: 6px; }
+/* Forwards of an app off the network: dimmed, but their Remove button stays as it is. */
+.st-fws.is-off li > .st-row > :not(.iconbtn) { opacity: .5; }
+.st-fw-port { font-size: 15px; font-weight: 500; min-width: 64px; flex: none; white-space: nowrap; }
+.st-fw-port small { font-size: 11px; color: var(--muted); }
+.st-fw-to { flex: 1 1 auto; min-width: 0; }
+/* The host address and port wrap rather than being cut. */
+.st-fw-to code { display: block; font-size: 12.5px; overflow-wrap: anywhere; }
+.st-fw-to small { display: block; font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.st-fw-add { display: grid; grid-template-columns: 68px 76px minmax(0, 1fr) auto; gap: 6px; }
+/* A refused port stays readable: the red border marks it, no icon over the value. */
+#st-fw-port.is-invalid { background-image: none; padding-right: .5rem; }
+.st-vol-name { font-size: 13px; font-weight: 500; min-width: 64px; }
+.st-vol-add { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; gap: 6px; }
+
+/* Link: the cable drawn between its two ends. */
+.st-cable { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); align-items: center; padding: 16px 0 8px; }
+.st-end { border: 1px solid var(--line); border-radius: 10px; padding: 10px 8px; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+.st-end-ic { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; background: var(--blue-bg); color: var(--blue); }
+.st-end-ic .ic { width: 18px; height: 18px; }
+.st-end-name { font-size: 14px; font-weight: 500; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+/* The whole interface name shows (Gi0-0-0-5): a smaller arrow gap than the default. */
+.st-end .form-select { width: 100%; padding-left: 8px; padding-right: 26px; background-position: right 8px center; }
+.st-cable-line { height: 2px; background: var(--blue); }
+.st-linkish.ns-mono { font-family: var(--mono); }
+
+/* ---------- Validation box, YAML preview ---------- */
+.st-check { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 5; max-height: 45%; overflow-y: auto; background: var(--card); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow-pop); padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+.st-check[hidden] { display: none; }
+.st-check-head { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+.st-check-counts { color: var(--muted); }
+.st-check .callout { margin: 0; }
+.st-grow { flex: 1 1 auto; }
+.st-modal > .modal-content.st-modal--wide { max-width: 860px; }
+.st-yaml { font-family: var(--mono); font-size: 12.5px; line-height: 1.55; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; margin: 0; max-height: 60vh; overflow: auto; white-space: pre; color: var(--ink); }
+
+/* Stacks: the logo in the palette and the members list of an instance. */
+.st-pal--stack .st-pal-ic { background: var(--line-soft); }
+.st-pal-logo { width: 18px; height: 18px; }
+.st-stack-members { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.st-stack-members button { width: 100%; text-align: left; display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); }
+.st-stack-members button:hover { border-color: var(--blue); }
+.st-stack-members small { color: var(--muted); font-family: var(--mono); font-size: 11px; overflow-wrap: anywhere; }
+.st-ins-tile img { width: 18px; height: 18px; }

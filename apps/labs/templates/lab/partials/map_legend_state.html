@@ -1,0 +1,2 @@
+{% load labs %}{# First item of the map legend: the lab state and its "3 / 5 nodes ready", or why there is no live state (netmap.legend_state). Drawn again when the map poll sees the lab change (lab-state). #}<span data-map-lab-state hx-get="{% url 'labs:map-legend' lab.pk %}" hx-trigger="lab-state from:body" hx-swap="outerHTML"><i class="{{ legend.dot }}"></i>{{ legend.text }}</span>
+{% if oob %}{# The state badge of the full-screen map follows. #}<span id="map-full-state" hx-swap-oob="true">{% lab_badge lab %}</span>{% endif %}

@@ -1,0 +1,28 @@
+{% load ui %}{% modal "m-new" %}
+  {% modal_header "flask" %}New lab{% modal_sub %}Starts as a draft and opens in the studio.{% endmodal_header %}
+  <form novalidate method="post" action="{% url 'labs:new' %}" hx-post="{% url 'labs:new' %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    <div class="modal-body">
+      {% include "lab/partials/no_host.html" %}{% include "lab/partials/form_errors.html" %}
+      <div class="ar-grid-2 mb-3">
+        <div><label class="form-label" for="{{ form.name.id_for_label }}">Name</label>{{ form.name }}{% for error in form.name.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+        <div><label class="form-label" for="{{ form.host.id_for_label }}">Host</label>{% include "lab/partials/host_select.html" with field=form.host auto=True %}{% for error in form.host.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      </div>
+      {% edition_panels "new-lab" as panels %}{% for name in panels %}{% include name %}{% endfor %}{% include "lab/partials/access_choice.html" %}
+      {# Description, tags, management network: closed unless one of them has an error or a value that is not the default. #}
+      <div class="acc">
+        <details{% if form.more_open %} open{% endif %}>
+          <summary>More: description, tags, management network{% ic "chev" "caret" %}</summary>
+          <div class="body">
+            <div class="mb-3"><label class="form-label" for="{{ form.description.id_for_label }}">Description</label>{{ form.description }}{% for error in form.description.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+            <div{% if form.has_networks %} class="ar-grid-2"{% endif %}>
+              <div><label class="form-label" for="{{ form.tags.id_for_label }}">Tags</label>{{ form.tags }}{% for error in form.tags.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+              {% if form.has_networks %}<div><label class="form-label" for="{{ form.mgmt_network.id_for_label }}">Management network</label>{{ form.mgmt_network }}{% for error in form.mgmt_network.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>{% endif %}
+            </div>
+          </div>
+        </details>
+      </div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit"{% if no_open_host %} disabled{% endif %}>Create and open studio</button></div>
+  </form>
+{% endmodal %}

@@ -1,0 +1,12 @@
+{% load ui %}{# Edit the text of a configuration: saved as a new version, used at the next start. #}{% modal "m-config-edit" wide=True %}
+  <form novalidate method="post" action="{% url 'labs:config-edit' lab.pk node.pk %}" hx-post="{% url 'labs:config-edit' lab.pk node.pk %}" hx-target="#modal-container" hx-disabled-elt="find button[type=submit]">
+    {% csrf_token %}
+    {% modal_header "edit" %}Edit the configuration of <span class="ns-mono">{{ node.name }}</span>{% modal_sub %}{% if source %}From v{{ source.version }}{% if source.comment %} ({{ source.comment }}){% endif %}. {% elif form.content.value %}From the template default. {% endif %}Saved as a new version: {{ node.name }} boots with it at the next start; the running node is not changed.{% endmodal_header %}
+    <div class="modal-body">
+      {% include "lab/partials/form_errors.html" %}
+      <div class="mb-3"><label class="form-label" for="{{ form.content.id_for_label }}">Configuration</label><textarea class="form-control ns-mono lab-config-edit{% if form.content.errors %} is-invalid{% endif %}" name="{{ form.content.html_name }}" id="{{ form.content.id_for_label }}" rows="22" wrap="off" spellcheck="false" autocomplete="off">{{ form.content.value|default:'' }}</textarea>{% for error in form.content.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+      <div><label class="form-label" for="{{ form.comment.id_for_label }}">Comment <span class="ns-opt">(optional)</span></label><input class="form-control{% if form.comment.errors %} is-invalid{% endif %}" type="text" name="{{ form.comment.html_name }}" id="{{ form.comment.id_for_label }}" value="{{ form.comment.value|default:'' }}" maxlength="500" autocomplete="off">{% for error in form.comment.errors %}<div class="invalid-feedback">{{ error }}</div>{% endfor %}</div>
+    </div>
+    <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Cancel</button><button class="btn btn-primary" type="submit">{% ic "save" %}Save as a new version</button></div>
+  </form>
+{% endmodal %}

@@ -1,0 +1,5 @@
+{% load ui %}{# A Git dialog that cannot open: why (server unreachable, credentials refused, server key changed...). #}{% modal "m-git-error" %}
+  {% modal_header "git" %}{{ title }}{% modal_sub %}Nothing was changed.{% endmodal_header %}
+  <div class="modal-body"><div class="callout callout--danger" role="alert">{% ic "alert" %}<div><b>The repository cannot be read</b><p>{{ message }}</p></div></div></div>
+  <div class="modal-footer"><button class="btn btn-outline-secondary" type="button" data-close>Close</button></div>
+{% endmodal %}

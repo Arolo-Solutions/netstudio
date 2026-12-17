@@ -1,0 +1,10 @@
+{% load ui %}{% modal "pull-modal" wide=True %}
+  {% url 'images:pull' as pull_url %}<form method="post" action="{{ pull_url }}" hx-post="{{ pull_url }}" hx-target="#pull-modal" hx-swap="outerHTML" hx-disabled-elt="find button[type=submit]" novalidate>
+    {% modal_header "down" %}Pull from a registry{% modal_sub %}NetStudio pulls the image once and stores it. Hosts never pull on their own.{% endmodal_header %}
+    <div class="modal-body">{% include "image/partials/pull_fields.html" %}</div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-outline-secondary" data-close>Cancel</button>
+      <button type="submit" class="btn btn-primary">Pull image</button>
+    </div>
+  </form>
+{% endmodal %}

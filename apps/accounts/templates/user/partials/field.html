@@ -1,0 +1,5 @@
+<div class="mb-3">
+  <label class="form-label" for="{{ field.id_for_label }}">{{ label }}{% if optional %} <span class="ns-opt">(optional)</span>{% endif %}</label>
+  <input type="{{ type|default:'text' }}" name="{{ field.html_name }}" id="{{ field.id_for_label }}" class="form-control{% if field.errors %} is-invalid{% endif %}"{% if type != "password" %} value="{{ field.value|default_if_none:'' }}" autocomplete="off"{% else %} autocomplete="{{ autocomplete|default:'new-password' }}"{% endif %}{% if field.field.max_length %} maxlength="{{ field.field.max_length }}"{% endif %}>
+  {% for error in field.errors %}<div class="invalid-feedback">{{ error }}</div>{% empty %}{% if help %}<div class="form-text">{{ help }}</div>{% endif %}{% endfor %}
+</div>

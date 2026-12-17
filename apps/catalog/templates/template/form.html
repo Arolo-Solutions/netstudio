@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load static ui catalog_ui %}
+{% block title %}NetStudio, {% if template %}{{ template.name }}{% else %}New template{% endif %}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'css/catalog.css' %}">{% endblock %}
+{% block crumb %}<span>Infrastructure</span><span class="sep">/</span><a href="{% url 'templates:list' %}">Templates</a><span class="sep">/</span><span class="cur">{% if template %}{{ template.name }}{% else %}New template{% endif %}</span>{% endblock %}
+{% block content %}
+<div class="page-head">
+  {% if template %}
+  <div class="ct-head-main"><h1>{{ template.name }}</h1><p class="page-sub">Template · used by {{ usage.lab_count }} lab{{ usage.lab_count|pluralize }}. Changes apply to nodes created after saving; existing nodes keep their settings.</p>
+    {# The essentials at a glance: chips as on the lab page. #}
+    <div class="ct-meta">
+      <span class="chip">{% ic palette_icon %}{{ template.get_category_display }}</span>
+      <span class="chip ns-mono" title="containerlab kind">{{ template.kind }}</span>
+      {% if template.default_image %}<span class="chip ns-mono ct-meta-image" title="{{ template.default_image }}">{% ic "layers" %}{{ template.default_image|image_ref }}</span>{% else %}<span class="badge--amber">No image yet</span>{% endif %}
+      {% if if_range %}<span class="chip" title="Data interfaces">{% ic "link" %}<span class="ns-mono">{{ if_range }}</span></span>{% endif %}
+      <span class="chip">{{ template.cpu|floatformat:"-2" }} vCPU · {{ template.memory_gb|floatformat:"-1" }} GB</span>
+    </div></div>
+  <div class="actions">{% if template.enabled %}<span class="badge--green">Enabled</span>{% else %}<span class="badge--gray">Disabled</span>{% endif %}</div>
+  {% else %}
+  <div><h1>New template</h1></div>
+  {% endif %}
+</div>
+
+<div class="ar-main-side ct-editor">
+  <form novalidate method="post" enctype="multipart/form-data" action="{% if template %}{% url 'templates:detail' template.pk %}{% else %}{% url 'templates:new' %}{% endif %}" class="ar-stack" id="template-form">
+    {% csrf_token %}{{ form.seen }}
+    {% include "template/partials/form_fields.html" %}
+    <input type="hidden" name="touched" value="{{ editor.touched|join:',' }}">
+    <span hidden hx-post="{{ refill_url }}" hx-trigger="change[target.name=='kind'||target.name=='category'] from:#template-form" hx-include="#template-form" hx-params="not icon_file,startup_file,license_file" hx-swap="none" hx-sync="this:replace"></span>
+
+    <div class="ct-actions">
+      {% if template.updated_by %}<span class="ns-muted">Last change by {{ template.updated_by.get_full_name|default:template.updated_by.get_username }} on {{ template.updated_at|local_date }}</span>{% elif template %}<span class="ns-muted">Last change on {{ template.updated_at|local_date }}</span>{% endif %}
+      <a class="btn btn-ghost" href="{% url 'templates:list' %}">Cancel</a>
+      <button class="btn btn-primary" type="submit" hx-disabled-elt="this">Save template</button>
+    </div>
+  </form>
+
+  <div class="ar-stack ar-side-sticky">
+    {% if template %}
+    <div class="panel"><div class="phead"><h2>Preview in the palette</h2></div>
+      <div class="ct-palette-item">{% if template.icon_svg %}<img class="ct-icon-img" src="{{ template.icon_url }}" alt="" width="18" height="18">{% else %}{% ic palette_icon %}{% endif %}<div class="ct-palette-txt"><span class="ct-palette-name" title="{{ template.name }}">{{ template.name }}</span><small>{{ template.vendor }} · {% if template.default_image %}{{ template.default_image|image_ref }}{% else %}no image yet{% endif %}</small></div></div>
+      <p class="ct-side-note">{% if template.enabled %}Shown under {{ group_title }} in the studio.{% else %}Disabled: not shown in the studio.{% endif %}</p></div>
+    <div class="panel"><div class="phead"><h2>Usage</h2></div>
+      <dl class="dl dl--stack"><dt>Labs</dt><dd class="ct-usage-labs">{% for lab in usage.labs %}<span class="ns-mono" title="{{ lab }}">{{ lab }}</span>{% empty %}<span class="ns-muted">none</span>{% endfor %}</dd><dt>Nodes</dt><dd>{{ usage.nodes }}</dd><dt>Stacks</dt><dd class="ct-usage-labs">{% for name in usage.stacks %}<span class="ns-mono" title="{{ name }}">{{ name }}</span>{% empty %}<span class="ns-muted">none</span>{% endfor %}</dd></dl>
+      <p class="ct-side-note">A template used by a lab or a stack cannot be deleted, only disabled.</p>
+      <div class="ct-side-actions">
+        {% if template.enabled %}
+          {% url 'templates:disable' template.pk as disable_url %}<a class="btn btn-outline-secondary btn-sm" href="{{ disable_url }}?from=page" hx-get="{{ disable_url }}?from=page" hx-target="#modal-container">{% ic "eye" %}Disable template</a>
+        {% else %}
+          <form method="post" action="{% url 'templates:enable' template.pk %}" hx-post="{% url 'templates:enable' template.pk %}" hx-swap="none" hx-disabled-elt="find button">{% csrf_token %}<input type="hidden" name="from_page" value="1"><button class="btn btn-outline-secondary btn-sm" type="submit">{% ic "check" %}Enable template</button></form>
+        {% endif %}
+        {% if not usage.locked %}
+          {% url 'templates:delete' template.pk as delete_url %}<a class="btn btn-ghost btn-sm ct-danger" href="{{ delete_url }}?from=page" hx-get="{{ delete_url }}?from=page" hx-target="#modal-container">{% ic "trash" %}Delete</a>
+        {% endif %}
+      </div></div>
+    {% edition_panels "template" as panels %}{% for name in panels %}{% include name %}{% endfor %}
+    {% else %}
+    <div class="panel"><div class="phead"><h2>Palette</h2></div>
+      <p class="ct-side-note">Once saved, the template shows in the studio palette under its category: Routers, Firewalls or Apps. Disable it to hide it without touching the labs that use it.</p></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/form-rows.js' %}" defer></script><script type="module" src="{% static 'js/template-form.js' %}"></script><script src="{% static 'js/stack-tabs.js' %}"></script>{% endblock %}
